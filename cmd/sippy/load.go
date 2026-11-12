@@ -23,6 +23,7 @@ import (
 	"github.com/spf13/cobra"
 	"github.com/spf13/pflag"
 	"google.golang.org/api/option"
+	"k8s.io/apimachinery/pkg/util/sets"
 
 	bqcachedclient "github.com/openshift/sippy/pkg/bigquery"
 	"github.com/openshift/sippy/pkg/dataloader/featuregateloader"
@@ -117,7 +118,7 @@ func (f *LoadFlags) BindFlags(fs *pflag.FlagSet) {
 	fs.StringVar(&f.LogLevel, "log-level", "info", "Log level")
 	fs.StringVar(&f.ProwLoadSince, "prow-load-since", "", "Override how far back to load prow jobs (e.g. 2024-01-15T00:00:00Z or 72h for 72 hours ago)")
 	fs.BoolVar(&f.SkipMatviewRefresh, "skip-matview-refresh", false, "Skip refreshing materialized views after loading")
-	fs.BoolVar(&f.ForceGARefresh, "force-ga-refresh", false, "Force re-population of GA test status data from BigQuery")
+	fs.BoolVar(&f.ForceGARefresh, "force-ga-refresh", false, "Force rebuilding GA test status snapshots from PostgreSQL raw data")
 	fs.StringVar(&f.DataProvider, "data-provider", "default", "Data provider for component readiness regression cache loading: default (PostgreSQL when available, otherwise BigQuery), bigquery, or postgres (PostgreSQL-only, requires no BigQuery credentials)")
 }
 
@@ -231,18 +232,23 @@ func NewLoadCommand() *cobra.Command {
 
 			// Read release definitions from PG for downstream loader construction.
 			// Falls back to BQ if PG is empty (e.g., first run before the
-			// release-definitions loader has populated the table).
-			releaseConfigs := []sippyv1.Release{}
-			if dbErr == nil {
-				releaseConfigs, err = api.GetReleasesFromDB(context.Background(), dbc)
-				if err != nil {
-					return errors.Wrapf(err, "error querying release definitions from postgres")
+			// release-definitions loader has populated the table). Loaders that query
+			// their own release data, such as ga-test-status, must not depend on
+			// BigQuery availability.
+			var releaseConfigs []sippyv1.Release
+			if f.InitDatabase || loadersRequiringReleaseConfigs(f.Loaders) {
+				releaseConfigs = []sippyv1.Release{}
+				if dbErr == nil {
+					releaseConfigs, err = api.GetReleasesFromDB(context.Background(), dbc)
+					if err != nil {
+						return errors.Wrapf(err, "error querying release definitions from postgres")
+					}
 				}
-			}
-			if len(releaseConfigs) == 0 && bigqueryErr == nil {
-				releaseConfigs, err = api.GetReleasesFromBigQuery(context.Background(), bqc)
-				if err != nil {
-					return errors.Wrapf(err, "error querying releases from bigquery")
+				if len(releaseConfigs) == 0 && bigqueryErr == nil {
+					releaseConfigs, err = api.GetReleasesFromBigQuery(context.Background(), bqc)
+					if err != nil {
+						return errors.Wrapf(err, "error querying releases from bigquery")
+					}
 				}
 			}
 
@@ -455,13 +461,10 @@ func NewLoadCommand() *cobra.Command {
 
 				if l == "ga-test-status" {
 					refreshMatviews = true
-					if bigqueryErr != nil {
-						return errors.Wrap(bigqueryErr, "CRITICAL error getting BigQuery client which prevents ga-test-status loading")
-					}
 					if dbErr != nil {
 						return errors.Wrap(dbErr, "CRITICAL error getting postgres client which prevents ga-test-status loading")
 					}
-					loaders = append(loaders, gateststatus.New(ctx, dbc, bqc, f.ForceGARefresh, f.Releases))
+					loaders = append(loaders, gateststatus.New(ctx, dbc, f.ForceGARefresh, f.Releases))
 				}
 
 			}
@@ -636,6 +639,26 @@ func parseProwLoadSince(val string) (time.Time, error) {
 // ensurePartitionsForReleases creates partitions for all configured releases.
 // It uses a 7 day lookback window plus 2 days forward from today.
 // Errors are logged but ignored to prevent blocking the load process.
+// loadersRequiringReleaseConfigs reports whether any selected loader consumes the
+// release definitions fetched from PostgreSQL or BigQuery. Loaders absent from this
+// set query the releases they need themselves.
+func loadersRequiringReleaseConfigs(loaders []string) bool {
+	needsReleaseConfigs := sets.New(
+		"component-readiness-cache",
+		"regression-tracker",
+		"regression-cache",
+		"releases",
+		"prow",
+		"feature-gates",
+	)
+	for _, loader := range loaders {
+		if needsReleaseConfigs.Has(loader) {
+			return true
+		}
+	}
+	return false
+}
+
 func ensurePartitionsForReleases(dbc *db.DB, releaseConfigs []sippyv1.Release) error {
 	// Extract release names from release configs
 	releases := make([]string, 0, len(releaseConfigs))
