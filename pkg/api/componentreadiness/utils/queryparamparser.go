@@ -181,11 +181,10 @@ func ViewRequestOptions(view crview.View, releases []v1.Release, cacheOpts cache
 // ViewRequestOptionsAt is ViewRequestOptions resolved against the given reference time.
 func ViewRequestOptionsAt(now time.Time, view crview.View, releases []v1.Release, cacheOpts cache.RequestOptions) (reqopts.RequestOptions, error) {
 	opts := reqopts.RequestOptions{
-		ViewName:       view.Name,
-		VariantOption:  view.VariantOptions,
-		AdvancedOption: view.AdvancedOptions,
-		TestFilters:    view.TestFilters,
-		CacheOption:    cacheOpts,
+		ViewDataSourceOptions: reqopts.ViewDataSourceOptions{ViewName: view.Name},
+		AnalysisOptions:       reqopts.AnalysisOptions{VariantOption: view.VariantOptions, AdvancedOption: view.AdvancedOptions},
+		TestOptions:           reqopts.TestOptions{TestFilters: view.TestFilters},
+		CacheOptions:          reqopts.CacheOptions{CacheOption: cacheOpts},
 	}
 	var err error
 	// The basis is a fixed historical window, so it is never rounded.
