@@ -75393,30 +75393,6 @@ periodic-ci-openshift-multiarch-main-nightly-4.15-ocp-e2e-ovn-remote-libvirt-s39
     Suite: unknown
     Topology: ha
     Upgrade: none
-periodic-ci-openshift-multiarch-main-nightly-4.15-ocp-e2e-ovn-remote-libvirt-s390x-heterogeneous:
-    Aggregation: none
-    Architecture: s390x
-    CGroupMode: v2
-    ContainerRuntime: runc
-    FeatureSet: default
-    Installer: ipi
-    JobTier: informing
-    LayeredProduct: none
-    Network: ovn
-    NetworkAccess: default
-    NetworkStack: ipv4
-    OS: rhcos9
-    Owner: eng
-    Platform: libvirt
-    Procedure: none
-    Release: "4.15"
-    ReleaseMajor: "4"
-    ReleaseMinor: "15"
-    Scheduler: default
-    SecurityMode: default
-    Suite: unknown
-    Topology: ha
-    Upgrade: none
 periodic-ci-openshift-multiarch-main-nightly-4.15-ocp-e2e-ovn-remote-s2s-libvirt-ppc64le:
     Aggregation: none
     Architecture: ppc64le
@@ -264049,6 +264025,54 @@ periodic-ci-openshift-ovn-kubernetes-release-4.22-periodics-branch-sync:
     Suite: unknown
     Topology: ha
     Upgrade: none
+periodic-ci-openshift-ovn-kubernetes-release-4.22-periodics-e2e-metal-ipi-core-networking-dualstack-bgp-lgw-ote:
+    Aggregation: none
+    Architecture: amd64
+    CGroupMode: v2
+    ContainerRuntime: crun
+    FeatureSet: default
+    Installer: ipi
+    JobTier: candidate
+    LayeredProduct: none
+    Network: ovn
+    NetworkAccess: default
+    NetworkStack: dual
+    OS: rhcos9
+    Owner: eng
+    Platform: metal
+    Procedure: none
+    Release: "4.22"
+    ReleaseMajor: "4"
+    ReleaseMinor: "22"
+    Scheduler: default
+    SecurityMode: default
+    Suite: unknown
+    Topology: ha
+    Upgrade: none
+periodic-ci-openshift-ovn-kubernetes-release-4.22-periodics-e2e-metal-ipi-core-networking-dualstack-bgp-ote:
+    Aggregation: none
+    Architecture: amd64
+    CGroupMode: v2
+    ContainerRuntime: crun
+    FeatureSet: default
+    Installer: ipi
+    JobTier: candidate
+    LayeredProduct: none
+    Network: ovn
+    NetworkAccess: default
+    NetworkStack: dual
+    OS: rhcos9
+    Owner: eng
+    Platform: metal
+    Procedure: none
+    Release: "4.22"
+    ReleaseMajor: "4"
+    ReleaseMinor: "22"
+    Scheduler: default
+    SecurityMode: default
+    Suite: unknown
+    Topology: ha
+    Upgrade: none
 periodic-ci-openshift-ovn-kubernetes-release-4.22-periodics-e2e-metal-ipi-core-networking-dualstack-serial-ote-noflood:
     Aggregation: none
     Architecture: amd64
@@ -264356,6 +264380,54 @@ periodic-ci-openshift-ovn-kubernetes-release-4.23-periodics-e2e-metal-ipi-ovn-du
     Release: "4.23"
     ReleaseMajor: "4"
     ReleaseMinor: "23"
+    Scheduler: default
+    SecurityMode: default
+    Suite: unknown
+    Topology: ha
+    Upgrade: none
+periodic-ci-openshift-ovn-kubernetes-release-5.0-periodics-e2e-metal-ipi-core-networking-dualstack-bgp-lgw-ote:
+    Aggregation: none
+    Architecture: amd64
+    CGroupMode: v2
+    ContainerRuntime: crun
+    FeatureSet: default
+    Installer: ipi
+    JobTier: candidate
+    LayeredProduct: none
+    Network: ovn
+    NetworkAccess: default
+    NetworkStack: dual
+    OS: rhcos10
+    Owner: eng
+    Platform: metal
+    Procedure: none
+    Release: "5.0"
+    ReleaseMajor: "5"
+    ReleaseMinor: "0"
+    Scheduler: default
+    SecurityMode: default
+    Suite: unknown
+    Topology: ha
+    Upgrade: none
+periodic-ci-openshift-ovn-kubernetes-release-5.0-periodics-e2e-metal-ipi-core-networking-dualstack-bgp-ote:
+    Aggregation: none
+    Architecture: amd64
+    CGroupMode: v2
+    ContainerRuntime: crun
+    FeatureSet: default
+    Installer: ipi
+    JobTier: candidate
+    LayeredProduct: none
+    Network: ovn
+    NetworkAccess: default
+    NetworkStack: dual
+    OS: rhcos10
+    Owner: eng
+    Platform: metal
+    Procedure: none
+    Release: "5.0"
+    ReleaseMajor: "5"
+    ReleaseMinor: "0"
     Scheduler: default
     SecurityMode: default
     Suite: unknown
@@ -364914,7 +364986,7 @@ periodic-ci-openshift-rhwa-system-tests-main-5.0-disconnected-e2e-snr-weekly-aws
     Suite: unknown
     Topology: ha
     Upgrade: none
-periodic-ci-openshift-rhwa-system-tests-main-5.0-konflux-e2e-far-nhc-interop-weekly-aws:
+periodic-ci-openshift-rhwa-system-tests-main-5.0-konflux-e2e-far-weekly-aws:
     Aggregation: none
     Architecture: amd64
     CGroupMode: v2
@@ -364938,7 +365010,7 @@ periodic-ci-openshift-rhwa-system-tests-main-5.0-konflux-e2e-far-nhc-interop-wee
     Suite: unknown
     Topology: ha
     Upgrade: none
-periodic-ci-openshift-rhwa-system-tests-main-5.0-konflux-e2e-far-weekly-aws:
+periodic-ci-openshift-rhwa-system-tests-main-5.0-konflux-e2e-interop-weekly-aws:
     Aggregation: none
     Architecture: amd64
     CGroupMode: v2
@@ -395304,7 +395376,7 @@ periodic-ci-rhobs-observability-operator-main-upstream-ocp-4.19-aws-coo-compat:
     Suite: unknown
     Topology: ha
     Upgrade: none
-periodic-ci-rhobs-troubleshooting-scenarios-main-4.22-ols-agentic-eval-periodics:
+periodic-ci-rhobs-troubleshooting-scenarios-main-5.0-ols-agentic-eval-periodics:
     Aggregation: none
     Architecture: amd64
     CGroupMode: v2
@@ -395316,18 +395388,18 @@ periodic-ci-rhobs-troubleshooting-scenarios-main-4.22-ols-agentic-eval-periodics
     Network: ovn
     NetworkAccess: default
     NetworkStack: ipv4
-    OS: rhcos9
+    OS: rhcos10
     Owner: eng
     Procedure: none
-    Release: "4.22"
-    ReleaseMajor: "4"
-    ReleaseMinor: "22"
+    Release: "5.0"
+    ReleaseMajor: "5"
+    ReleaseMinor: "0"
     Scheduler: default
     SecurityMode: default
     Suite: unknown
     Topology: ha
     Upgrade: none
-periodic-ci-rhobs-troubleshooting-scenarios-main-4.22-ols-classic-eval-periodics:
+periodic-ci-rhobs-troubleshooting-scenarios-main-5.0-ols-chat-eval-periodics:
     Aggregation: none
     Architecture: amd64
     CGroupMode: v2
@@ -395339,12 +395411,12 @@ periodic-ci-rhobs-troubleshooting-scenarios-main-4.22-ols-classic-eval-periodics
     Network: ovn
     NetworkAccess: default
     NetworkStack: ipv4
-    OS: rhcos9
+    OS: rhcos10
     Owner: eng
     Procedure: none
-    Release: "4.22"
-    ReleaseMajor: "4"
-    ReleaseMinor: "22"
+    Release: "5.0"
+    ReleaseMajor: "5"
+    ReleaseMinor: "0"
     Scheduler: default
     SecurityMode: default
     Suite: unknown
