@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <g id="sippy-holiday-theme">
+    <path d="M169 78c17-36 57-69 101-74 40-5 69 20 83 55l18-7 14 32c-70 29-155 31-229 10z" fill="#c62828" stroke="#8e1717" stroke-width="5" stroke-linejoin="round"/>
+    <path d="M165 76c53 18 144 15 211-11" fill="none" stroke="#fff" stroke-width="17" stroke-linecap="round"/>
+    <circle cx="371" cy="49" r="18" fill="#fff" stroke="#ddd" stroke-width="3"/>
+    <g fill="#2e7d32">
+      <path d="M188 69c-18-22-31-12-30 1 1 10 16 12 30-1z"/>
+      <path d="M194 72c-12-24 2-32 12-24 8 6 2 20-12 24z"/>
+      <path d="M199 78c13-22 27-15 25-2-2 10-16 12-25 2z"/>
+    </g>
+    <g fill="#c62828">
+      <circle cx="190" cy="77" r="5"/>
+      <circle cx="202" cy="81" r="5"/>
+      <circle cx="208" cy="70" r="5"/>
+    </g>
+    <g fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round">
+      <path d="M78 111v24m-12-12h24m-20-8 16 16m0-16-16 16"/>
+      <path d="M438 148v20m-10-10h20m-17-7 14 14m0-14-14 14"/>
+      <path d="M47 278v16m-8-8h16m-14-6 12 12m0-12-12 12"/>
+    </g>
+    <g fill="#80c9ff">
+      <circle cx="78" cy="111" r="3"/>
+      <circle cx="438" cy="148" r="3"/>
+      <circle cx="47" cy="278" r="3"/>
+    </g>
+  </g>
+</svg>
