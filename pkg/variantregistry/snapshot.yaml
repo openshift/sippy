@@ -60312,6 +60312,24 @@ periodic-ci-openshift-lightspeed-service-main-4.22-ols-eval-periodic-daily:
     Suite: unknown
     Topology: ha
     Upgrade: none
+periodic-ci-openshift-lightspeed-service-main-arm64-e2e-ols-cluster-periodics:
+    Aggregation: none
+    Architecture: arm64
+    CGroupMode: v2
+    FeatureSet: default
+    Installer: ipi
+    JobTier: candidate
+    LayeredProduct: none
+    NetworkAccess: default
+    NetworkStack: ipv4
+    OS: rhcos10
+    Owner: eng
+    Procedure: none
+    Scheduler: default
+    SecurityMode: default
+    Suite: unknown
+    Topology: ha
+    Upgrade: none
 periodic-ci-openshift-lvm-operator-main-nightly-e2e-aws-disc-mno-qe-integration-tests:
     Aggregation: none
     Architecture: amd64
@@ -91155,22 +91173,22 @@ periodic-ci-openshift-multiarch-main-nightly-5.1-ocp-installer-e2e-aws-ovn-multi
     Suite: unknown
     Topology: ha
     Upgrade: none
-periodic-ci-openshift-multiarch-main-nightly-5.1-upgrade-from-nightly-4.22-ocp-e2e-aws-ovn-upgrade-multi-x-ax:
+periodic-ci-openshift-multiarch-main-nightly-5.1-upgrade-from-nightly-5.0-ocp-e2e-aws-ovn-upgrade-multi-x-ax:
     Aggregation: none
     Architecture: multi
     CGroupMode: v2
     ContainerRuntime: crun
     FeatureSet: default
-    FromRelease: "4.22"
-    FromReleaseMajor: "4"
-    FromReleaseMinor: "22"
+    FromRelease: "5.0"
+    FromReleaseMajor: "5"
+    FromReleaseMinor: "0"
     Installer: ipi
-    JobTier: candidate
+    JobTier: informing
     LayeredProduct: none
     Network: ovn
     NetworkAccess: default
     NetworkStack: ipv4
-    OS: rhcos9
+    OS: rhcos10
     Owner: eng
     Platform: aws
     Procedure: none
@@ -91181,23 +91199,23 @@ periodic-ci-openshift-multiarch-main-nightly-5.1-upgrade-from-nightly-4.22-ocp-e
     SecurityMode: default
     Suite: unknown
     Topology: ha
-    Upgrade: major
-periodic-ci-openshift-multiarch-main-nightly-5.1-upgrade-from-nightly-4.22-ocp-e2e-upgrade-azure-ovn-multi-a-a:
+    Upgrade: minor
+periodic-ci-openshift-multiarch-main-nightly-5.1-upgrade-from-nightly-5.0-ocp-e2e-upgrade-azure-ovn-multi-a-a:
     Aggregation: none
     Architecture: arm64
     CGroupMode: v2
     ContainerRuntime: crun
     FeatureSet: default
-    FromRelease: "4.22"
-    FromReleaseMajor: "4"
-    FromReleaseMinor: "22"
+    FromRelease: "5.0"
+    FromReleaseMajor: "5"
+    FromReleaseMinor: "0"
     Installer: ipi
-    JobTier: candidate
+    JobTier: informing
     LayeredProduct: none
     Network: ovn
     NetworkAccess: default
     NetworkStack: ipv4
-    OS: rhcos9
+    OS: rhcos10
     Owner: eng
     Platform: azure
     Procedure: none
@@ -91208,23 +91226,23 @@ periodic-ci-openshift-multiarch-main-nightly-5.1-upgrade-from-nightly-4.22-ocp-e
     SecurityMode: default
     Suite: unknown
     Topology: ha
-    Upgrade: major
-periodic-ci-openshift-multiarch-main-nightly-5.1-upgrade-from-nightly-4.22-ocp-e2e-upgrade-azure-ovn-multi-x-ax:
+    Upgrade: minor
+periodic-ci-openshift-multiarch-main-nightly-5.1-upgrade-from-nightly-5.0-ocp-e2e-upgrade-azure-ovn-multi-x-ax:
     Aggregation: none
     Architecture: multi
     CGroupMode: v2
     ContainerRuntime: crun
     FeatureSet: default
-    FromRelease: "4.22"
-    FromReleaseMajor: "4"
-    FromReleaseMinor: "22"
+    FromRelease: "5.0"
+    FromReleaseMajor: "5"
+    FromReleaseMinor: "0"
     Installer: ipi
-    JobTier: candidate
+    JobTier: informing
     LayeredProduct: none
     Network: ovn
     NetworkAccess: default
     NetworkStack: ipv4
-    OS: rhcos9
+    OS: rhcos10
     Owner: eng
     Platform: azure
     Procedure: none
@@ -91235,23 +91253,23 @@ periodic-ci-openshift-multiarch-main-nightly-5.1-upgrade-from-nightly-4.22-ocp-e
     SecurityMode: default
     Suite: unknown
     Topology: ha
-    Upgrade: major
-periodic-ci-openshift-multiarch-main-nightly-5.1-upgrade-from-nightly-4.22-ocp-e2e-upgrade-gcp-ovn-multi-a-a:
+    Upgrade: minor
+periodic-ci-openshift-multiarch-main-nightly-5.1-upgrade-from-nightly-5.0-ocp-e2e-upgrade-gcp-ovn-multi-a-a:
     Aggregation: none
     Architecture: arm64
     CGroupMode: v2
     ContainerRuntime: crun
     FeatureSet: default
-    FromRelease: "4.22"
-    FromReleaseMajor: "4"
-    FromReleaseMinor: "22"
+    FromRelease: "5.0"
+    FromReleaseMajor: "5"
+    FromReleaseMinor: "0"
     Installer: ipi
-    JobTier: candidate
+    JobTier: informing
     LayeredProduct: none
     Network: ovn
     NetworkAccess: default
     NetworkStack: ipv4
-    OS: rhcos9
+    OS: rhcos10
     Owner: eng
     Platform: gcp
     Procedure: none
@@ -91262,23 +91280,23 @@ periodic-ci-openshift-multiarch-main-nightly-5.1-upgrade-from-nightly-4.22-ocp-e
     SecurityMode: default
     Suite: unknown
     Topology: ha
-    Upgrade: major
-periodic-ci-openshift-multiarch-main-nightly-5.1-upgrade-from-nightly-4.22-ocp-e2e-upgrade-gcp-ovn-multi-x-ax:
+    Upgrade: minor
+periodic-ci-openshift-multiarch-main-nightly-5.1-upgrade-from-nightly-5.0-ocp-e2e-upgrade-gcp-ovn-multi-x-ax:
     Aggregation: none
     Architecture: multi
     CGroupMode: v2
     ContainerRuntime: crun
     FeatureSet: default
-    FromRelease: "4.22"
-    FromReleaseMajor: "4"
-    FromReleaseMinor: "22"
+    FromRelease: "5.0"
+    FromReleaseMajor: "5"
+    FromReleaseMinor: "0"
     Installer: ipi
-    JobTier: candidate
+    JobTier: informing
     LayeredProduct: none
     Network: ovn
     NetworkAccess: default
     NetworkStack: ipv4
-    OS: rhcos9
+    OS: rhcos10
     Owner: eng
     Platform: gcp
     Procedure: none
@@ -91289,23 +91307,23 @@ periodic-ci-openshift-multiarch-main-nightly-5.1-upgrade-from-nightly-4.22-ocp-e
     SecurityMode: default
     Suite: unknown
     Topology: ha
-    Upgrade: major
-periodic-ci-openshift-multiarch-main-nightly-5.1-upgrade-from-nightly-4.22-ocp-ovn-remote-libvirt-multi-z-z:
+    Upgrade: minor
+periodic-ci-openshift-multiarch-main-nightly-5.1-upgrade-from-nightly-5.0-ocp-ovn-remote-libvirt-multi-z-z:
     Aggregation: none
     Architecture: s390x
     CGroupMode: v2
     ContainerRuntime: crun
     FeatureSet: default
-    FromRelease: "4.22"
-    FromReleaseMajor: "4"
-    FromReleaseMinor: "22"
+    FromRelease: "5.0"
+    FromReleaseMajor: "5"
+    FromReleaseMinor: "0"
     Installer: ipi
     JobTier: candidate
     LayeredProduct: none
     Network: ovn
     NetworkAccess: default
     NetworkStack: ipv4
-    OS: rhcos9
+    OS: rhcos10
     Owner: eng
     Platform: libvirt
     Procedure: none
@@ -91316,23 +91334,23 @@ periodic-ci-openshift-multiarch-main-nightly-5.1-upgrade-from-nightly-4.22-ocp-o
     SecurityMode: default
     Suite: unknown
     Topology: ha
-    Upgrade: major
-periodic-ci-openshift-multiarch-main-nightly-5.1-upgrade-from-nightly-4.22-ocp-ovn-remote-s2s-libvirt-multi-p-p:
+    Upgrade: minor
+periodic-ci-openshift-multiarch-main-nightly-5.1-upgrade-from-nightly-5.0-ocp-ovn-remote-s2s-libvirt-multi-p-p:
     Aggregation: none
     Architecture: ppc64le
     CGroupMode: v2
     ContainerRuntime: crun
     FeatureSet: default
-    FromRelease: "4.22"
-    FromReleaseMajor: "4"
-    FromReleaseMinor: "22"
+    FromRelease: "5.0"
+    FromReleaseMajor: "5"
+    FromReleaseMinor: "0"
     Installer: ipi
     JobTier: candidate
     LayeredProduct: none
     Network: ovn
     NetworkAccess: default
     NetworkStack: ipv4
-    OS: rhcos9
+    OS: rhcos10
     Owner: eng
     Platform: libvirt
     Procedure: none
@@ -91343,7 +91361,7 @@ periodic-ci-openshift-multiarch-main-nightly-5.1-upgrade-from-nightly-4.22-ocp-o
     SecurityMode: default
     Suite: unknown
     Topology: ha
-    Upgrade: major
+    Upgrade: minor
 periodic-ci-openshift-multiarch-main-nightly-5.1-upgrade-from-stable-5.0-ocp-e2e-aws-ovn-upgrade-multi-x-ax:
     Aggregation: none
     Architecture: multi
@@ -92917,22 +92935,22 @@ periodic-ci-openshift-multiarch-main-nightly-5.2-ocp-installer-e2e-aws-ovn-multi
     Suite: unknown
     Topology: ha
     Upgrade: none
-periodic-ci-openshift-multiarch-main-nightly-5.2-upgrade-from-nightly-4.22-ocp-e2e-aws-ovn-upgrade-multi-x-ax:
+periodic-ci-openshift-multiarch-main-nightly-5.2-upgrade-from-nightly-5.1-ocp-e2e-aws-ovn-upgrade-multi-x-ax:
     Aggregation: none
     Architecture: multi
     CGroupMode: v2
     ContainerRuntime: crun
     FeatureSet: default
-    FromRelease: "4.22"
-    FromReleaseMajor: "4"
-    FromReleaseMinor: "22"
+    FromRelease: "5.1"
+    FromReleaseMajor: "5"
+    FromReleaseMinor: "1"
     Installer: ipi
     JobTier: informing
     LayeredProduct: none
     Network: ovn
     NetworkAccess: default
     NetworkStack: ipv4
-    OS: rhcos9
+    OS: rhcos10
     Owner: eng
     Platform: aws
     Procedure: none
@@ -92943,23 +92961,23 @@ periodic-ci-openshift-multiarch-main-nightly-5.2-upgrade-from-nightly-4.22-ocp-e
     SecurityMode: default
     Suite: unknown
     Topology: ha
-    Upgrade: major
-periodic-ci-openshift-multiarch-main-nightly-5.2-upgrade-from-nightly-4.22-ocp-e2e-upgrade-azure-ovn-multi-a-a:
+    Upgrade: minor
+periodic-ci-openshift-multiarch-main-nightly-5.2-upgrade-from-nightly-5.1-ocp-e2e-upgrade-azure-ovn-multi-a-a:
     Aggregation: none
     Architecture: arm64
     CGroupMode: v2
     ContainerRuntime: crun
     FeatureSet: default
-    FromRelease: "4.22"
-    FromReleaseMajor: "4"
-    FromReleaseMinor: "22"
+    FromRelease: "5.1"
+    FromReleaseMajor: "5"
+    FromReleaseMinor: "1"
     Installer: ipi
     JobTier: informing
     LayeredProduct: none
     Network: ovn
     NetworkAccess: default
     NetworkStack: ipv4
-    OS: rhcos9
+    OS: rhcos10
     Owner: eng
     Platform: azure
     Procedure: none
@@ -92970,23 +92988,23 @@ periodic-ci-openshift-multiarch-main-nightly-5.2-upgrade-from-nightly-4.22-ocp-e
     SecurityMode: default
     Suite: unknown
     Topology: ha
-    Upgrade: major
-periodic-ci-openshift-multiarch-main-nightly-5.2-upgrade-from-nightly-4.22-ocp-e2e-upgrade-azure-ovn-multi-x-ax:
+    Upgrade: minor
+periodic-ci-openshift-multiarch-main-nightly-5.2-upgrade-from-nightly-5.1-ocp-e2e-upgrade-azure-ovn-multi-x-ax:
     Aggregation: none
     Architecture: multi
     CGroupMode: v2
     ContainerRuntime: crun
     FeatureSet: default
-    FromRelease: "4.22"
-    FromReleaseMajor: "4"
-    FromReleaseMinor: "22"
+    FromRelease: "5.1"
+    FromReleaseMajor: "5"
+    FromReleaseMinor: "1"
     Installer: ipi
     JobTier: informing
     LayeredProduct: none
     Network: ovn
     NetworkAccess: default
     NetworkStack: ipv4
-    OS: rhcos9
+    OS: rhcos10
     Owner: eng
     Platform: azure
     Procedure: none
@@ -92997,23 +93015,23 @@ periodic-ci-openshift-multiarch-main-nightly-5.2-upgrade-from-nightly-4.22-ocp-e
     SecurityMode: default
     Suite: unknown
     Topology: ha
-    Upgrade: major
-periodic-ci-openshift-multiarch-main-nightly-5.2-upgrade-from-nightly-4.22-ocp-e2e-upgrade-gcp-ovn-multi-a-a:
+    Upgrade: minor
+periodic-ci-openshift-multiarch-main-nightly-5.2-upgrade-from-nightly-5.1-ocp-e2e-upgrade-gcp-ovn-multi-a-a:
     Aggregation: none
     Architecture: arm64
     CGroupMode: v2
     ContainerRuntime: crun
     FeatureSet: default
-    FromRelease: "4.22"
-    FromReleaseMajor: "4"
-    FromReleaseMinor: "22"
+    FromRelease: "5.1"
+    FromReleaseMajor: "5"
+    FromReleaseMinor: "1"
     Installer: ipi
     JobTier: informing
     LayeredProduct: none
     Network: ovn
     NetworkAccess: default
     NetworkStack: ipv4
-    OS: rhcos9
+    OS: rhcos10
     Owner: eng
     Platform: gcp
     Procedure: none
@@ -93024,23 +93042,23 @@ periodic-ci-openshift-multiarch-main-nightly-5.2-upgrade-from-nightly-4.22-ocp-e
     SecurityMode: default
     Suite: unknown
     Topology: ha
-    Upgrade: major
-periodic-ci-openshift-multiarch-main-nightly-5.2-upgrade-from-nightly-4.22-ocp-e2e-upgrade-gcp-ovn-multi-x-ax:
+    Upgrade: minor
+periodic-ci-openshift-multiarch-main-nightly-5.2-upgrade-from-nightly-5.1-ocp-e2e-upgrade-gcp-ovn-multi-x-ax:
     Aggregation: none
     Architecture: multi
     CGroupMode: v2
     ContainerRuntime: crun
     FeatureSet: default
-    FromRelease: "4.22"
-    FromReleaseMajor: "4"
-    FromReleaseMinor: "22"
+    FromRelease: "5.1"
+    FromReleaseMajor: "5"
+    FromReleaseMinor: "1"
     Installer: ipi
     JobTier: informing
     LayeredProduct: none
     Network: ovn
     NetworkAccess: default
     NetworkStack: ipv4
-    OS: rhcos9
+    OS: rhcos10
     Owner: eng
     Platform: gcp
     Procedure: none
@@ -93051,23 +93069,23 @@ periodic-ci-openshift-multiarch-main-nightly-5.2-upgrade-from-nightly-4.22-ocp-e
     SecurityMode: default
     Suite: unknown
     Topology: ha
-    Upgrade: major
-periodic-ci-openshift-multiarch-main-nightly-5.2-upgrade-from-nightly-4.22-ocp-ovn-remote-libvirt-multi-z-z:
+    Upgrade: minor
+periodic-ci-openshift-multiarch-main-nightly-5.2-upgrade-from-nightly-5.1-ocp-ovn-remote-libvirt-multi-z-z:
     Aggregation: none
     Architecture: s390x
     CGroupMode: v2
     ContainerRuntime: crun
     FeatureSet: default
-    FromRelease: "4.22"
-    FromReleaseMajor: "4"
-    FromReleaseMinor: "22"
+    FromRelease: "5.1"
+    FromReleaseMajor: "5"
+    FromReleaseMinor: "1"
     Installer: ipi
     JobTier: informing
     LayeredProduct: none
     Network: ovn
     NetworkAccess: default
     NetworkStack: ipv4
-    OS: rhcos9
+    OS: rhcos10
     Owner: eng
     Platform: libvirt
     Procedure: none
@@ -93078,23 +93096,23 @@ periodic-ci-openshift-multiarch-main-nightly-5.2-upgrade-from-nightly-4.22-ocp-o
     SecurityMode: default
     Suite: unknown
     Topology: ha
-    Upgrade: major
-periodic-ci-openshift-multiarch-main-nightly-5.2-upgrade-from-nightly-4.22-ocp-ovn-remote-s2s-libvirt-multi-p-p:
+    Upgrade: minor
+periodic-ci-openshift-multiarch-main-nightly-5.2-upgrade-from-nightly-5.1-ocp-ovn-remote-s2s-libvirt-multi-p-p:
     Aggregation: none
     Architecture: ppc64le
     CGroupMode: v2
     ContainerRuntime: crun
     FeatureSet: default
-    FromRelease: "4.22"
-    FromReleaseMajor: "4"
-    FromReleaseMinor: "22"
+    FromRelease: "5.1"
+    FromReleaseMajor: "5"
+    FromReleaseMinor: "1"
     Installer: ipi
     JobTier: informing
     LayeredProduct: none
     Network: ovn
     NetworkAccess: default
     NetworkStack: ipv4
-    OS: rhcos9
+    OS: rhcos10
     Owner: eng
     Platform: libvirt
     Procedure: none
@@ -93105,7 +93123,7 @@ periodic-ci-openshift-multiarch-main-nightly-5.2-upgrade-from-nightly-4.22-ocp-o
     SecurityMode: default
     Suite: unknown
     Topology: ha
-    Upgrade: major
+    Upgrade: minor
 periodic-ci-openshift-multiarch-main-nightly-5.2-upgrade-from-stable-5.1-ocp-e2e-aws-ovn-upgrade-multi-x-ax:
     Aggregation: none
     Architecture: multi
@@ -98909,6 +98927,26 @@ periodic-ci-openshift-online-rosa-e2e-main-periodics-rosa-hcp-external-oidc-e2e-
     Topology: external
     Upgrade: none
 periodic-ci-openshift-online-rosa-e2e-main-periodics-rosa-hcp-kms-e2e-staging:
+    Aggregation: none
+    Architecture: amd64
+    CGroupMode: v2
+    FeatureSet: default
+    Installer: hypershift
+    JobTier: candidate
+    LayeredProduct: none
+    NetworkAccess: default
+    NetworkStack: ipv4
+    OS: rhcos10
+    Owner: service-delivery
+    Platform: rosa
+    Procedure: none
+    Release: rosa-stage
+    Scheduler: default
+    SecurityMode: default
+    Suite: unknown
+    Topology: external
+    Upgrade: none
+periodic-ci-openshift-online-rosa-e2e-main-periodics-rosa-hcp-minimum-supported-version-prod:
     Aggregation: none
     Architecture: amd64
     CGroupMode: v2
@@ -289665,6 +289703,25 @@ periodic-ci-openshift-release-main-cnv-nightly-5.2-upgrade-azure-kubevirt-ovn:
     Suite: unknown
     Topology: ha
     Upgrade: micro
+periodic-ci-openshift-release-main-cnv-storage-checkup-storage-checkup-azure:
+    Aggregation: none
+    Architecture: amd64
+    CGroupMode: v2
+    FeatureSet: default
+    Installer: ipi
+    JobTier: candidate
+    LayeredProduct: virt
+    NetworkAccess: default
+    NetworkStack: ipv4
+    OS: rhcos10
+    Owner: eng
+    Platform: azure
+    Procedure: none
+    Scheduler: default
+    SecurityMode: default
+    Suite: unknown
+    Topology: ha
+    Upgrade: none
 periodic-ci-openshift-release-main-dev-preview-4-e2e-aws-ovn-upgrade:
     Aggregation: none
     Architecture: amd64
@@ -391278,6 +391335,29 @@ periodic-ci-quay-quay-redhat-3.18-libvirt-s390x-ocp422-e2e-install-libvirt-s3-ni
     Suite: unknown
     Topology: ha
     Upgrade: none
+periodic-ci-quay-quay-redhat-3.18-powervs-ppc64le-ocp422-e2e-install-powervs-s3-nightly:
+    Aggregation: none
+    Architecture: ppc64le
+    CGroupMode: v2
+    ContainerRuntime: runc
+    FeatureSet: default
+    Installer: ipi
+    JobTier: candidate
+    LayeredProduct: none
+    Network: sdn
+    NetworkAccess: default
+    NetworkStack: ipv4
+    OS: unknown
+    Owner: eng
+    Procedure: none
+    Release: quay-3.18
+    ReleaseMajor: "3"
+    ReleaseMinor: "18"
+    Scheduler: default
+    SecurityMode: default
+    Suite: unknown
+    Topology: ha
+    Upgrade: none
 periodic-ci-quay-quay-redhat-5.0-aws-arm64-ocp50-e2e-install-aws-s3-nightly:
     Aggregation: none
     Architecture: arm64
@@ -401632,6 +401712,30 @@ periodic-ci-stolostron-acmqe-autotest-main-acm-ocp4.17-lp-interop-acm-interop-aw
     NetworkStack: ipv4
     OS: rhcos9
     Owner: mpiit
+    Platform: aws
+    Procedure: none
+    Release: "4.17"
+    ReleaseMajor: "4"
+    ReleaseMinor: "17"
+    Scheduler: default
+    SecurityMode: default
+    Suite: unknown
+    Topology: ha
+    Upgrade: none
+periodic-ci-stolostron-acmqe-autotest-release-2.13-disconnected-ocp4.17-e2e-aws-disconnected-acm-oc-mirror:
+    Aggregation: none
+    Architecture: amd64
+    CGroupMode: v2
+    ContainerRuntime: runc
+    FeatureSet: default
+    Installer: ipi
+    JobTier: standard
+    LayeredProduct: none
+    Network: ovn
+    NetworkAccess: default
+    NetworkStack: ipv4
+    OS: rhcos9
+    Owner: eng
     Platform: aws
     Procedure: none
     Release: "4.17"
