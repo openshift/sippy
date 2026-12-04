@@ -20,27 +20,32 @@ import (
 )
 
 const (
+	// QueryTestSummer aggregates per-test rows in BigQuery. Every aggregate is
+	// COALESCEd because the overall summary runs this over an empty candidate
+	// set when a filter matches no tests; BigQuery then returns one row of NULLs,
+	// which cannot be scanned into the non-nullable TestBQ counts. The Postgres
+	// report path already coalesces its sums to zero.
 	QueryTestSummer = `
-           sum(current_runs)       AS current_runs,
-           sum(current_successes)  AS current_successes,
-           sum(current_failures)   AS current_failures,
-           sum(current_flakes)     AS current_flakes,
-           sum(previous_runs)      AS previous_runs,
-           sum(previous_successes) AS previous_successes,
-           sum(previous_failures)  AS previous_failures,
-           sum(previous_flakes)    AS previous_flakes,
-           (array_agg(open_bugs))[0] AS open_bugs`
+           COALESCE(sum(current_runs), 0)       AS current_runs,
+           COALESCE(sum(current_successes), 0)  AS current_successes,
+           COALESCE(sum(current_failures), 0)   AS current_failures,
+           COALESCE(sum(current_flakes), 0)     AS current_flakes,
+           COALESCE(sum(previous_runs), 0)      AS previous_runs,
+           COALESCE(sum(previous_successes), 0) AS previous_successes,
+           COALESCE(sum(previous_failures), 0)  AS previous_failures,
+           COALESCE(sum(previous_flakes), 0)    AS previous_flakes,
+           COALESCE((array_agg(open_bugs))[0], 0) AS open_bugs`
 
 	QueryTestFields = `
-		current_runs,
-		current_successes,
-		current_failures,
-		current_flakes,
-		previous_runs,
-		previous_successes,
-		previous_failures,
-		previous_flakes,
-		open_bugs`
+		COALESCE(current_runs, 0)       AS current_runs,
+		COALESCE(current_successes, 0)  AS current_successes,
+		COALESCE(current_failures, 0)   AS current_failures,
+		COALESCE(current_flakes, 0)     AS current_flakes,
+		COALESCE(previous_runs, 0)      AS previous_runs,
+		COALESCE(previous_successes, 0) AS previous_successes,
+		COALESCE(previous_failures, 0)  AS previous_failures,
+		COALESCE(previous_flakes, 0)    AS previous_flakes,
+		COALESCE(open_bugs, 0)          AS open_bugs`
 
 	QueryTestPercentages = `
 		COALESCE(current_successes * 100.0 / NULLIF(current_runs, 0), 0) AS current_pass_percentage,
