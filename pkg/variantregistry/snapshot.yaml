@@ -44220,6 +44220,30 @@ periodic-ci-openshift-hypershift-release-4.22-periodics-e2e-aws-conformance-ipse
     Suite: parallel
     Topology: external
     Upgrade: none
+periodic-ci-openshift-hypershift-release-4.22-periodics-e2e-aws-conformance-private:
+    Aggregation: none
+    Architecture: amd64
+    CGroupMode: v2
+    ContainerRuntime: crun
+    FeatureSet: default
+    Installer: hypershift
+    JobTier: candidate
+    LayeredProduct: none
+    Network: ovn
+    NetworkAccess: default
+    NetworkStack: ipv4
+    OS: rhcos9
+    Owner: eng
+    Platform: aws
+    Procedure: none
+    Release: "4.22"
+    ReleaseMajor: "4"
+    ReleaseMinor: "22"
+    Scheduler: default
+    SecurityMode: default
+    Suite: parallel
+    Topology: external
+    Upgrade: none
 periodic-ci-openshift-hypershift-release-4.22-periodics-e2e-aws-external-oidc:
     Aggregation: none
     Architecture: amd64
@@ -45510,6 +45534,30 @@ periodic-ci-openshift-hypershift-release-4.23-periodics-e2e-aws-conformance-ipse
     Suite: parallel
     Topology: external
     Upgrade: none
+periodic-ci-openshift-hypershift-release-4.23-periodics-e2e-aws-conformance-private:
+    Aggregation: none
+    Architecture: amd64
+    CGroupMode: v2
+    ContainerRuntime: crun
+    FeatureSet: default
+    Installer: hypershift
+    JobTier: candidate
+    LayeredProduct: none
+    Network: ovn
+    NetworkAccess: default
+    NetworkStack: ipv4
+    OS: rhcos9
+    Owner: eng
+    Platform: aws
+    Procedure: none
+    Release: "4.23"
+    ReleaseMajor: "4"
+    ReleaseMinor: "23"
+    Scheduler: default
+    SecurityMode: default
+    Suite: parallel
+    Topology: external
+    Upgrade: none
 periodic-ci-openshift-hypershift-release-4.23-periodics-e2e-aws-external-oidc:
     Aggregation: none
     Architecture: amd64
@@ -46442,6 +46490,30 @@ periodic-ci-openshift-hypershift-release-5.0-periodics-e2e-aws-conformance-ipsec
     Owner: eng
     Platform: aws
     Procedure: ipsec
+    Release: "5.0"
+    ReleaseMajor: "5"
+    ReleaseMinor: "0"
+    Scheduler: default
+    SecurityMode: default
+    Suite: parallel
+    Topology: external
+    Upgrade: none
+periodic-ci-openshift-hypershift-release-5.0-periodics-e2e-aws-conformance-private:
+    Aggregation: none
+    Architecture: amd64
+    CGroupMode: v2
+    ContainerRuntime: crun
+    FeatureSet: default
+    Installer: hypershift
+    JobTier: candidate
+    LayeredProduct: none
+    Network: ovn
+    NetworkAccess: default
+    NetworkStack: ipv4
+    OS: rhcos10
+    Owner: eng
+    Platform: aws
+    Procedure: none
     Release: "5.0"
     ReleaseMajor: "5"
     ReleaseMinor: "0"
@@ -48070,6 +48142,30 @@ periodic-ci-openshift-hypershift-release-5.1-periodics-e2e-aws-conformance-ipsec
     Owner: eng
     Platform: aws
     Procedure: ipsec
+    Release: "5.1"
+    ReleaseMajor: "5"
+    ReleaseMinor: "1"
+    Scheduler: default
+    SecurityMode: default
+    Suite: parallel
+    Topology: external
+    Upgrade: none
+periodic-ci-openshift-hypershift-release-5.1-periodics-e2e-aws-conformance-private:
+    Aggregation: none
+    Architecture: amd64
+    CGroupMode: v2
+    ContainerRuntime: crun
+    FeatureSet: default
+    Installer: hypershift
+    JobTier: candidate
+    LayeredProduct: none
+    Network: ovn
+    NetworkAccess: default
+    NetworkStack: ipv4
+    OS: rhcos10
+    Owner: eng
+    Platform: aws
+    Procedure: none
     Release: "5.1"
     ReleaseMajor: "5"
     ReleaseMinor: "1"
@@ -49796,6 +49892,30 @@ periodic-ci-openshift-hypershift-release-5.2-periodics-e2e-aws-conformance-ipsec
     Owner: eng
     Platform: aws
     Procedure: ipsec
+    Release: "5.2"
+    ReleaseMajor: "5"
+    ReleaseMinor: "2"
+    Scheduler: default
+    SecurityMode: default
+    Suite: parallel
+    Topology: external
+    Upgrade: none
+periodic-ci-openshift-hypershift-release-5.2-periodics-e2e-aws-conformance-private:
+    Aggregation: none
+    Architecture: amd64
+    CGroupMode: v2
+    ContainerRuntime: crun
+    FeatureSet: default
+    Installer: hypershift
+    JobTier: candidate
+    LayeredProduct: none
+    Network: ovn
+    NetworkAccess: default
+    NetworkStack: ipv4
+    OS: rhcos10
+    Owner: eng
+    Platform: aws
+    Procedure: none
     Release: "5.2"
     ReleaseMajor: "5"
     ReleaseMinor: "2"
@@ -58146,6 +58266,397 @@ periodic-ci-openshift-kueue-operator-main-test-e2e-upstream-5-0:
     OS: rhcos10
     Owner: eng
     Procedure: none
+    Scheduler: default
+    SecurityMode: default
+    Suite: unknown
+    Topology: ha
+    Upgrade: none
+periodic-ci-openshift-kueue-operator-release-1.4-art-test-e2e-5-0-arm64:
+    Aggregation: none
+    Architecture: arm64
+    CGroupMode: v2
+    ContainerRuntime: runc
+    FeatureSet: default
+    Installer: ipi
+    JobTier: candidate
+    LayeredProduct: none
+    Network: sdn
+    NetworkAccess: default
+    NetworkStack: ipv4
+    OS: unknown
+    Owner: eng
+    Procedure: none
+    Release: "1.4"
+    ReleaseMajor: "1"
+    ReleaseMinor: "4"
+    Scheduler: default
+    SecurityMode: default
+    Suite: unknown
+    Topology: ha
+    Upgrade: none
+periodic-ci-openshift-kueue-operator-release-1.4-art-test-e2e-5-0-fips:
+    Aggregation: none
+    Architecture: amd64
+    CGroupMode: v2
+    ContainerRuntime: runc
+    FeatureSet: default
+    Installer: ipi
+    JobTier: candidate
+    LayeredProduct: none
+    Network: sdn
+    NetworkAccess: default
+    NetworkStack: ipv4
+    OS: unknown
+    Owner: eng
+    Procedure: none
+    Release: "1.4"
+    ReleaseMajor: "1"
+    ReleaseMinor: "4"
+    Scheduler: default
+    SecurityMode: fips
+    Suite: unknown
+    Topology: ha
+    Upgrade: none
+periodic-ci-openshift-kueue-operator-release-1.4-art-test-e2e-downstream-4-18:
+    Aggregation: none
+    Architecture: amd64
+    CGroupMode: v2
+    ContainerRuntime: runc
+    FeatureSet: default
+    Installer: ipi
+    JobTier: candidate
+    LayeredProduct: none
+    Network: sdn
+    NetworkAccess: default
+    NetworkStack: ipv4
+    OS: unknown
+    Owner: eng
+    Procedure: none
+    Release: "1.4"
+    ReleaseMajor: "1"
+    ReleaseMinor: "4"
+    Scheduler: default
+    SecurityMode: default
+    Suite: unknown
+    Topology: ha
+    Upgrade: none
+periodic-ci-openshift-kueue-operator-release-1.4-art-test-e2e-downstream-4-19:
+    Aggregation: none
+    Architecture: amd64
+    CGroupMode: v2
+    ContainerRuntime: runc
+    FeatureSet: default
+    Installer: ipi
+    JobTier: candidate
+    LayeredProduct: none
+    Network: sdn
+    NetworkAccess: default
+    NetworkStack: ipv4
+    OS: unknown
+    Owner: eng
+    Procedure: none
+    Release: "1.4"
+    ReleaseMajor: "1"
+    ReleaseMinor: "4"
+    Scheduler: default
+    SecurityMode: default
+    Suite: unknown
+    Topology: ha
+    Upgrade: none
+periodic-ci-openshift-kueue-operator-release-1.4-art-test-e2e-downstream-4-20:
+    Aggregation: none
+    Architecture: amd64
+    CGroupMode: v2
+    ContainerRuntime: runc
+    FeatureSet: default
+    Installer: ipi
+    JobTier: candidate
+    LayeredProduct: none
+    Network: sdn
+    NetworkAccess: default
+    NetworkStack: ipv4
+    OS: unknown
+    Owner: eng
+    Procedure: none
+    Release: "1.4"
+    ReleaseMajor: "1"
+    ReleaseMinor: "4"
+    Scheduler: default
+    SecurityMode: default
+    Suite: unknown
+    Topology: ha
+    Upgrade: none
+periodic-ci-openshift-kueue-operator-release-1.4-art-test-e2e-downstream-4-21:
+    Aggregation: none
+    Architecture: amd64
+    CGroupMode: v2
+    ContainerRuntime: runc
+    FeatureSet: default
+    Installer: ipi
+    JobTier: candidate
+    LayeredProduct: none
+    Network: sdn
+    NetworkAccess: default
+    NetworkStack: ipv4
+    OS: unknown
+    Owner: eng
+    Procedure: none
+    Release: "1.4"
+    ReleaseMajor: "1"
+    ReleaseMinor: "4"
+    Scheduler: default
+    SecurityMode: default
+    Suite: unknown
+    Topology: ha
+    Upgrade: none
+periodic-ci-openshift-kueue-operator-release-1.4-art-test-e2e-downstream-4-22:
+    Aggregation: none
+    Architecture: amd64
+    CGroupMode: v2
+    ContainerRuntime: runc
+    FeatureSet: default
+    Installer: ipi
+    JobTier: candidate
+    LayeredProduct: none
+    Network: sdn
+    NetworkAccess: default
+    NetworkStack: ipv4
+    OS: unknown
+    Owner: eng
+    Procedure: none
+    Release: "1.4"
+    ReleaseMajor: "1"
+    ReleaseMinor: "4"
+    Scheduler: default
+    SecurityMode: default
+    Suite: unknown
+    Topology: ha
+    Upgrade: none
+periodic-ci-openshift-kueue-operator-release-1.4-art-test-e2e-downstream-5-0:
+    Aggregation: none
+    Architecture: amd64
+    CGroupMode: v2
+    ContainerRuntime: runc
+    FeatureSet: default
+    Installer: ipi
+    JobTier: candidate
+    LayeredProduct: none
+    Network: sdn
+    NetworkAccess: default
+    NetworkStack: ipv4
+    OS: unknown
+    Owner: eng
+    Procedure: none
+    Release: "1.4"
+    ReleaseMajor: "1"
+    ReleaseMinor: "4"
+    Scheduler: default
+    SecurityMode: default
+    Suite: unknown
+    Topology: ha
+    Upgrade: none
+periodic-ci-openshift-kueue-operator-release-1.4-art-test-e2e-downstream-5-0-disruptive:
+    Aggregation: none
+    Architecture: amd64
+    CGroupMode: v2
+    ContainerRuntime: runc
+    FeatureSet: default
+    Installer: ipi
+    JobTier: hidden
+    LayeredProduct: none
+    Network: sdn
+    NetworkAccess: default
+    NetworkStack: ipv4
+    OS: unknown
+    Owner: eng
+    Procedure: none
+    Release: "1.4"
+    ReleaseMajor: "1"
+    ReleaseMinor: "4"
+    Scheduler: default
+    SecurityMode: default
+    Suite: unknown
+    Topology: ha
+    Upgrade: none
+periodic-ci-openshift-kueue-operator-release-1.4-art-test-e2e-dra-gpu-4-22:
+    Aggregation: none
+    Architecture: amd64
+    CGroupMode: v2
+    ContainerRuntime: runc
+    FeatureSet: default
+    Installer: ipi
+    JobTier: candidate
+    LayeredProduct: none
+    Network: sdn
+    NetworkAccess: default
+    NetworkStack: ipv4
+    OS: unknown
+    Owner: eng
+    Procedure: none
+    Release: "1.4"
+    ReleaseMajor: "1"
+    ReleaseMinor: "4"
+    Scheduler: default
+    SecurityMode: default
+    Suite: unknown
+    Topology: ha
+    Upgrade: none
+periodic-ci-openshift-kueue-operator-release-1.4-art-test-e2e-upstream-4-18:
+    Aggregation: none
+    Architecture: amd64
+    CGroupMode: v2
+    ContainerRuntime: runc
+    FeatureSet: default
+    Installer: ipi
+    JobTier: candidate
+    LayeredProduct: none
+    Network: sdn
+    NetworkAccess: default
+    NetworkStack: ipv4
+    OS: unknown
+    Owner: eng
+    Procedure: none
+    Release: "1.4"
+    ReleaseMajor: "1"
+    ReleaseMinor: "4"
+    Scheduler: default
+    SecurityMode: default
+    Suite: unknown
+    Topology: ha
+    Upgrade: none
+periodic-ci-openshift-kueue-operator-release-1.4-art-test-e2e-upstream-4-19:
+    Aggregation: none
+    Architecture: amd64
+    CGroupMode: v2
+    ContainerRuntime: runc
+    FeatureSet: default
+    Installer: ipi
+    JobTier: candidate
+    LayeredProduct: none
+    Network: sdn
+    NetworkAccess: default
+    NetworkStack: ipv4
+    OS: unknown
+    Owner: eng
+    Procedure: none
+    Release: "1.4"
+    ReleaseMajor: "1"
+    ReleaseMinor: "4"
+    Scheduler: default
+    SecurityMode: default
+    Suite: unknown
+    Topology: ha
+    Upgrade: none
+periodic-ci-openshift-kueue-operator-release-1.4-art-test-e2e-upstream-4-20:
+    Aggregation: none
+    Architecture: amd64
+    CGroupMode: v2
+    ContainerRuntime: runc
+    FeatureSet: default
+    Installer: ipi
+    JobTier: candidate
+    LayeredProduct: none
+    Network: sdn
+    NetworkAccess: default
+    NetworkStack: ipv4
+    OS: unknown
+    Owner: eng
+    Procedure: none
+    Release: "1.4"
+    ReleaseMajor: "1"
+    ReleaseMinor: "4"
+    Scheduler: default
+    SecurityMode: default
+    Suite: unknown
+    Topology: ha
+    Upgrade: none
+periodic-ci-openshift-kueue-operator-release-1.4-art-test-e2e-upstream-4-21:
+    Aggregation: none
+    Architecture: amd64
+    CGroupMode: v2
+    ContainerRuntime: runc
+    FeatureSet: default
+    Installer: ipi
+    JobTier: candidate
+    LayeredProduct: none
+    Network: sdn
+    NetworkAccess: default
+    NetworkStack: ipv4
+    OS: unknown
+    Owner: eng
+    Procedure: none
+    Release: "1.4"
+    ReleaseMajor: "1"
+    ReleaseMinor: "4"
+    Scheduler: default
+    SecurityMode: default
+    Suite: unknown
+    Topology: ha
+    Upgrade: none
+periodic-ci-openshift-kueue-operator-release-1.4-art-test-e2e-upstream-4-22:
+    Aggregation: none
+    Architecture: amd64
+    CGroupMode: v2
+    ContainerRuntime: runc
+    FeatureSet: default
+    Installer: ipi
+    JobTier: candidate
+    LayeredProduct: none
+    Network: sdn
+    NetworkAccess: default
+    NetworkStack: ipv4
+    OS: unknown
+    Owner: eng
+    Procedure: none
+    Release: "1.4"
+    ReleaseMajor: "1"
+    ReleaseMinor: "4"
+    Scheduler: default
+    SecurityMode: default
+    Suite: unknown
+    Topology: ha
+    Upgrade: none
+periodic-ci-openshift-kueue-operator-release-1.4-art-test-e2e-upstream-5-0:
+    Aggregation: none
+    Architecture: amd64
+    CGroupMode: v2
+    ContainerRuntime: runc
+    FeatureSet: default
+    Installer: ipi
+    JobTier: candidate
+    LayeredProduct: none
+    Network: sdn
+    NetworkAccess: default
+    NetworkStack: ipv4
+    OS: unknown
+    Owner: eng
+    Procedure: none
+    Release: "1.4"
+    ReleaseMajor: "1"
+    ReleaseMinor: "4"
+    Scheduler: default
+    SecurityMode: default
+    Suite: unknown
+    Topology: ha
+    Upgrade: none
+periodic-ci-openshift-kueue-operator-release-1.4-art-test-e2e-upstream-dra-5-0:
+    Aggregation: none
+    Architecture: amd64
+    CGroupMode: v2
+    ContainerRuntime: runc
+    FeatureSet: default
+    Installer: ipi
+    JobTier: candidate
+    LayeredProduct: none
+    Network: sdn
+    NetworkAccess: default
+    NetworkStack: ipv4
+    OS: unknown
+    Owner: eng
+    Procedure: none
+    Release: "1.4"
+    ReleaseMajor: "1"
+    ReleaseMinor: "4"
     Scheduler: default
     SecurityMode: default
     Suite: unknown
@@ -126487,30 +126998,6 @@ periodic-ci-openshift-openshift-tests-private-release-4.16-amd64-nightly-aws-ipi
     Suite: unknown
     Topology: external
     Upgrade: none
-periodic-ci-openshift-openshift-tests-private-release-4.16-amd64-nightly-aws-ipi-ovn-hypershift-private-guest-f14:
-    Aggregation: none
-    Architecture: amd64
-    CGroupMode: v2
-    ContainerRuntime: runc
-    FeatureSet: default
-    Installer: hypershift
-    JobTier: hidden
-    LayeredProduct: none
-    Network: ovn
-    NetworkAccess: default
-    NetworkStack: ipv4
-    OS: rhcos9
-    Owner: qe
-    Platform: aws
-    Procedure: none
-    Release: "4.16"
-    ReleaseMajor: "4"
-    ReleaseMinor: "16"
-    Scheduler: default
-    SecurityMode: default
-    Suite: unknown
-    Topology: external
-    Upgrade: none
 periodic-ci-openshift-openshift-tests-private-release-4.16-amd64-nightly-aws-ipi-ovn-hypershift-private-mgmt-f14:
     Aggregation: none
     Architecture: amd64
@@ -136188,30 +136675,6 @@ periodic-ci-openshift-openshift-tests-private-release-4.17-amd64-nightly-aws-ipi
     Topology: external
     Upgrade: none
 periodic-ci-openshift-openshift-tests-private-release-4.17-amd64-nightly-aws-ipi-ovn-hypershift-mgmt-f14:
-    Aggregation: none
-    Architecture: amd64
-    CGroupMode: v2
-    ContainerRuntime: runc
-    FeatureSet: default
-    Installer: hypershift
-    JobTier: hidden
-    LayeredProduct: none
-    Network: ovn
-    NetworkAccess: default
-    NetworkStack: ipv4
-    OS: rhcos9
-    Owner: qe
-    Platform: aws
-    Procedure: none
-    Release: "4.17"
-    ReleaseMajor: "4"
-    ReleaseMinor: "17"
-    Scheduler: default
-    SecurityMode: default
-    Suite: unknown
-    Topology: external
-    Upgrade: none
-periodic-ci-openshift-openshift-tests-private-release-4.17-amd64-nightly-aws-ipi-ovn-hypershift-private-guest-f14:
     Aggregation: none
     Architecture: amd64
     CGroupMode: v2
@@ -146100,30 +146563,6 @@ periodic-ci-openshift-openshift-tests-private-release-4.18-amd64-nightly-aws-ipi
     Topology: external
     Upgrade: none
 periodic-ci-openshift-openshift-tests-private-release-4.18-amd64-nightly-aws-ipi-ovn-hypershift-mgmt-f14:
-    Aggregation: none
-    Architecture: amd64
-    CGroupMode: v2
-    ContainerRuntime: crun
-    FeatureSet: default
-    Installer: hypershift
-    JobTier: hidden
-    LayeredProduct: none
-    Network: ovn
-    NetworkAccess: default
-    NetworkStack: ipv4
-    OS: rhcos9
-    Owner: qe
-    Platform: aws
-    Procedure: none
-    Release: "4.18"
-    ReleaseMajor: "4"
-    ReleaseMinor: "18"
-    Scheduler: default
-    SecurityMode: default
-    Suite: unknown
-    Topology: external
-    Upgrade: none
-periodic-ci-openshift-openshift-tests-private-release-4.18-amd64-nightly-aws-ipi-ovn-hypershift-private-guest-f14:
     Aggregation: none
     Architecture: amd64
     CGroupMode: v2
@@ -157000,30 +157439,6 @@ periodic-ci-openshift-openshift-tests-private-release-4.19-amd64-nightly-aws-ipi
     Topology: external
     Upgrade: none
 periodic-ci-openshift-openshift-tests-private-release-4.19-amd64-nightly-aws-ipi-ovn-hypershift-mgmt-longduration-f14:
-    Aggregation: none
-    Architecture: amd64
-    CGroupMode: v2
-    ContainerRuntime: crun
-    FeatureSet: default
-    Installer: hypershift
-    JobTier: hidden
-    LayeredProduct: none
-    Network: ovn
-    NetworkAccess: default
-    NetworkStack: ipv4
-    OS: rhcos9
-    Owner: qe
-    Platform: aws
-    Procedure: none
-    Release: "4.19"
-    ReleaseMajor: "4"
-    ReleaseMinor: "19"
-    Scheduler: default
-    SecurityMode: default
-    Suite: unknown
-    Topology: external
-    Upgrade: none
-periodic-ci-openshift-openshift-tests-private-release-4.19-amd64-nightly-aws-ipi-ovn-hypershift-private-guest-f14:
     Aggregation: none
     Architecture: amd64
     CGroupMode: v2
@@ -168522,30 +168937,6 @@ periodic-ci-openshift-openshift-tests-private-release-4.20-amd64-nightly-aws-ipi
     Topology: external
     Upgrade: none
 periodic-ci-openshift-openshift-tests-private-release-4.20-amd64-nightly-aws-ipi-ovn-hypershift-mgmt-longduration-f14:
-    Aggregation: none
-    Architecture: amd64
-    CGroupMode: v2
-    ContainerRuntime: crun
-    FeatureSet: default
-    Installer: hypershift
-    JobTier: hidden
-    LayeredProduct: none
-    Network: ovn
-    NetworkAccess: default
-    NetworkStack: ipv4
-    OS: rhcos9
-    Owner: qe
-    Platform: aws
-    Procedure: none
-    Release: "4.20"
-    ReleaseMajor: "4"
-    ReleaseMinor: "20"
-    Scheduler: default
-    SecurityMode: default
-    Suite: unknown
-    Topology: external
-    Upgrade: none
-periodic-ci-openshift-openshift-tests-private-release-4.20-amd64-nightly-aws-ipi-ovn-hypershift-private-guest-f14:
     Aggregation: none
     Architecture: amd64
     CGroupMode: v2
@@ -180547,30 +180938,6 @@ periodic-ci-openshift-openshift-tests-private-release-4.21-amd64-nightly-aws-ipi
     Topology: external
     Upgrade: none
 periodic-ci-openshift-openshift-tests-private-release-4.21-amd64-nightly-aws-ipi-ovn-hypershift-mgmt-longduration-f14:
-    Aggregation: none
-    Architecture: amd64
-    CGroupMode: v2
-    ContainerRuntime: crun
-    FeatureSet: default
-    Installer: hypershift
-    JobTier: hidden
-    LayeredProduct: none
-    Network: ovn
-    NetworkAccess: default
-    NetworkStack: ipv4
-    OS: rhcos9
-    Owner: qe
-    Platform: aws
-    Procedure: none
-    Release: "4.21"
-    ReleaseMajor: "4"
-    ReleaseMinor: "21"
-    Scheduler: default
-    SecurityMode: default
-    Suite: unknown
-    Topology: external
-    Upgrade: none
-periodic-ci-openshift-openshift-tests-private-release-4.21-amd64-nightly-aws-ipi-ovn-hypershift-private-guest-f14:
     Aggregation: none
     Architecture: amd64
     CGroupMode: v2
@@ -193724,30 +194091,6 @@ periodic-ci-openshift-openshift-tests-private-release-4.22-amd64-nightly-aws-ipi
     Topology: external
     Upgrade: none
 periodic-ci-openshift-openshift-tests-private-release-4.22-amd64-nightly-aws-ipi-ovn-hypershift-mgmt-longduration-f14:
-    Aggregation: none
-    Architecture: amd64
-    CGroupMode: v2
-    ContainerRuntime: crun
-    FeatureSet: default
-    Installer: hypershift
-    JobTier: hidden
-    LayeredProduct: none
-    Network: ovn
-    NetworkAccess: default
-    NetworkStack: ipv4
-    OS: rhcos9
-    Owner: qe
-    Platform: aws
-    Procedure: none
-    Release: "4.22"
-    ReleaseMajor: "4"
-    ReleaseMinor: "22"
-    Scheduler: default
-    SecurityMode: default
-    Suite: unknown
-    Topology: external
-    Upgrade: none
-periodic-ci-openshift-openshift-tests-private-release-4.22-amd64-nightly-aws-ipi-ovn-hypershift-private-guest-f7:
     Aggregation: none
     Architecture: amd64
     CGroupMode: v2
@@ -208430,30 +208773,6 @@ periodic-ci-openshift-openshift-tests-private-release-5.0-amd64-nightly-aws-ipi-
     Suite: unknown
     Topology: external
     Upgrade: none
-periodic-ci-openshift-openshift-tests-private-release-5.0-amd64-nightly-aws-ipi-ovn-hypershift-private-guest-f7:
-    Aggregation: none
-    Architecture: amd64
-    CGroupMode: v2
-    ContainerRuntime: crun
-    FeatureSet: default
-    Installer: hypershift
-    JobTier: hidden
-    LayeredProduct: none
-    Network: ovn
-    NetworkAccess: default
-    NetworkStack: ipv4
-    OS: rhcos10
-    Owner: qe
-    Platform: aws
-    Procedure: none
-    Release: "5.0"
-    ReleaseMajor: "5"
-    ReleaseMinor: "0"
-    Scheduler: default
-    SecurityMode: default
-    Suite: unknown
-    Topology: external
-    Upgrade: none
 periodic-ci-openshift-openshift-tests-private-release-5.0-amd64-nightly-aws-ipi-ovn-hypershift-private-mgmt-f7:
     Aggregation: none
     Architecture: amd64
@@ -221367,30 +221686,6 @@ periodic-ci-openshift-openshift-tests-private-release-5.1-amd64-nightly-aws-ipi-
     Suite: unknown
     Topology: external
     Upgrade: none
-periodic-ci-openshift-openshift-tests-private-release-5.1-amd64-nightly-aws-ipi-ovn-hypershift-private-guest-f7:
-    Aggregation: none
-    Architecture: amd64
-    CGroupMode: v2
-    ContainerRuntime: crun
-    FeatureSet: default
-    Installer: hypershift
-    JobTier: hidden
-    LayeredProduct: none
-    Network: ovn
-    NetworkAccess: default
-    NetworkStack: ipv4
-    OS: rhcos10
-    Owner: qe
-    Platform: aws
-    Procedure: none
-    Release: "5.1"
-    ReleaseMajor: "5"
-    ReleaseMinor: "1"
-    Scheduler: default
-    SecurityMode: default
-    Suite: unknown
-    Topology: external
-    Upgrade: none
 periodic-ci-openshift-openshift-tests-private-release-5.1-amd64-nightly-aws-ipi-ovn-hypershift-private-mgmt-f7:
     Aggregation: none
     Architecture: amd64
@@ -234233,30 +234528,6 @@ periodic-ci-openshift-openshift-tests-private-release-5.2-amd64-nightly-aws-ipi-
     Topology: external
     Upgrade: none
 periodic-ci-openshift-openshift-tests-private-release-5.2-amd64-nightly-aws-ipi-ovn-hypershift-mgmt-longduration-f14:
-    Aggregation: none
-    Architecture: amd64
-    CGroupMode: v2
-    ContainerRuntime: crun
-    FeatureSet: default
-    Installer: hypershift
-    JobTier: hidden
-    LayeredProduct: none
-    Network: ovn
-    NetworkAccess: default
-    NetworkStack: ipv4
-    OS: rhcos10
-    Owner: qe
-    Platform: aws
-    Procedure: none
-    Release: "5.2"
-    ReleaseMajor: "5"
-    ReleaseMinor: "2"
-    Scheduler: default
-    SecurityMode: default
-    Suite: unknown
-    Topology: external
-    Upgrade: none
-periodic-ci-openshift-openshift-tests-private-release-5.2-amd64-nightly-aws-ipi-ovn-hypershift-private-guest-f7:
     Aggregation: none
     Architecture: amd64
     CGroupMode: v2
@@ -266537,6 +266808,30 @@ periodic-ci-openshift-pipelines-release-tests-release-v1.24-openshift-pipelines-
     SecurityMode: default
     Suite: unknown
     Topology: external
+    Upgrade: none
+periodic-ci-openshift-priv-release-main-nightly-4.22-e2e-aws-ovn:
+    Aggregation: none
+    Architecture: amd64
+    CGroupMode: v2
+    ContainerRuntime: crun
+    FeatureSet: default
+    Installer: ipi
+    JobTier: standard
+    LayeredProduct: none
+    Network: ovn
+    NetworkAccess: default
+    NetworkStack: ipv4
+    OS: rhcos9
+    Owner: eng
+    Platform: aws
+    Procedure: none
+    Release: "4.22"
+    ReleaseMajor: "4"
+    ReleaseMinor: "22"
+    Scheduler: default
+    SecurityMode: default
+    Suite: unknown
+    Topology: ha
     Upgrade: none
 periodic-ci-openshift-qe-ocpqe-security-tools-main-dast-4.16-security-first-half:
     Aggregation: none
@@ -346387,7 +346682,7 @@ periodic-ci-openshift-release-main-nightly-5.1-e2e-aws-csi:
     ContainerRuntime: crun
     FeatureSet: default
     Installer: ipi
-    JobTier: informing
+    JobTier: standard
     LayeredProduct: none
     Network: ovn
     NetworkAccess: default
@@ -347901,7 +348196,7 @@ periodic-ci-openshift-release-main-nightly-5.1-e2e-aws-ovn-upi:
     ContainerRuntime: crun
     FeatureSet: default
     Installer: upi
-    JobTier: informing
+    JobTier: standard
     LayeredProduct: none
     Network: ovn
     NetworkAccess: default
@@ -352464,7 +352759,7 @@ periodic-ci-openshift-release-main-nightly-5.1-e2e-vsphere-ovn-csi:
     ContainerRuntime: crun
     FeatureSet: default
     Installer: ipi
-    JobTier: informing
+    JobTier: standard
     LayeredProduct: none
     Network: ovn
     NetworkAccess: default
@@ -354534,7 +354829,7 @@ periodic-ci-openshift-release-main-nightly-5.2-e2e-aws-csi:
     ContainerRuntime: crun
     FeatureSet: default
     Installer: ipi
-    JobTier: informing
+    JobTier: standard
     LayeredProduct: none
     Network: ovn
     NetworkAccess: default
@@ -355976,7 +356271,7 @@ periodic-ci-openshift-release-main-nightly-5.2-e2e-aws-ovn-upi:
     ContainerRuntime: crun
     FeatureSet: default
     Installer: upi
-    JobTier: informing
+    JobTier: standard
     LayeredProduct: none
     Network: ovn
     NetworkAccess: default
@@ -360562,7 +360857,7 @@ periodic-ci-openshift-release-main-nightly-5.2-e2e-vsphere-ovn-csi:
     ContainerRuntime: crun
     FeatureSet: default
     Installer: ipi
-    JobTier: informing
+    JobTier: standard
     LayeredProduct: none
     Network: ovn
     NetworkAccess: default
