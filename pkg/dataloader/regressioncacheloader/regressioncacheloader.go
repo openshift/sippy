@@ -483,43 +483,12 @@ func (l *RegressionCacheLoader) buildGenerator(
 	skipGABaseJobRuns bool,
 ) (*componentreadiness.ComponentReportGenerator, error) {
 
-	baseRelease, err := utils.GetViewReleaseOptions(
-		l.releases, "basis", view.BaseRelease, 0, 0)
+	reqOpts, err := utils.ViewRequestOptions(view, l.releases, cacheOpts)
 	if err != nil {
 		return nil, err
 	}
-
-	sampleRelease, err := utils.GetViewReleaseOptions(
-		l.releases, "sample", view.SampleRelease, cacheOpts.CRTimeRoundingFactor, cacheOpts.CRTimeRoundingOffset)
-	if err != nil {
-		return nil, err
-	}
-
-	reqOpts := reqopts.RequestOptions{
-		ReleaseOptions:  reqopts.ReleaseOptions{BaseRelease: baseRelease, SampleRelease: sampleRelease},
-		AnalysisOptions: reqopts.AnalysisOptions{VariantOption: view.VariantOptions, AdvancedOption: view.AdvancedOptions},
-		CacheOptions:    reqopts.CacheOptions{CacheOption: cacheOpts},
-		TestOptions:     reqopts.TestOptions{TestFilters: view.TestFilters, TestIDOptions: testIDOpts},
-		JobRunOptions:   reqopts.JobRunOptions{SkipGABaseJobRuns: skipGABaseJobRuns},
-	}
-
-	for name, sample := range view.SpotCheckJobSamples {
-		spotCheckRelative := reqopts.RelativeRelease{
-			Release:       reqopts.Release{Name: view.SampleRelease.Name},
-			RelativeStart: sample.RelativeStart,
-			RelativeEnd:   sample.RelativeEnd,
-		}
-		resolved, err := utils.GetViewReleaseOptions(
-			l.releases, "spot_check_"+name, spotCheckRelative, cacheOpts.CRTimeRoundingFactor, cacheOpts.CRTimeRoundingOffset)
-		if err != nil {
-			return nil, err
-		}
-		reqOpts.SpotCheckJobSamples = append(reqOpts.SpotCheckJobSamples, reqopts.SpotCheckJobSampleOpts{
-			Name:            name,
-			Release:         resolved,
-			IncludeVariants: sample.IncludeVariants,
-		})
-	}
+	reqOpts.TestIDOptions = testIDOpts
+	reqOpts.SkipGABaseJobRuns = skipGABaseJobRuns
 
 	generator := componentreadiness.NewComponentReportGenerator(
 		l.dataProvider,
