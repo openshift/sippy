@@ -5,6 +5,9 @@ import (
 	"fmt"
 	"log"
 	"os"
+	"os/signal"
+	"sync"
+	"syscall"
 	"testing"
 	"time"
 
@@ -30,20 +33,88 @@ func TestMain(m *testing.M) {
 }
 
 func runTests(m *testing.M) int {
-	ctx := context.Background()
+	// Canceling this context aborts an in-flight container start so the startup path can hand
+	// back the container it already created.
+	ctx, cancelStart := context.WithCancel(context.Background())
+	defer cancelStart()
 
-	var err error
-	pgContainer, err = intutil.StartPostgresContainer(ctx)
-	if err != nil {
-		panic("failed to start postgres container: " + err.Error())
+	// A signal can arrive before StartPostgresContainer returns, so cleanup waits for the
+	// container handle. Cleanup also gets its own context so an interrupted session cannot
+	// abort termination.
+	var (
+		containerMu    sync.Mutex
+		container      *intutil.PostgresContainer
+		containerReady = make(chan struct{})
+		readyOnce      sync.Once
+	)
+	startupDone := make(chan struct{})
+	markReady := func(c *intutil.PostgresContainer) {
+		containerMu.Lock()
+		container = c
+		containerMu.Unlock()
+		readyOnce.Do(func() { close(containerReady) })
 	}
-	defer func() {
-		if err := pgContainer.Terminate(ctx); err != nil {
-			log.Printf("warning: failed to terminate postgres container: %v", err)
+
+	var terminateOnce sync.Once
+	terminate := func() {
+		terminateOnce.Do(func() {
+			containerMu.Lock()
+			c := container
+			containerMu.Unlock()
+			if c == nil {
+				return
+			}
+			cleanupCtx, cancel := context.WithTimeout(context.Background(), time.Minute)
+			defer cancel()
+			if err := c.Terminate(cleanupCtx); err != nil {
+				log.Printf("warning: failed to terminate postgres container: %v", err)
+			}
+		})
+	}
+
+	// A SIGINT or SIGTERM delivered to the test binary, such as the terminal's process-group
+	// Ctrl-C, would otherwise kill it before runTests returns and leave the Postgres container
+	// and its data volume behind. Only signals delivered to this process are handled; signals
+	// sent to an ancestor are not guaranteed to reach it (gotestsum forwards SIGINT to its
+	// `go test` child, but the go command does not forward it to the test binary).
+	signals := make(chan os.Signal, 1)
+	signal.Notify(signals, os.Interrupt, syscall.SIGTERM)
+	defer signal.Stop(signals)
+	go func() {
+		sig := <-signals
+		log.Printf("received %s, removing the integration Postgres container", sig)
+		cancelStart()
+		// Canceling the startup context makes an in-flight start return the container it
+		// created, and the startup path removes it. Wait for that to finish before falling
+		// back to direct cleanup so the shared termination is not consumed too early.
+		select {
+		case <-startupDone:
+		case <-time.After(time.Minute):
+			log.Print("warning: container startup did not stop in time; attempting direct cleanup")
+			select {
+			case <-containerReady:
+			default:
+			}
 		}
+		terminate()
+		// There is no path back to TestMain from the signal goroutine, so the interrupted test
+		// binary must exit here after the container cleanup completes.
+		os.Exit(1) //nolint:revive // cleanup must complete before an interrupted test binary exits
 	}()
 
-	return m.Run()
+	var err error
+	pgContainer, err = intutil.StartPostgresContainer(ctx, markReady)
+	close(startupDone)
+	if err != nil {
+		terminate()
+		panic("failed to start postgres container: " + err.Error())
+	}
+	markReady(pgContainer)
+	defer terminate()
+
+	code := m.Run()
+	terminate()
+	return code
 }
 
 func TestProwJobSimilarName(t *testing.T) {
