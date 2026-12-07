@@ -28,8 +28,8 @@ type rowIndex struct {
 	plan Plan
 	// current holds tracked releases' rows by series, report date and lookback.
 	current map[releaseSeries]map[civil.Date]map[int]PercentileRow
-	// prevGA holds the previous GA release's baseline row by series.
-	prevGA map[SeriesKey]PercentileRow
+	// prevGA holds each previous GA baseline's row by series.
+	prevGA map[PrevGABaseline]map[SeriesKey]PercentileRow
 	// daysAgo holds tracked releases' baseline rows by series and report date.
 	daysAgo map[releaseSeries]map[civil.Date]PercentileRow
 	ranges  map[DeltaKey]RangeRow
@@ -40,7 +40,7 @@ func newRowIndex(cfg Config, plan Plan, in Input) *rowIndex {
 		cfg:     cfg,
 		plan:    plan,
 		current: map[releaseSeries]map[civil.Date]map[int]PercentileRow{},
-		prevGA:  map[SeriesKey]PercentileRow{},
+		prevGA:  map[PrevGABaseline]map[SeriesKey]PercentileRow{},
 		daysAgo: map[releaseSeries]map[civil.Date]PercentileRow{},
 		ranges:  map[DeltaKey]RangeRow{},
 	}
@@ -49,6 +49,7 @@ func newRowIndex(cfg Config, plan Plan, in Input) *rowIndex {
 	currentStart := plan.earliestCurrentDate(cfg)
 	agoStart, agoEnd := daysAgoDate(cfg, currentStart), daysAgoDate(cfg, plan.ReportDate)
 	ago := cfg.Baselines.DaysAgo
+	prevGAs := sets.New(plan.prevGAs()...)
 
 	for _, row := range in.Rows {
 		if !cfg.inScope(row.Key) {
@@ -66,9 +67,14 @@ func newRowIndex(cfg Config, plan Plan, in Input) *rowIndex {
 			}
 			byDate[row.ReportDate][row.LookbackDays] = preferred(byDate[row.ReportDate], row.LookbackDays, row)
 		}
-		if plan.PrevGA != nil && row.Release == plan.PrevGA.Release && row.ReportDate == plan.PrevGA.GADate &&
+		if b := (PrevGABaseline{Release: row.Release, GADate: row.ReportDate}); prevGAs.Has(b) &&
 			row.LookbackDays == cfg.Baselines.PrevGA.LookbackDays {
-			ix.prevGA[row.Key] = preferred(ix.prevGA, row.Key, row)
+			byKey := ix.prevGA[b]
+			if byKey == nil {
+				byKey = map[SeriesKey]PercentileRow{}
+				ix.prevGA[b] = byKey
+			}
+			byKey[row.Key] = preferred(byKey, row.Key, row)
 		}
 		if tracked.Has(row.Release) && row.LookbackDays == ago.LookbackDays && row.JobRuns >= ago.MinJobRuns &&
 			inWindow(row.ReportDate, agoStart, agoEnd) {
@@ -108,7 +114,11 @@ func (ix *rowIndex) delta(rs releaseSeries, d civil.Date, kind BaselineKind, loo
 	var base PercentileRow
 	switch kind {
 	case BaselinePrevGA:
-		base, ok = ix.prevGA[rs.Key]
+		if b := ix.plan.prevGAOn(d); b != nil {
+			base, ok = ix.prevGA[*b][rs.Key]
+		} else {
+			ok = false
+		}
 	case BaselineDaysAgo:
 		base, ok = ix.daysAgo[rs][daysAgoDate(ix.cfg, d)]
 	default:
@@ -227,7 +237,6 @@ func Evaluate(cfg Config, plan Plan, in Input, now time.Time) Scan {
 
 	for _, release := range plan.Releases {
 		rel := Release{Release: release}
-		var previous int
 		for _, rs := range byRelease[release] {
 			if len(ix.current[rs][plan.ReportDate]) > 0 {
 				rel.Coverage.Scanned++
@@ -239,11 +248,8 @@ func Evaluate(cfg Config, plan Plan, in Input, now time.Time) Scan {
 					rel.Coverage.Assessable++
 				}
 			}
-			if len(ix.current[rs][plan.ReportDate.AddDays(-1)]) > 0 {
-				previous++
-			}
 		}
-		rel.Freshness = ix.freshness(release, rel.Coverage.Scanned, previous, now)
+		rel.Freshness = ix.freshness(release, ix.countSeries(byRelease[release]), now)
 		rel.Status = releaseStatus(rel)
 		scan.Releases = append(scan.Releases, rel)
 	}
@@ -338,19 +344,73 @@ func (ix *rowIndex) rangeChecks(rs releaseSeries, matches []RuleMatch) []RangeCh
 	return checks
 }
 
-// freshness decides whether a release's data supports a conclusion on the report date.
-func (ix *rowIndex) freshness(release string, onReport, onPrevious int, now time.Time) Freshness {
-	f := Freshness{SeriesOnReport: onReport, SeriesOnPrevious: onPrevious, PrevGABaseline: len(ix.prevGA) > 0}
-	if latest, ok := ix.plan.LatestReportDates[release]; ok {
-		f.LatestReportDate = &latest
-	}
-	if !ix.plan.ReportDate.IsZero() {
-		agoDate := daysAgoDate(ix.cfg, ix.plan.ReportDate)
-		for rs, byDate := range ix.daysAgo {
-			if _, ok := byDate[agoDate]; rs.Release == release && ok {
-				f.DaysAgoBaselines++
+// seriesCounts tallies a release's series for the freshness checks, which compare the report date
+// with the previous one to detect partial loads and check that baselines join to current series.
+type seriesCounts struct {
+	onReport, onPrevious int
+	// reportByLookback and previousByLookback count series per rule lookback, so a load missing one
+	// lookback is caught even when other lookbacks keep the series count unchanged.
+	reportByLookback, previousByLookback map[int]int
+	// comparable counts series on the report date, outside the excluded backends, that join to each
+	// baseline for at least one rule.
+	comparable map[BaselineKind]int
+}
+
+func (ix *rowIndex) countSeries(series []releaseSeries) seriesCounts {
+	c := seriesCounts{reportByLookback: map[int]int{}, previousByLookback: map[int]int{}, comparable: map[BaselineKind]int{}}
+	lookbacks := ix.cfg.currentLookbacks()
+	for _, rs := range series {
+		onReport, onPrevious := ix.current[rs][ix.plan.ReportDate], ix.current[rs][ix.plan.ReportDate.AddDays(-1)]
+		if len(onPrevious) > 0 {
+			c.onPrevious++
+		}
+		for _, lb := range lookbacks {
+			if _, ok := onReport[lb]; ok {
+				c.reportByLookback[lb]++
+			}
+			if _, ok := onPrevious[lb]; ok {
+				c.previousByLookback[lb]++
 			}
 		}
+		if len(onReport) == 0 {
+			continue
+		}
+		c.onReport++
+		if ix.cfg.excludesBackend(rs.Key.BackendName) {
+			continue
+		}
+		for _, kind := range []BaselineKind{BaselinePrevGA, BaselineDaysAgo} {
+			if ix.hasComparison(rs, kind) {
+				c.comparable[kind]++
+			}
+		}
+	}
+	return c
+}
+
+// hasComparison reports whether any rule on a baseline can compute a delta for the series on the report date.
+func (ix *rowIndex) hasComparison(rs releaseSeries, kind BaselineKind) bool {
+	for _, r := range ix.cfg.Rules {
+		if r.Baseline != kind {
+			continue
+		}
+		if _, _, ok := ix.delta(rs, ix.plan.ReportDate, kind, r.LookbackDays); ok {
+			return true
+		}
+	}
+	return false
+}
+
+// freshness decides whether a release's data supports a conclusion on the report date.
+func (ix *rowIndex) freshness(release string, c seriesCounts, now time.Time) Freshness {
+	f := Freshness{
+		SeriesOnReport:   c.onReport,
+		SeriesOnPrevious: c.onPrevious,
+		PrevGABaseline:   c.comparable[BaselinePrevGA] > 0,
+		DaysAgoBaselines: c.comparable[BaselineDaysAgo],
+	}
+	if latest, ok := ix.plan.LatestReportDates[release]; ok {
+		f.LatestReportDate = &latest
 	}
 
 	missing, stale, incomplete := false, false, false
@@ -358,10 +418,10 @@ func (ix *rowIndex) freshness(release string, onReport, onPrevious int, now time
 	case ix.plan.ReportDate.IsZero():
 		missing = true
 		f.Reasons = append(f.Reasons, "no report dates found for any tracked release")
-	case onReport == 0 && f.LatestReportDate != nil && f.LatestReportDate.Before(ix.plan.ReportDate) && !ix.plan.Replay:
+	case c.onReport == 0 && f.LatestReportDate != nil && f.LatestReportDate.Before(ix.plan.ReportDate) && !ix.plan.Replay:
 		stale = true
 		f.Reasons = append(f.Reasons, fmt.Sprintf("latest report date %s precedes the scan report date %s", f.LatestReportDate, ix.plan.ReportDate))
-	case onReport == 0:
+	case c.onReport == 0:
 		missing = true
 		f.Reasons = append(f.Reasons, fmt.Sprintf("no in-scope rows on report date %s", ix.plan.ReportDate))
 	}
@@ -371,18 +431,25 @@ func (ix *rowIndex) freshness(release string, onReport, onPrevious int, now time
 			f.Reasons = append(f.Reasons, fmt.Sprintf("report date %s is %d days old", ix.plan.ReportDate, age))
 		}
 	}
-	if onReport > 0 {
-		if onPrevious > 0 && float64(onReport) < ix.cfg.Freshness.MinSeriesRatio*float64(onPrevious) {
+	if c.onReport > 0 {
+		if ix.droppedBelowRatio(c.onReport, c.onPrevious) {
 			incomplete = true
-			f.Reasons = append(f.Reasons, fmt.Sprintf("%d series on the report date versus %d on the previous report date", onReport, onPrevious))
+			f.Reasons = append(f.Reasons, fmt.Sprintf("%d series on the report date versus %d on the previous report date", c.onReport, c.onPrevious))
+		}
+		for _, lb := range ix.cfg.currentLookbacks() {
+			if ix.droppedBelowRatio(c.reportByLookback[lb], c.previousByLookback[lb]) {
+				incomplete = true
+				f.Reasons = append(f.Reasons, fmt.Sprintf("%d series with a %d-day lookback on the report date versus %d on the previous report date",
+					c.reportByLookback[lb], lb, c.previousByLookback[lb]))
+			}
 		}
 		if ix.usesBaseline(BaselinePrevGA) && !f.PrevGABaseline {
 			incomplete = true
-			f.Reasons = append(f.Reasons, "no previous GA baseline rows")
+			f.Reasons = append(f.Reasons, "no series on the report date joins to a previous GA baseline row")
 		}
 		if ix.usesBaseline(BaselineDaysAgo) && f.DaysAgoBaselines == 0 {
 			incomplete = true
-			f.Reasons = append(f.Reasons, fmt.Sprintf("no %d-days-ago baseline rows", ix.cfg.Baselines.DaysAgo.DaysAgo))
+			f.Reasons = append(f.Reasons, fmt.Sprintf("no series on the report date joins to a %d-days-ago baseline row", ix.cfg.Baselines.DaysAgo.DaysAgo))
 		}
 	}
 
@@ -397,6 +464,12 @@ func (ix *rowIndex) freshness(release string, onReport, onPrevious int, now time
 		f.State = FreshnessFresh
 	}
 	return f
+}
+
+// droppedBelowRatio reports whether a count on the report date fell below the configured fraction
+// of the count on the previous report date.
+func (ix *rowIndex) droppedBelowRatio(onReport, onPrevious int) bool {
+	return onPrevious > 0 && float64(onReport) < ix.cfg.Freshness.MinSeriesRatio*float64(onPrevious)
 }
 
 func (ix *rowIndex) usesBaseline(kind BaselineKind) bool {

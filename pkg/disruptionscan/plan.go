@@ -2,6 +2,7 @@ package disruptionscan
 
 import (
 	"fmt"
+	"slices"
 
 	"cloud.google.com/go/civil"
 
@@ -70,6 +71,22 @@ func newPlan(cfg Config, req Request, releases []v1.Release, tracked []string, l
 	}
 	if !plan.ReportDate.IsZero() {
 		plan.PrevGA = selectPrevGA(releases, plan.ReportDate)
+		plan.HeldPrevGAs = heldPrevGAs(cfg, plan, releases)
 	}
 	return plan
+}
+
+// heldPrevGAs selects the baselines in effect on the current report dates before the report
+// date's baseline went GA, so each held report is compared as it was on its own date.
+func heldPrevGAs(cfg Config, plan Plan, releases []v1.Release) []PrevGABaseline {
+	if plan.PrevGA == nil {
+		return nil
+	}
+	var held []PrevGABaseline
+	for d := plan.earliestCurrentDate(cfg); d.Before(plan.PrevGA.GADate); d = d.AddDays(1) {
+		if b := selectPrevGA(releases, d); b != nil && !slices.Contains(held, *b) {
+			held = append(held, *b)
+		}
+	}
+	return held
 }

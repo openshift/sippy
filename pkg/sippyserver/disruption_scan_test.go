@@ -62,7 +62,6 @@ func TestParseDisruptionScanRequest(t *testing.T) {
 }
 
 func TestDisruptionScanLinks(t *testing.T) {
-	base := "https://sippy.example.com"
 	report := mustDate("2026-11-20")
 	tests := []struct {
 		name  string
@@ -76,9 +75,9 @@ func TestDisruptionScanLinks(t *testing.T) {
 			scan:  disruptionscan.Scan{ReportDate: &report},
 			today: mustDate("2026-11-21"),
 			want: disruptionscan.Links{
-				"self":            base + "/api/disruption/scan",
-				"current":         base + "/api/disruption/scan",
-				"previous_report": base + "/api/disruption/scan?as_of=2026-11-19",
+				"self":            "/api/disruption/scan",
+				"current":         "/api/disruption/scan",
+				"previous_report": "/api/disruption/scan?as_of=2026-11-19",
 			},
 		},
 		{
@@ -87,10 +86,10 @@ func TestDisruptionScanLinks(t *testing.T) {
 			scan:  disruptionscan.Scan{ReportDate: &report, Replay: true},
 			today: mustDate("2026-12-01"),
 			want: disruptionscan.Links{
-				"self":            base + "/api/disruption/scan?as_of=2026-11-20&release=4.22",
-				"current":         base + "/api/disruption/scan?release=4.22",
-				"previous_report": base + "/api/disruption/scan?as_of=2026-11-19&release=4.22",
-				"next_report":     base + "/api/disruption/scan?as_of=2026-11-21&release=4.22",
+				"self":            "/api/disruption/scan?as_of=2026-11-20&release=4.22",
+				"current":         "/api/disruption/scan?release=4.22",
+				"previous_report": "/api/disruption/scan?as_of=2026-11-19&release=4.22",
+				"next_report":     "/api/disruption/scan?as_of=2026-11-21&release=4.22",
 			},
 		},
 		{
@@ -99,23 +98,23 @@ func TestDisruptionScanLinks(t *testing.T) {
 			scan:  disruptionscan.Scan{ReportDate: &report, Replay: true},
 			today: report,
 			want: disruptionscan.Links{
-				"self":            base + "/api/disruption/scan?as_of=2026-11-20",
-				"current":         base + "/api/disruption/scan",
-				"previous_report": base + "/api/disruption/scan?as_of=2026-11-19",
+				"self":            "/api/disruption/scan?as_of=2026-11-20",
+				"current":         "/api/disruption/scan",
+				"previous_report": "/api/disruption/scan?as_of=2026-11-19",
 			},
 		},
 		{
 			name:  "no report date",
 			today: report,
 			want: disruptionscan.Links{
-				"self":    base + "/api/disruption/scan",
-				"current": base + "/api/disruption/scan",
+				"self":    "/api/disruption/scan",
+				"current": "/api/disruption/scan",
 			},
 		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			assert.Equal(t, tt.want, disruptionScanLinks(base, tt.req, tt.scan, tt.today))
+			assert.Equal(t, tt.want, disruptionScanLinks(tt.req, tt.scan, tt.today))
 		})
 	}
 }
@@ -168,7 +167,7 @@ func TestJSONDisruptionScan(t *testing.T) {
 		require.Equal(t, http.StatusOK, rec.Code)
 		var got disruptionscan.Scan
 		require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &got))
-		assert.Equal(t, "http://sippy.example.com/api/disruption/scan?as_of=2026-11-20", got.Links["self"])
+		assert.Equal(t, "/api/disruption/scan?as_of=2026-11-20", got.Links["self"], "links do not depend on the request origin")
 		assert.Equal(t, &report, got.ReportDate)
 	})
 }

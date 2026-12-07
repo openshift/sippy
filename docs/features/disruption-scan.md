@@ -20,11 +20,12 @@ A release is scanned when it has the `disruptionTracking` capability in `ci_data
 3. Pick the previous GA baseline: the release with the `metrics` capability and the latest
    `GADate` on or before the report date. On the latest report date this is the release the
    `BackendDisruptionPercentilesDeltaCurrentVsPrevGAV5` view uses; a replay uses the baseline that
-   was current on its date.
+   was current on its date. When a release went GA inside the hold window, the earlier held
+   reports keep the baseline in effect on their own dates.
 4. Query `ci_data.BackendDisruptionPercentilesByDateWithRelevanceV5` once for:
    - current rows for the tracked releases on the report date and the earlier dates the longest
      hold needs (at least one, to compare series counts);
-   - the previous GA release's `LookbackDays = 30` row on its `GADate`;
+   - each previous GA baseline's `LookbackDays = 30` row on its `GADate`;
    - the tracked releases' `LookbackDays = 14` rows 14 days before each of those dates, with
      `JobRuns >= 10`, reproducing `BackendDisruptionPercentilesDeltaCurrentVs14DaysAgoV5`.
 5. Query the minimum and maximum of each series over the 90 days before the report date.
@@ -64,7 +65,8 @@ superset of the views, so the scan flags at least what the alerts flag.
 - `releases[].freshness`: `fresh`, `stale` (a current scan whose report date is more than
   `max_report_age_days` old, or a release whose data stops before the report date), `missing` (no
   rows on the report date) or `incomplete` (a series count drop below `min_series_ratio` of the
-  previous report, or a missing baseline), with reasons.
+  previous report, overall or at any rule lookback, or no series on the report date that joins to a
+  baseline a rule uses), with reasons.
 - `status`, per release and overall: `qualifying_changes` when any series qualifies, otherwise
   `no_qualifying_change` only when the data is fresh, otherwise the freshness problem. The overall
   status reports the worst problem (missing, then stale, then incomplete).
@@ -72,7 +74,8 @@ superset of the views, so the scan flags at least what the alerts flag.
 ## Replay
 
 `as_of` evaluates any past report date with the same code and no writes. Replays never become
-stale with age, and their `links` include the neighboring report dates.
+stale with age, and their `links` include the neighboring report dates. Links are root-relative
+because responses are cached by request URI.
 
 ## Testing
 

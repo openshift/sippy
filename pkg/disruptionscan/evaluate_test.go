@@ -2,6 +2,7 @@ package disruptionscan
 
 import (
 	"encoding/json"
+	"slices"
 	"testing"
 	"time"
 
@@ -275,6 +276,53 @@ func TestEvaluateBaselineSelection(t *testing.T) {
 	assert.Equal(t, 10, ago[k].Compare.JobRuns, "min_job_runs is inclusive")
 }
 
+// TestEvaluateHoldUsesBaselineOfEachReportDate checks that a release going GA inside a hold does not
+// rewrite the earlier reports: each held report compares against the baseline in effect that day.
+func TestEvaluateHoldUsesBaselineOfEachReportDate(t *testing.T) {
+	rd := date(reportDay)
+	old := PrevGABaseline{Release: gaRelease, GADate: gaDate}
+	cur := Percentiles{P50: 1, P75: 4, P95: 1}
+	tests := []struct {
+		name      string
+		newGADate civil.Date
+		wantRules []string
+	}{
+		{"GA on the report date leaves the preceding report at a 0s delta", rd, nil},
+		{"GA before both held reports satisfies the hold", rd.AddDays(-1), []string{"prev-ga-3d-p75", "prev-ga-7d-p75"}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			f := newFixture(t)
+			newer := PrevGABaseline{Release: "4.23", GADate: tt.newGADate}
+			f.add(old.Release, awsKey, old.GADate, 30, 500, cur)
+			f.add(newer.Release, awsKey, newer.GADate, 30, 500, Percentiles{P50: 1, P75: 1, P95: 1})
+			for back := 0; back < 3; back++ {
+				day := rd.AddDays(-back)
+				f.add(trackedRelease, awsKey, daysAgoDate(f.cfg, day), 14, 100, cur)
+				for _, lb := range []int{3, 7} {
+					f.add(trackedRelease, awsKey, day, lb, 100, cur)
+				}
+			}
+			plan := f.plan(true)
+			plan.PrevGA = &newer
+			plan.HeldPrevGAs = []PrevGABaseline{old}
+
+			scan := Evaluate(f.cfg, plan, Input{Rows: f.rows}, time.Now())
+			assert.Equal(t, &newer, scan.Baselines.PrevGA)
+			if tt.wantRules == nil {
+				assert.Empty(t, scan.Series)
+			} else {
+				require.Len(t, scan.Series, 1)
+				assert.Equal(t, tt.wantRules, ruleNames(scan.Series[0]))
+			}
+			k := DeltaKey{Release: trackedRelease, Key: awsKey, LookbackDays: 3}
+			prev := Deltas(f.cfg, plan, Input{Rows: f.rows}, BaselinePrevGA)
+			require.Contains(t, prev, k)
+			assert.Equal(t, newer.Release, prev[k].Compare.Release, "the report date compares against the new baseline")
+		})
+	}
+}
+
 func TestEvaluatePrefersRowWithMoreJobRuns(t *testing.T) {
 	f := newFixture(t).series(awsKey, 100, nil)
 	// A duplicate current row with fewer runs must not replace the original, whatever the order.
@@ -366,6 +414,34 @@ func TestEvaluateFreshness(t *testing.T) {
 				f.series(awsKey, 100, nil)
 				for _, p := range []string{"gcp", "metal", "vsphere"} {
 					f.add(trackedRelease, withPlatform(awsKey, p), rd.AddDays(-1), 3, 100, Percentiles{})
+				}
+			},
+			now:       onTime,
+			wantState: FreshnessIncomplete, wantRelease: StatusIncomplete, wantScan: StatusIncomplete,
+		},
+		{
+			name: "missing lookback with an unchanged series count is incomplete",
+			build: func(f *fixture) {
+				f.series(awsKey, 100, nil)
+				f.rows = slices.DeleteFunc(f.rows, func(r PercentileRow) bool {
+					return r.Release == trackedRelease && r.ReportDate == rd && r.LookbackDays == 3
+				})
+			},
+			now:       onTime,
+			wantState: FreshnessIncomplete, wantRelease: StatusIncomplete, wantScan: StatusIncomplete,
+		},
+		{
+			name: "baselines that join to no current series are incomplete",
+			build: func(f *fixture) {
+				// Azure has only baseline rows and AWS has only current rows.
+				f.series(azureKey, 100, nil)
+				f.rows = slices.DeleteFunc(f.rows, func(r PercentileRow) bool {
+					return r.Release == trackedRelease && r.Key == azureKey && r.LookbackDays != 14
+				})
+				for back := 0; back < 3; back++ {
+					for _, lb := range []int{3, 7} {
+						f.add(trackedRelease, awsKey, rd.AddDays(-back), lb, 100, Percentiles{P50: 1, P75: 1, P95: 1})
+					}
 				}
 			},
 			now:       onTime,
