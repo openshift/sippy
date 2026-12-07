@@ -32,8 +32,8 @@ import (
 //	DISRUPTION_SCAN_QUIET_DATE       - report date (YYYY-MM-DD) in the quiet window
 
 const (
-	prevGAView  = "openshift-ci-data-analysis.ci_data.BackendDisruptionPercentilesDeltaCurrentVsPrevGAV5"
-	daysAgoView = "openshift-ci-data-analysis.ci_data.BackendDisruptionPercentilesDeltaCurrentVs14DaysAgoV5"
+	prevGAView  string = "openshift-ci-data-analysis.ci_data.BackendDisruptionPercentilesDeltaCurrentVsPrevGAV5"
+	daysAgoView string = "openshift-ci-data-analysis.ci_data.BackendDisruptionPercentilesDeltaCurrentVs14DaysAgoV5"
 )
 
 func functionalClient(t *testing.T) *bq.Client {

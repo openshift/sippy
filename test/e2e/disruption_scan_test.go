@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"io"
 	"net/http"
+	"strings"
 	"testing"
 	"time"
 
@@ -38,13 +39,15 @@ func TestDisruptionScanRejectsInvalidAsOf(t *testing.T) {
 }
 
 // TestDisruptionScan checks the response contract. The scan reads BigQuery, so a server started
-// without it (as scripts/e2e.sh does with the postgres data provider) must say so explicitly.
+// without it (as scripts/e2e.sh does with the postgres data provider) must say so explicitly: the
+// route's capability gate or the handler itself answers 501, depending on which providers exist.
 func TestDisruptionScan(t *testing.T) {
 	status, body := disruptionScanGet(t, "/api/disruption/scan")
 	if status == http.StatusNotImplemented {
 		var failure map[string]any
 		require.NoError(t, json.Unmarshal(body, &failure))
-		assert.Contains(t, failure["message"], "requires BigQuery")
+		message, _ := failure["message"].(string)
+		assert.True(t, strings.Contains(message, "requires BigQuery") || strings.Contains(message, "not capable"), message)
 
 		status, body = disruptionScanGet(t, "/api/disruption/scan?as_of=2026-11-20")
 		assert.Equal(t, http.StatusNotImplemented, status, "replay needs BigQuery too: %s", body)
@@ -74,8 +77,9 @@ func TestDisruptionScan(t *testing.T) {
 	}
 	previous, ok := scan.Links["previous_report"]
 	require.True(t, ok)
+	// Links are root-relative, so resolve them against the e2e server.
 	var replay disruptionscan.Scan
-	require.NoError(t, util.SippyGetAbsolute(previous, &replay))
+	require.NoError(t, util.SippyGet(previous, &replay))
 	assert.True(t, replay.Replay)
 	require.NotNil(t, replay.ReportDate)
 	assert.Equal(t, scan.ReportDate.AddDays(-1), *replay.ReportDate)

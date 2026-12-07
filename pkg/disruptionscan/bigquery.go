@@ -18,7 +18,7 @@ import (
 )
 
 // seriesColumns are the columns identifying a series, in the order queries select them.
-const seriesColumns = `Release, BackendName, Platform, Architecture, Topology, Network, IPMode,
+const seriesColumns string = `Release, BackendName, Platform, Architecture, Topology, Network, IPMode,
     UpgradeType, MasterNodesUpdated, FeatureSet`
 
 // NewBigQueryScanner builds a scanner over the configured percentiles table and ci_data.Releases.

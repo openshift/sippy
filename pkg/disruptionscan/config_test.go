@@ -14,10 +14,12 @@ func TestDefaultConfigCarriesAlertRules(t *testing.T) {
 	cfg, err := DefaultConfig()
 	require.NoError(t, err)
 
-	assert.Equal(t, 2, cfg.Filters.MinRelevance)
-	assert.Equal(t, 30, cfg.Baselines.PrevGA.LookbackDays)
-	assert.Equal(t, DaysAgoBaselineConfig{DaysAgo: 14, LookbackDays: 14, MinJobRuns: 10}, cfg.Baselines.DaysAgo)
-	assert.Equal(t, 90, cfg.History.RangeDays)
+	t.Run("filters and baselines", func(t *testing.T) {
+		assert.Equal(t, 2, cfg.Filters.MinRelevance)
+		assert.Equal(t, 30, cfg.Baselines.PrevGA.LookbackDays)
+		assert.Equal(t, DaysAgoBaselineConfig{DaysAgo: 14, LookbackDays: 14, MinJobRuns: 10}, cfg.Baselines.DaysAgo)
+		assert.Equal(t, 90, cfg.History.RangeDays)
+	})
 
 	byName := map[string]Rule{}
 	for _, r := range cfg.Rules {
@@ -38,22 +40,30 @@ func TestDefaultConfigCarriesAlertRules(t *testing.T) {
 		{"prev-ga-7d-p75", P75, 3, 3, 2},
 		{"prev-ga-7d-p95", P95, 5, 5, 3},
 	} {
-		r, ok := byName[want.name]
-		require.True(t, ok, want.name)
-		assert.Equal(t, BaselinePrevGA, r.Baseline, want.name)
-		assert.Equal(t, want.pc, r.Percentile, want.name)
-		assert.Equal(t, want.threshold, r.threshold("aws"), want.name)
-		assert.Equal(t, want.azure, r.threshold("azure"), want.name)
-		assert.Equal(t, want.hold, r.HoldReports, want.name)
-		assert.False(t, r.Placeholder, want.name)
+		t.Run(want.name, func(t *testing.T) {
+			r, ok := byName[want.name]
+			require.True(t, ok)
+			assert.Equal(t, BaselinePrevGA, r.Baseline)
+			assert.Equal(t, want.pc, r.Percentile)
+			assert.Equal(t, want.threshold, r.threshold("aws"))
+			assert.Equal(t, want.azure, r.threshold("azure"))
+			assert.Equal(t, want.hold, r.HoldReports)
+			assert.False(t, r.Placeholder)
+		})
 	}
-	for _, r := range cfg.Rules {
-		if r.Baseline == BaselineDaysAgo {
-			assert.True(t, r.Placeholder, "days-ago rule %s should be marked placeholder", r.Name)
+
+	t.Run("days-ago rules are placeholders", func(t *testing.T) {
+		for _, r := range cfg.Rules {
+			if r.Baseline == BaselineDaysAgo {
+				assert.True(t, r.Placeholder, r.Name)
+			}
 		}
-	}
-	assert.Equal(t, []int{3, 7}, cfg.currentLookbacks())
-	assert.Equal(t, 3, cfg.maxHold())
+	})
+
+	t.Run("lookbacks and longest hold", func(t *testing.T) {
+		assert.Equal(t, []int{3, 7}, cfg.currentLookbacks())
+		assert.Equal(t, 3, cfg.maxHold())
+	})
 }
 
 func TestExcludesBackend(t *testing.T) {
@@ -75,23 +85,24 @@ func TestExcludesBackend(t *testing.T) {
 	}
 }
 
-func TestInScope(t *testing.T) {
-	cfg := Config{Scope: ScopeConfig{Platforms: []string{"aws", "gcp"}, UpgradeTypes: []string{"none"}}}
+func TestScopeFilter(t *testing.T) {
+	scope := ScopeConfig{Platforms: []string{"aws", "gcp"}, UpgradeTypes: []string{"none"}}
 	tests := []struct {
-		name string
-		key  SeriesKey
-		want bool
+		name  string
+		scope ScopeConfig
+		key   SeriesKey
+		want  bool
 	}{
-		{"listed values", SeriesKey{Platform: "aws", UpgradeType: "none", Network: "ovn"}, true},
-		{"unlisted platform", SeriesKey{Platform: "metal", UpgradeType: "none"}, false},
-		{"unlisted upgrade type", SeriesKey{Platform: "gcp", UpgradeType: "micro"}, false},
+		{"listed values", scope, SeriesKey{Platform: "aws", UpgradeType: "none", Network: "ovn"}, true},
+		{"unlisted platform", scope, SeriesKey{Platform: "metal", UpgradeType: "none"}, false},
+		{"unlisted upgrade type", scope, SeriesKey{Platform: "gcp", UpgradeType: "micro"}, false},
+		{"empty scope does not filter", ScopeConfig{}, SeriesKey{Platform: "anything"}, true},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			assert.Equal(t, tt.want, cfg.inScope(tt.key))
+			assert.Equal(t, tt.want, tt.scope.filter().allows(tt.key))
 		})
 	}
-	assert.True(t, Config{}.inScope(SeriesKey{Platform: "anything"}), "empty scope must not filter")
 }
 
 func TestParseConfigRejectsInvalid(t *testing.T) {
@@ -114,7 +125,11 @@ func TestParseConfigRejectsInvalid(t *testing.T) {
 		{"NaN ratio", func(s string) string { return strings.Replace(s, "min_series_ratio: 0.8", "min_series_ratio: .nan", 1) }, "min_series_ratio"},
 		{"NaN threshold", func(s string) string { return strings.Replace(s, "threshold_seconds: 3", "threshold_seconds: .nan", 1) }, "threshold_seconds must be finite"},
 		{"infinite threshold", func(s string) string { return strings.Replace(s, "threshold_seconds: 1", "threshold_seconds: .inf", 1) }, "threshold_seconds must be finite"},
+		{"negative threshold", func(s string) string { return strings.Replace(s, "threshold_seconds: 1", "threshold_seconds: -1", 1) }, "threshold_seconds must be finite and not negative"},
 		{"infinite platform threshold", func(s string) string { return strings.Replace(s, "azure: 2", "azure: -.inf", 1) }, "platform_thresholds.azure must be finite"},
+		{"NaN platform threshold", func(s string) string { return strings.Replace(s, "azure: 2", "azure: .nan", 1) }, "platform_thresholds.azure must be finite"},
+		{"negative platform threshold", func(s string) string { return strings.Replace(s, "azure: 2", "azure: -0.5", 1) }, "platform_thresholds.azure must be finite and not negative"},
+		{"negative ratio", func(s string) string { return strings.Replace(s, "min_series_ratio: 0.8", "min_series_ratio: -0.1", 1) }, "min_series_ratio"},
 		{"second document", func(s string) string { return s + "\n---\nbogus: 1\n" }, "single YAML document"},
 		{"malformed second document", func(s string) string { return s + "\n---\n[unclosed\n" }, "unable to parse"},
 		{"no rules", func(s string) string {
@@ -132,18 +147,32 @@ func TestParseConfigRejectsInvalid(t *testing.T) {
 }
 
 func TestLoadConfig(t *testing.T) {
-	cfg, err := LoadConfig("")
-	require.NoError(t, err)
-	assert.NotEmpty(t, cfg.Rules)
-
-	path := filepath.Join(t.TempDir(), "scan.yaml")
+	dir := t.TempDir()
+	customPath := filepath.Join(dir, "scan.yaml")
 	custom := strings.Replace(string(defaultConfigYAML), "min_relevance: 2", "min_relevance: 5", 1)
-	require.NoError(t, os.WriteFile(path, []byte(custom), 0o600))
-	cfg, err = LoadConfig(path)
-	require.NoError(t, err)
-	assert.Equal(t, 5, cfg.Filters.MinRelevance)
-	assert.True(t, cfg.excludesBackend("a-localhost-b"), "patterns compile when loaded from a file")
+	require.NoError(t, os.WriteFile(customPath, []byte(custom), 0o600))
 
-	_, err = LoadConfig(filepath.Join(t.TempDir(), "missing.yaml"))
-	assert.Error(t, err)
+	tests := []struct {
+		name             string
+		path             string
+		wantErr          bool
+		wantMinRelevance int
+	}{
+		{"empty path loads the embedded default", "", false, 2},
+		{"file overrides the default", customPath, false, 5},
+		{"missing file", filepath.Join(dir, "missing.yaml"), true, 0},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			cfg, err := LoadConfig(tt.path)
+			if tt.wantErr {
+				assert.Error(t, err)
+				return
+			}
+			require.NoError(t, err)
+			assert.NotEmpty(t, cfg.Rules)
+			assert.Equal(t, tt.wantMinRelevance, cfg.Filters.MinRelevance)
+			assert.True(t, cfg.excludesBackend("a-localhost-b"), "patterns compile when loaded")
+		})
+	}
 }
