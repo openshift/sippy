@@ -1,0 +1,98 @@
+# Default disruption scan configuration, embedded in the sippy binary.
+# Override with `sippy serve --disruption-scan-config <file>`; see config/README.md.
+#
+# The prev_ga rules on the 3 day lookback mirror the DisruptionRegression* alerts in
+# continuous-release-jobs/config/clusters/dpcr/services/trt-monitoring/prometheus-trt-rules.yaml.
+# Keep them at least as sensitive as those alerts.
+source:
+  table: openshift-ci-data-analysis.ci_data.BackendDisruptionPercentilesByDateWithRelevanceV5
+# Scope filters reproduce the delta views' WHERE clauses. An empty list does not filter that
+# dimension, which scans a superset of the views.
+scope:
+  platforms: []
+  architectures: []
+  networks: []
+  topologies: []
+  upgrade_types: []
+filters:
+  min_relevance: 2
+  exclude_backends:
+    - ".*-network-liveness-.*"
+    - ".*-localhost-.*"
+baselines:
+  prev_ga:
+    lookback_days: 30
+  days_ago:
+    days_ago: 14
+    lookback_days: 14
+    min_job_runs: 10
+history:
+  range_days: 90
+freshness:
+  max_report_age_days: 2
+  min_series_ratio: 0.8
+rules:
+  - name: prev-ga-3d-p50
+    baseline: prev_ga
+    lookback_days: 3
+    percentile: P50
+    threshold_seconds: 1
+    platform_thresholds:
+      azure: 2
+    hold_reports: 1
+  - name: prev-ga-3d-p75
+    baseline: prev_ga
+    lookback_days: 3
+    percentile: P75
+    threshold_seconds: 3
+    hold_reports: 2
+  - name: prev-ga-3d-p95
+    baseline: prev_ga
+    lookback_days: 3
+    percentile: P95
+    threshold_seconds: 5
+    hold_reports: 3
+  - name: prev-ga-7d-p50
+    baseline: prev_ga
+    lookback_days: 7
+    percentile: P50
+    threshold_seconds: 1
+    platform_thresholds:
+      azure: 2
+    hold_reports: 1
+  - name: prev-ga-7d-p75
+    baseline: prev_ga
+    lookback_days: 7
+    percentile: P75
+    threshold_seconds: 3
+    hold_reports: 2
+  - name: prev-ga-7d-p95
+    baseline: prev_ga
+    lookback_days: 7
+    percentile: P95
+    threshold_seconds: 5
+    hold_reports: 3
+  # 14-days-ago thresholds are placeholders until they are tuned against history.
+  - name: days-ago-3d-p50
+    baseline: days_ago
+    lookback_days: 3
+    percentile: P50
+    threshold_seconds: 1
+    platform_thresholds:
+      azure: 2
+    hold_reports: 1
+    placeholder: true
+  - name: days-ago-3d-p75
+    baseline: days_ago
+    lookback_days: 3
+    percentile: P75
+    threshold_seconds: 3
+    hold_reports: 2
+    placeholder: true
+  - name: days-ago-3d-p95
+    baseline: days_ago
+    lookback_days: 3
+    percentile: P95
+    threshold_seconds: 5
+    hold_reports: 3
+    placeholder: true

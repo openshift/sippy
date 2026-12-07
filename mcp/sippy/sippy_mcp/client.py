@@ -309,7 +309,8 @@ def raise_for_status(response: HTTPResponse, *, mutation: bool, subject: str, no
     if status == 404:
         raise ToolFailure("not_found", not_found or message, status=status, **details)
     if status == 501:
-        raise ToolFailure("unsupported", "This Sippy server does not support the request (are write endpoints enabled?)", status=status)
+        # Sippy names the missing capability (for example write endpoints or BigQuery) in its message.
+        raise ToolFailure("unsupported", f"This Sippy server does not support the request: {message}", status=status)
     if mutation and status >= 500:
         raise ToolFailure("upstream_error", f"{message}. {unknown_outcome_hint(subject)}", status=status, **details)
     raise ToolFailure("upstream_error", message, status=status, **details)

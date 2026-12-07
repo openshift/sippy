@@ -706,6 +706,38 @@ logic use canonical filter definitions from
 | release*      | String | The OpenShift release to return results from (e.g., 5.0) |
 | feature_gate  | Path   | The feature gate name (in the URL path)                  |
 
+## Disruption Scan
+
+Endpoint: `GET /api/disruption/scan`
+
+Read-only scan of V5 disruption percentiles. It flags the series the `DisruptionRegression*` alerts
+would flag, plus 7-day and 14-days-ago triggers, for every release with the `disruptionTracking`
+capability. Without `as_of` it scans the latest report date; with `as_of` it replays any past
+report date with no side effects. The server needs BigQuery; without it the endpoint returns `501`.
+See [docs/features/disruption-scan.md](../../docs/features/disruption-scan.md) for the rules and
+data flow. Responses are cached for an hour.
+
+### Parameters
+
+| Option  | Type   | Description |
+|---------|--------|-------------|
+| as_of   | String (`YYYY-MM-DD`) | Report date to replay. Future dates return `400`. Report dates lag one day: the value for May 10 covers May 9. |
+| release | String | Scan only this release. A release without the `disruptionTracking` capability returns `400`. |
+
+### Response
+
+| Field | Description |
+|-------|-------------|
+| `report_date` | Report date evaluated, or `null` when no tracked release has data. |
+| `replay` | `true` when `as_of` chose the report date. |
+| `generated_at` | RFC 3339 time the scan ran. |
+| `status` | `qualifying_changes`, `no_qualifying_change`, `stale`, `missing`, `incomplete`, or `no_tracked_releases`. Only `no_qualifying_change` asserts that complete, fresh data showed nothing. |
+| `baselines` | `prev_ga` (`release`, `ga_date`) and `days_ago_report_date`. |
+| `releases[]` | Per release: `status`, `coverage` (`scanned`, `assessable`, `qualifying`), and `freshness` (`state` of `fresh`, `stale`, `missing` or `incomplete`, `latest_report_date`, series counts on the report date and the previous one, baseline availability, and `reasons`). |
+| `series[]` | Qualifying series ranked by `severity` (largest delta divided by threshold): `rank`, `release`, the series key (`backend_name`, `platform`, `architecture`, `topology`, `network`, `ip_mode`, `upgrade_type`, `master_nodes_updated`, `feature_set`), `report_date`, `relevance`, `job_runs`, `matched_rules`, `deltas` (current, baseline and delta percentiles per baseline and lookback), and `ranges` (whether the current value is within its 90-day range; `within` is `null` without history). |
+| `config` | Scope, filters, baselines, and rules evaluated. |
+| `links` | `self`, `current`, `previous_report`, and for replays `next_report` (when not in the future). |
+
 ## Component Readiness Test Details
 
 Endpoint: `GET /api/component_readiness/test_details`

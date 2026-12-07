@@ -1,0 +1,238 @@
+package disruptionscan
+
+import (
+	"time"
+
+	"cloud.google.com/go/civil"
+)
+
+// SeriesKey identifies a disruption series within a release. These are the columns the V5 delta
+// views join on, so a prev-GA baseline matches on the key alone while the release differs.
+type SeriesKey struct {
+	BackendName        string `json:"backend_name"`
+	Platform           string `json:"platform"`
+	Architecture       string `json:"architecture"`
+	Topology           string `json:"topology"`
+	Network            string `json:"network"`
+	IPMode             string `json:"ip_mode"`
+	UpgradeType        string `json:"upgrade_type"`
+	MasterNodesUpdated string `json:"master_nodes_updated"`
+	FeatureSet         string `json:"feature_set"`
+}
+
+// Percentiles holds disruption seconds at each percentile the rules evaluate.
+type Percentiles struct {
+	P50 float64 `json:"p50"`
+	P75 float64 `json:"p75"`
+	P95 float64 `json:"p95"`
+}
+
+func (p Percentiles) get(pc Percentile) float64 {
+	switch pc {
+	case P75:
+		return p.P75
+	case P95:
+		return p.P95
+	default:
+		return p.P50
+	}
+}
+
+func (p Percentiles) minus(o Percentiles) Percentiles {
+	return Percentiles{P50: p.P50 - o.P50, P75: p.P75 - o.P75, P95: p.P95 - o.P95}
+}
+
+// PercentileRow is one row of the daily percentiles table.
+type PercentileRow struct {
+	Release      string
+	Key          SeriesKey
+	ReportDate   civil.Date
+	LookbackDays int
+	JobRuns      int
+	Relevance    int
+	Values       Percentiles
+}
+
+// RangeRow summarizes a series' values over the range window, before the report date.
+type RangeRow struct {
+	Release      string
+	Key          SeriesKey
+	LookbackDays int
+	Min          Percentiles
+	Max          Percentiles
+	Reports      int
+}
+
+// Input is everything the evaluator reads; the BigQuery loader produces it.
+type Input struct {
+	Rows   []PercentileRow
+	Ranges []RangeRow
+}
+
+// PrevGABaseline is the release whose GA-date row every prev-GA comparison uses.
+type PrevGABaseline struct {
+	Release string     `json:"release"`
+	GADate  civil.Date `json:"ga_date"`
+}
+
+// Plan fixes what a scan evaluates: the report date, the releases, and the baselines.
+type Plan struct {
+	ReportDate civil.Date
+	// Replay is true when the caller chose the report date with as_of.
+	Replay   bool
+	Releases []string
+	// CurrentLookbacks are the current-side lookbacks loaded; the rules' lookbacks unless a caller needs more.
+	CurrentLookbacks []int
+	// LatestReportDates holds each release's latest report date on or before ReportDate.
+	LatestReportDates map[string]civil.Date
+	PrevGA            *PrevGABaseline
+}
+
+// earliestCurrentDate is the first report date the evaluator needs current rows for: enough for
+// the longest hold and for comparing series counts with the prior report.
+func (p Plan) earliestCurrentDate(cfg Config) civil.Date {
+	return p.ReportDate.AddDays(-max(cfg.maxHold()-1, 1))
+}
+
+// daysAgoDate returns the baseline report date for a current report date.
+func daysAgoDate(cfg Config, d civil.Date) civil.Date {
+	return d.AddDays(-cfg.Baselines.DaysAgo.DaysAgo)
+}
+
+// Request selects a scan. A nil AsOf scans the latest report date.
+type Request struct {
+	AsOf    *civil.Date
+	Release string
+}
+
+// Status summarizes a scan or a release within it. Only no_qualifying_change asserts that complete,
+// fresh data showed nothing; stale, missing and incomplete mean the scan cannot say.
+type Status string
+
+const (
+	StatusQualifying         Status = "qualifying_changes"
+	StatusNoQualifyingChange Status = "no_qualifying_change"
+	StatusStale              Status = "stale"
+	StatusMissing            Status = "missing"
+	StatusIncomplete         Status = "incomplete"
+	StatusNoTrackedReleases  Status = "no_tracked_releases"
+)
+
+// FreshnessState describes whether a release's data supports a conclusion.
+type FreshnessState string
+
+const (
+	FreshnessFresh      FreshnessState = "fresh"
+	FreshnessStale      FreshnessState = "stale"
+	FreshnessMissing    FreshnessState = "missing"
+	FreshnessIncomplete FreshnessState = "incomplete"
+)
+
+// Scan is the result of evaluating every tracked release on one report date.
+type Scan struct {
+	ReportDate  *civil.Date `json:"report_date"`
+	Replay      bool        `json:"replay"`
+	GeneratedAt time.Time   `json:"generated_at"`
+	Status      Status      `json:"status"`
+	Baselines   Baselines   `json:"baselines"`
+	Releases    []Release   `json:"releases"`
+	Series      []Series    `json:"series"`
+	Config      Config      `json:"config"`
+	Links       Links       `json:"links,omitempty"`
+}
+
+// Links holds HATEOAS links keyed by relation.
+type Links map[string]string
+
+// Baselines records which baselines the scan compared against.
+type Baselines struct {
+	PrevGA *PrevGABaseline `json:"prev_ga"`
+	// DaysAgoReportDate is the baseline report date for the report date itself.
+	DaysAgoReportDate *civil.Date `json:"days_ago_report_date"`
+}
+
+// Release reports one tracked release's outcome, coverage and freshness.
+type Release struct {
+	Release   string    `json:"release"`
+	Status    Status    `json:"status"`
+	Coverage  Coverage  `json:"coverage"`
+	Freshness Freshness `json:"freshness"`
+}
+
+// Coverage counts series at each stage of the scan.
+type Coverage struct {
+	// Scanned series are in scope with a current row on the report date.
+	Scanned int `json:"scanned"`
+	// Assessable series also pass the relevance and backend filters and have a baseline for at least one rule.
+	Assessable int `json:"assessable"`
+	Qualifying int `json:"qualifying"`
+}
+
+// Freshness explains whether a release's data is current and complete.
+type Freshness struct {
+	State            FreshnessState `json:"state"`
+	LatestReportDate *civil.Date    `json:"latest_report_date"`
+	SeriesOnReport   int            `json:"series_on_report_date"`
+	SeriesOnPrevious int            `json:"series_on_previous_report_date"`
+	Reasons          []string       `json:"reasons,omitempty"`
+	PrevGABaseline   bool           `json:"prev_ga_baseline_available"`
+	DaysAgoBaselines int            `json:"days_ago_baseline_series"`
+}
+
+// Series is a qualifying series with the evidence for flagging it.
+type Series struct {
+	Rank    int    `json:"rank"`
+	Release string `json:"release"`
+	SeriesKey
+	ReportDate civil.Date `json:"report_date"`
+	Relevance  int        `json:"relevance"`
+	JobRuns    int        `json:"job_runs"`
+	// Severity is the largest delta-to-threshold ratio among matched rules; series are ranked by it.
+	Severity float64      `json:"severity"`
+	Matches  []RuleMatch  `json:"matched_rules"`
+	Deltas   []Delta      `json:"deltas"`
+	Ranges   []RangeCheck `json:"ranges"`
+}
+
+// RuleMatch records one rule a series matched.
+type RuleMatch struct {
+	Rule             string       `json:"rule"`
+	Baseline         BaselineKind `json:"baseline"`
+	LookbackDays     int          `json:"lookback_days"`
+	Percentile       Percentile   `json:"percentile"`
+	ThresholdSeconds float64      `json:"threshold_seconds"`
+	DeltaSeconds     float64      `json:"delta_seconds"`
+	HoldReports      int          `json:"hold_reports"`
+	Placeholder      bool         `json:"placeholder,omitempty"`
+}
+
+// Delta compares a series' current row with one baseline row.
+type Delta struct {
+	Baseline     BaselineKind `json:"baseline"`
+	LookbackDays int          `json:"lookback_days"`
+	JobRuns      int          `json:"job_runs"`
+	Current      Percentiles  `json:"current"`
+	Compare      BaselineRow  `json:"compare"`
+	Delta        Percentiles  `json:"delta"`
+}
+
+// BaselineRow identifies and holds the baseline side of a delta.
+type BaselineRow struct {
+	Release      string      `json:"release"`
+	ReportDate   civil.Date  `json:"report_date"`
+	LookbackDays int         `json:"lookback_days"`
+	JobRuns      int         `json:"job_runs"`
+	Values       Percentiles `json:"values"`
+}
+
+// RangeCheck reports whether a current value lies within the series' range over the history window.
+type RangeCheck struct {
+	LookbackDays int        `json:"lookback_days"`
+	Percentile   Percentile `json:"percentile"`
+	Current      float64    `json:"current"`
+	Min          *float64   `json:"min"`
+	Max          *float64   `json:"max"`
+	Reports      int        `json:"reports"`
+	// Within is nil when there is no history to compare with.
+	Within *bool `json:"within"`
+}

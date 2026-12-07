@@ -22,7 +22,7 @@ from fastmcp import FastMCP
 from starlette.requests import Request
 from starlette.responses import JSONResponse
 
-from sippy_mcp import triage
+from sippy_mcp import disruption, triage
 from sippy_mcp.client import ConfigurationError, SippyAPIConfig, SippyClient, read_token
 
 logger = logging.getLogger(__name__)
@@ -62,6 +62,7 @@ class Toolset:
 
 TOOLSETS: tuple[Toolset, ...] = (
     Toolset(name="triage", instructions=triage.INSTRUCTIONS, register=triage.register_tools),
+    Toolset(name="disruption", instructions=disruption.INSTRUCTIONS, register=disruption.register_tools),
 )
 
 

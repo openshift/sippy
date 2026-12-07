@@ -1,0 +1,511 @@
+package disruptionscan
+
+import (
+	"encoding/json"
+	"testing"
+	"time"
+
+	"cloud.google.com/go/civil"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+)
+
+const (
+	trackedRelease = "5.0"
+	gaRelease      = "4.22"
+	reportDay      = "2026-12-01"
+)
+
+var (
+	gaDate   = date("2026-10-01")
+	awsKey   = SeriesKey{BackendName: "ingress-to-console-new-connections", Platform: "aws", Architecture: "amd64", Topology: "ha", Network: "ovn", IPMode: "ipv4", UpgradeType: "none", MasterNodesUpdated: "N", FeatureSet: "default"}
+	azureKey = withPlatform(awsKey, "azure")
+)
+
+func withPlatform(k SeriesKey, p string) SeriesKey {
+	k.Platform = p
+	return k
+}
+
+func withBackend(k SeriesKey, b string) SeriesKey {
+	k.BackendName = b
+	return k
+}
+
+// fixture builds input rows for one tracked release with a quiet baseline of 1s at every percentile.
+type fixture struct {
+	t    *testing.T
+	cfg  Config
+	rows []PercentileRow
+}
+
+func newFixture(t *testing.T) *fixture {
+	cfg, err := DefaultConfig()
+	require.NoError(t, err)
+	return &fixture{t: t, cfg: cfg}
+}
+
+func (f *fixture) add(release string, key SeriesKey, day civil.Date, lookback, jobRuns int, p Percentiles) {
+	f.rows = append(f.rows, PercentileRow{
+		Release: release, Key: key, ReportDate: day, LookbackDays: lookback,
+		JobRuns: jobRuns, Relevance: min(jobRuns/10, 10), Values: p,
+	})
+}
+
+// series adds a complete series: both baselines at 1s, and current rows for the report date and the
+// two prior days. current maps days before the report date (0, 1, 2) to the current value; missing
+// days get the baseline value.
+func (f *fixture) series(key SeriesKey, jobRuns int, current map[int]Percentiles) *fixture {
+	quiet := Percentiles{P50: 1, P75: 1, P95: 1}
+	f.add(gaRelease, key, gaDate, 30, 500, quiet)
+	rd := date(reportDay)
+	for back := 0; back < 3; back++ {
+		day := rd.AddDays(-back)
+		f.add(trackedRelease, key, daysAgoDate(f.cfg, day), 14, 100, quiet)
+		v, ok := current[back]
+		if !ok {
+			v = quiet
+		}
+		for _, lb := range []int{3, 7} {
+			f.add(trackedRelease, key, day, lb, jobRuns, v)
+		}
+	}
+	return f
+}
+
+func (f *fixture) plan(replay bool) Plan {
+	return Plan{
+		ReportDate:        date(reportDay),
+		Replay:            replay,
+		Releases:          []string{trackedRelease},
+		CurrentLookbacks:  f.cfg.currentLookbacks(),
+		LatestReportDates: map[string]civil.Date{trackedRelease: date(reportDay)},
+		PrevGA:            &PrevGABaseline{Release: gaRelease, GADate: gaDate},
+	}
+}
+
+// evaluate runs a replay so results do not depend on the wall clock.
+func (f *fixture) evaluate() Scan {
+	return Evaluate(f.cfg, f.plan(true), Input{Rows: f.rows}, time.Now())
+}
+
+func ruleNames(s Series) []string {
+	var names []string
+	for _, m := range s.Matches {
+		names = append(names, m.Rule)
+	}
+	return names
+}
+
+func TestEvaluateRules(t *testing.T) {
+	up := func(p50, p75, p95 float64) Percentiles { return Percentiles{P50: 1 + p50, P75: 1 + p75, P95: 1 + p95} }
+	tests := []struct {
+		name      string
+		key       SeriesKey
+		jobRuns   int
+		current   map[int]Percentiles
+		wantRules []string
+		// wantAssessable is false when the series fails the floor or has no baseline.
+		wantAssessable bool
+	}{
+		{
+			name: "quiet series", key: awsKey, jobRuns: 100,
+			wantAssessable: true,
+		},
+		{
+			name: "P50 increase matches without a hold", key: awsKey, jobRuns: 100,
+			current:   map[int]Percentiles{0: up(1.5, 0, 0)},
+			wantRules: []string{"prev-ga-3d-p50", "prev-ga-7d-p50", "days-ago-3d-p50"}, wantAssessable: true,
+		},
+		{
+			name: "Azure uses its higher P50 threshold", key: azureKey, jobRuns: 100,
+			current: map[int]Percentiles{0: up(1.5, 0, 0)}, wantAssessable: true,
+		},
+		{
+			name: "Azure past its threshold", key: azureKey, jobRuns: 100,
+			current:   map[int]Percentiles{0: up(2, 0, 0)},
+			wantRules: []string{"prev-ga-3d-p50", "prev-ga-7d-p50", "days-ago-3d-p50"}, wantAssessable: true,
+		},
+		{
+			name: "P75 on one report does not satisfy a 2-report hold", key: awsKey, jobRuns: 100,
+			current: map[int]Percentiles{0: up(0, 3.5, 0)}, wantAssessable: true,
+		},
+		{
+			name: "P75 held for 2 reports", key: awsKey, jobRuns: 100,
+			current:   map[int]Percentiles{0: up(0, 3.5, 0), 1: up(0, 3, 0)},
+			wantRules: []string{"prev-ga-3d-p75", "prev-ga-7d-p75", "days-ago-3d-p75"}, wantAssessable: true,
+		},
+		{
+			name: "P95 held for 2 of 3 reports", key: awsKey, jobRuns: 100,
+			current: map[int]Percentiles{0: up(0, 0, 6), 1: up(0, 0, 6)}, wantAssessable: true,
+		},
+		{
+			name: "P95 held for 3 reports", key: awsKey, jobRuns: 100,
+			current:   map[int]Percentiles{0: up(0, 0, 6), 1: up(0, 0, 6), 2: up(0, 0, 5)},
+			wantRules: []string{"prev-ga-3d-p95", "prev-ga-7d-p95", "days-ago-3d-p95"}, wantAssessable: true,
+		},
+		{
+			name: "relevance below the floor", key: awsKey, jobRuns: 19,
+			current: map[int]Percentiles{0: up(5, 5, 10), 1: up(5, 5, 10), 2: up(5, 5, 10)},
+		},
+		{
+			name: "excluded backend", key: withBackend(awsKey, "host-to-pod-network-liveness-new-connections"), jobRuns: 100,
+			current: map[int]Percentiles{0: up(5, 5, 10), 1: up(5, 5, 10), 2: up(5, 5, 10)},
+		},
+		{
+			name: "a decrease never matches", key: awsKey, jobRuns: 100,
+			current: map[int]Percentiles{0: {P50: 0, P75: 0, P95: 0}}, wantAssessable: true,
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			f := newFixture(t).series(tt.key, tt.jobRuns, tt.current)
+			scan := f.evaluate()
+			require.Len(t, scan.Releases, 1)
+			cov := scan.Releases[0].Coverage
+			assert.Equal(t, 1, cov.Scanned)
+			assert.Equal(t, boolToInt(tt.wantAssessable), cov.Assessable)
+			if len(tt.wantRules) == 0 {
+				assert.Empty(t, scan.Series)
+				assert.Equal(t, 0, cov.Qualifying)
+				return
+			}
+			require.Len(t, scan.Series, 1)
+			assert.Equal(t, 1, cov.Qualifying)
+			assert.Equal(t, tt.wantRules, ruleNames(scan.Series[0]))
+			assert.Equal(t, StatusQualifying, scan.Status)
+		})
+	}
+}
+
+func boolToInt(b bool) int {
+	if b {
+		return 1
+	}
+	return 0
+}
+
+func TestEvaluateSeriesEvidence(t *testing.T) {
+	f := newFixture(t).series(awsKey, 100, map[int]Percentiles{0: {P50: 2.5, P75: 1, P95: 1}})
+	scan := Evaluate(f.cfg, f.plan(true), Input{
+		Rows: f.rows,
+		Ranges: []RangeRow{
+			{Release: trackedRelease, Key: awsKey, LookbackDays: 3, Min: Percentiles{P50: 0.5}, Max: Percentiles{P50: 1.2}, Reports: 88},
+			{Release: trackedRelease, Key: awsKey, LookbackDays: 7, Min: Percentiles{P50: 0.5}, Max: Percentiles{P50: 3}, Reports: 88},
+		},
+	}, time.Now())
+	require.Len(t, scan.Series, 1)
+	s := scan.Series[0]
+
+	assert.Equal(t, 1, s.Rank)
+	assert.Equal(t, trackedRelease, s.Release)
+	assert.Equal(t, awsKey, s.SeriesKey)
+	assert.Equal(t, date(reportDay), s.ReportDate)
+	assert.Equal(t, 10, s.Relevance)
+	assert.Equal(t, 100, s.JobRuns)
+	assert.InDelta(t, 1.5, s.Severity, 1e-9)
+
+	require.Len(t, s.Deltas, 3, "one delta per baseline and lookback the rules use")
+	prevGA3 := s.Deltas[0]
+	assert.Equal(t, BaselinePrevGA, prevGA3.Baseline)
+	assert.Equal(t, 3, prevGA3.LookbackDays)
+	assert.Equal(t, BaselineRow{Release: gaRelease, ReportDate: gaDate, LookbackDays: 30, JobRuns: 500, Values: Percentiles{P50: 1, P75: 1, P95: 1}}, prevGA3.Compare)
+	assert.InDelta(t, 1.5, prevGA3.Delta.P50, 1e-9)
+	daysAgo := s.Deltas[2]
+	assert.Equal(t, BaselineDaysAgo, daysAgo.Baseline)
+	assert.Equal(t, date("2026-11-17"), daysAgo.Compare.ReportDate)
+	assert.Equal(t, 14, daysAgo.Compare.LookbackDays)
+
+	require.Len(t, s.Ranges, 2)
+	assert.Equal(t, 3, s.Ranges[0].LookbackDays)
+	require.NotNil(t, s.Ranges[0].Within)
+	assert.False(t, *s.Ranges[0].Within, "2.5s is above the 3-day range")
+	require.NotNil(t, s.Ranges[1].Within)
+	assert.True(t, *s.Ranges[1].Within, "2.5s is inside the 7-day range")
+	assert.Equal(t, 88, s.Ranges[1].Reports)
+}
+
+func TestEvaluateRangeWithoutHistory(t *testing.T) {
+	f := newFixture(t).series(awsKey, 100, map[int]Percentiles{0: {P50: 2.5, P75: 1, P95: 1}})
+	scan := f.evaluate()
+	require.Len(t, scan.Series, 1)
+	for _, r := range scan.Series[0].Ranges {
+		assert.Nil(t, r.Within)
+		assert.Nil(t, r.Min)
+	}
+}
+
+func TestEvaluateRanksBySeverity(t *testing.T) {
+	gcpKey := withPlatform(awsKey, "gcp")
+	f := newFixture(t).
+		series(awsKey, 100, map[int]Percentiles{0: {P50: 2.5, P75: 1, P95: 1}}). // 1.5x the P50 threshold
+		series(gcpKey, 100, map[int]Percentiles{0: {P50: 4, P75: 1, P95: 1}}).   // 3x
+		series(azureKey, 100, map[int]Percentiles{0: {P50: 4, P75: 1, P95: 1}})  // 1.5x the Azure threshold, larger delta
+	scan := f.evaluate()
+	require.Len(t, scan.Series, 3)
+	assert.Equal(t, []string{"gcp", "azure", "aws"}, []string{scan.Series[0].Platform, scan.Series[1].Platform, scan.Series[2].Platform})
+	for i, s := range scan.Series {
+		assert.Equal(t, i+1, s.Rank)
+	}
+}
+
+func TestEvaluateBaselineSelection(t *testing.T) {
+	f := newFixture(t)
+	rd := date(reportDay)
+	// Rows that must not serve as baselines.
+	f.add(gaRelease, awsKey, gaDate, 14, 500, Percentiles{})                                 // wrong prev-GA lookback
+	f.add(gaRelease, awsKey, gaDate.AddDays(1), 30, 500, Percentiles{})                      // not on the GA date
+	f.add(trackedRelease, awsKey, daysAgoDate(f.cfg, rd), 14, 9, Percentiles{})              // below min job runs
+	f.add(trackedRelease, awsKey, daysAgoDate(f.cfg, rd).AddDays(1), 14, 100, Percentiles{}) // wrong date
+	f.add(trackedRelease, awsKey, rd, 3, 100, Percentiles{P50: 9, P75: 9, P95: 9})
+
+	plan := f.plan(true)
+	assert.Empty(t, Deltas(f.cfg, plan, Input{Rows: f.rows}, BaselinePrevGA))
+	assert.Empty(t, Deltas(f.cfg, plan, Input{Rows: f.rows}, BaselineDaysAgo))
+
+	f.add(gaRelease, awsKey, gaDate, 30, 500, Percentiles{P50: 1, P75: 2, P95: 3})
+	f.add(trackedRelease, awsKey, daysAgoDate(f.cfg, rd), 14, 10, Percentiles{P50: 4, P75: 5, P95: 6})
+	prev := Deltas(f.cfg, plan, Input{Rows: f.rows}, BaselinePrevGA)
+	ago := Deltas(f.cfg, plan, Input{Rows: f.rows}, BaselineDaysAgo)
+	k := DeltaKey{Release: trackedRelease, Key: awsKey, LookbackDays: 3}
+	require.Contains(t, prev, k)
+	require.Contains(t, ago, k)
+	assert.Equal(t, Percentiles{P50: 8, P75: 7, P95: 6}, prev[k].Delta)
+	assert.Equal(t, Percentiles{P50: 5, P75: 4, P95: 3}, ago[k].Delta)
+	assert.Equal(t, 10, ago[k].Compare.JobRuns, "min_job_runs is inclusive")
+}
+
+func TestEvaluatePrefersRowWithMoreJobRuns(t *testing.T) {
+	f := newFixture(t).series(awsKey, 100, nil)
+	// A duplicate current row with fewer runs must not replace the original, whatever the order.
+	f.add(trackedRelease, awsKey, date(reportDay), 3, 50, Percentiles{P50: 9, P75: 9, P95: 9})
+	assert.Empty(t, f.evaluate().Series)
+}
+
+func TestEvaluateScope(t *testing.T) {
+	f := newFixture(t).
+		series(awsKey, 100, map[int]Percentiles{0: {P50: 3, P75: 1, P95: 1}}).
+		series(withPlatform(awsKey, "metal"), 100, map[int]Percentiles{0: {P50: 3, P75: 1, P95: 1}})
+	f.cfg.Scope.Platforms = []string{"aws"}
+	scan := f.evaluate()
+	assert.Equal(t, 1, scan.Releases[0].Coverage.Scanned)
+	require.Len(t, scan.Series, 1)
+	assert.Equal(t, "aws", scan.Series[0].Platform)
+}
+
+func TestEvaluateFreshness(t *testing.T) {
+	rd := date(reportDay)
+	onTime := time.Date(2026, 12, 2, 12, 0, 0, 0, time.UTC)
+	tests := []struct {
+		name        string
+		build       func(f *fixture)
+		plan        func(p *Plan)
+		now         time.Time
+		wantState   FreshnessState
+		wantRelease Status
+		wantScan    Status
+	}{
+		{
+			name:      "fresh with no change",
+			build:     func(f *fixture) { f.series(awsKey, 100, nil) },
+			now:       onTime,
+			wantState: FreshnessFresh, wantRelease: StatusNoQualifyingChange, wantScan: StatusNoQualifyingChange,
+		},
+		{
+			name:      "current scan of an old report date is stale",
+			build:     func(f *fixture) { f.series(awsKey, 100, nil) },
+			now:       onTime.AddDate(0, 0, 2),
+			wantState: FreshnessStale, wantRelease: StatusStale, wantScan: StatusStale,
+		},
+		{
+			name:      "replay never goes stale with age",
+			build:     func(f *fixture) { f.series(awsKey, 100, nil) },
+			plan:      func(p *Plan) { p.Replay = true },
+			now:       onTime.AddDate(1, 0, 0),
+			wantState: FreshnessFresh, wantRelease: StatusNoQualifyingChange, wantScan: StatusNoQualifyingChange,
+		},
+		{
+			name:  "release behind the latest report date is stale",
+			build: func(f *fixture) {},
+			plan: func(p *Plan) {
+				p.LatestReportDates = map[string]civil.Date{trackedRelease: rd.AddDays(-3)}
+			},
+			now:       onTime,
+			wantState: FreshnessStale, wantRelease: StatusStale, wantScan: StatusStale,
+		},
+		{
+			name: "rows only outside the scope are missing, not stale",
+			build: func(f *fixture) {
+				f.series(withPlatform(awsKey, "metal"), 100, nil)
+				f.cfg.Scope.Platforms = []string{"aws"}
+			},
+			now:       onTime,
+			wantState: FreshnessMissing, wantRelease: StatusMissing, wantScan: StatusMissing,
+		},
+		{
+			name:      "replay of a date without rows is missing",
+			build:     func(f *fixture) {},
+			plan:      func(p *Plan) { p.Replay = true },
+			now:       onTime,
+			wantState: FreshnessMissing, wantRelease: StatusMissing, wantScan: StatusMissing,
+		},
+		{
+			name:  "no report date at all is missing",
+			build: func(f *fixture) {},
+			plan: func(p *Plan) {
+				p.ReportDate = civil.Date{}
+				p.LatestReportDates = nil
+				p.PrevGA = nil
+			},
+			now:       onTime,
+			wantState: FreshnessMissing, wantRelease: StatusMissing, wantScan: StatusMissing,
+		},
+		{
+			name: "series count drop is incomplete",
+			build: func(f *fixture) {
+				f.series(awsKey, 100, nil)
+				for _, p := range []string{"gcp", "metal", "vsphere"} {
+					f.add(trackedRelease, withPlatform(awsKey, p), rd.AddDays(-1), 3, 100, Percentiles{})
+				}
+			},
+			now:       onTime,
+			wantState: FreshnessIncomplete, wantRelease: StatusIncomplete, wantScan: StatusIncomplete,
+		},
+		{
+			name:      "missing prev-GA baseline is incomplete",
+			build:     func(f *fixture) { f.series(awsKey, 100, nil) },
+			plan:      func(p *Plan) { p.PrevGA = nil },
+			now:       onTime,
+			wantState: FreshnessIncomplete, wantRelease: StatusIncomplete, wantScan: StatusIncomplete,
+		},
+		{
+			name:      "qualifying changes are reported even when incomplete",
+			build:     func(f *fixture) { f.series(awsKey, 100, map[int]Percentiles{0: {P50: 3, P75: 1, P95: 1}}) },
+			plan:      func(p *Plan) { p.PrevGA = nil },
+			now:       onTime,
+			wantState: FreshnessIncomplete, wantRelease: StatusQualifying, wantScan: StatusQualifying,
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			f := newFixture(t)
+			tt.build(f)
+			plan := f.plan(false)
+			if tt.plan != nil {
+				tt.plan(&plan)
+			}
+			scan := Evaluate(f.cfg, plan, Input{Rows: f.rows}, tt.now)
+			require.Len(t, scan.Releases, 1)
+			rel := scan.Releases[0]
+			assert.Equal(t, tt.wantState, rel.Freshness.State, "reasons: %v", rel.Freshness.Reasons)
+			assert.Equal(t, tt.wantRelease, rel.Status)
+			assert.Equal(t, tt.wantScan, scan.Status)
+			if tt.wantState != FreshnessFresh {
+				assert.NotEmpty(t, rel.Freshness.Reasons)
+			}
+		})
+	}
+}
+
+func TestEvaluateNoTrackedReleases(t *testing.T) {
+	f := newFixture(t)
+	plan := f.plan(false)
+	plan.Releases = nil
+	scan := Evaluate(f.cfg, plan, Input{}, time.Now())
+	assert.Equal(t, StatusNoTrackedReleases, scan.Status)
+	assert.Empty(t, scan.Releases)
+	assert.NotNil(t, scan.Series, "series serializes as an empty list")
+}
+
+func TestScanStatusPrecedence(t *testing.T) {
+	rel := func(state FreshnessState, qualifying int) Release {
+		return Release{Freshness: Freshness{State: state}, Coverage: Coverage{Qualifying: qualifying}}
+	}
+	tests := []struct {
+		name     string
+		releases []Release
+		want     Status
+	}{
+		{"qualifying wins", []Release{rel(FreshnessMissing, 0), rel(FreshnessFresh, 2)}, StatusQualifying},
+		{"all fresh", []Release{rel(FreshnessFresh, 0), rel(FreshnessFresh, 0)}, StatusNoQualifyingChange},
+		{"missing beats stale", []Release{rel(FreshnessStale, 0), rel(FreshnessMissing, 0)}, StatusMissing},
+		{"stale beats incomplete", []Release{rel(FreshnessIncomplete, 0), rel(FreshnessStale, 0)}, StatusStale},
+		{"one incomplete", []Release{rel(FreshnessFresh, 0), rel(FreshnessIncomplete, 0)}, StatusIncomplete},
+		{"none", nil, StatusNoTrackedReleases},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			assert.Equal(t, tt.want, scanStatus(tt.releases))
+		})
+	}
+}
+
+// TestReplaySelectsIncreaseAndNotQuietWindow models the replay acceptance check on synthetic data:
+// a step increase is flagged once its holds are satisfied, and the days before it select nothing.
+func TestReplaySelectsIncreaseAndNotQuietWindow(t *testing.T) {
+	f := newFixture(t)
+	start := date("2026-11-01")
+	stepDay := date("2026-11-20")
+	affected := withBackend(awsKey, "kube-api-new-connections")
+	for d := start.AddDays(-20); !d.After(date("2026-11-30")); d = d.AddDays(1) {
+		for _, k := range []SeriesKey{awsKey, affected} {
+			v := Percentiles{P50: 1, P75: 2, P95: 3}
+			if k == affected && !d.Before(stepDay) {
+				v = Percentiles{P50: 1.2, P75: 2.5, P95: 9}
+			}
+			for _, lb := range []int{3, 7, 14} {
+				f.add(trackedRelease, k, d, lb, 100, v)
+			}
+		}
+	}
+	for _, k := range []SeriesKey{awsKey, affected} {
+		f.add(gaRelease, k, gaDate, 30, 500, Percentiles{P50: 1, P75: 2, P95: 3})
+	}
+
+	replay := func(day civil.Date) Scan {
+		plan := f.plan(true)
+		plan.ReportDate = day
+		return Evaluate(f.cfg, plan, Input{Rows: f.rows}, time.Now())
+	}
+	for d := start; d.Before(stepDay); d = d.AddDays(1) {
+		scan := replay(d)
+		assert.Empty(t, scan.Series, "quiet day %s", d)
+		assert.Equal(t, StatusNoQualifyingChange, scan.Status, "quiet day %s", d)
+	}
+	assert.Empty(t, replay(stepDay.AddDays(1)).Series, "P95 hold not yet satisfied on the second report")
+	scan := replay(stepDay.AddDays(2))
+	require.Len(t, scan.Series, 1)
+	assert.Equal(t, affected, scan.Series[0].SeriesKey)
+	assert.Equal(t, []string{"prev-ga-3d-p95", "prev-ga-7d-p95", "days-ago-3d-p95"}, ruleNames(scan.Series[0]))
+}
+
+// TestScanJSONContract pins the field names and date formats REST and MCP clients rely on.
+func TestScanJSONContract(t *testing.T) {
+	f := newFixture(t).series(awsKey, 100, map[int]Percentiles{0: {P50: 2.5, P75: 1, P95: 1}})
+	scan := f.evaluate()
+	scan.Links = Links{"self": "http://sippy/api/disruption/scan"}
+	b, err := json.Marshal(scan)
+	require.NoError(t, err)
+	assert.NotContains(t, string(b), "0000-00-00")
+
+	var got map[string]any
+	require.NoError(t, json.Unmarshal(b, &got))
+	for _, field := range []string{"report_date", "replay", "generated_at", "status", "baselines", "releases", "series", "config", "links"} {
+		assert.Contains(t, got, field)
+	}
+	assert.Equal(t, reportDay, got["report_date"])
+	assert.Equal(t, "2026-11-17", got["baselines"].(map[string]any)["days_ago_report_date"])
+	assert.NotContains(t, got["config"], "source", "the source table is internal")
+
+	rel := got["releases"].([]any)[0].(map[string]any)
+	assert.Equal(t, map[string]any{"scanned": 1.0, "assessable": 1.0, "qualifying": 1.0}, rel["coverage"])
+	assert.Equal(t, "fresh", rel["freshness"].(map[string]any)["state"])
+
+	series := got["series"].([]any)[0].(map[string]any)
+	for _, field := range []string{"rank", "release", "backend_name", "platform", "ip_mode", "report_date", "relevance", "job_runs", "severity", "matched_rules", "deltas", "ranges"} {
+		assert.Contains(t, series, field)
+	}
+	match := series["matched_rules"].([]any)[0].(map[string]any)
+	assert.Equal(t, "prev-ga-3d-p50", match["rule"])
+	assert.Equal(t, "prev_ga", match["baseline"])
+}

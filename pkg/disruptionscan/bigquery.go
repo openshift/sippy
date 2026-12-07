@@ -1,0 +1,269 @@
+package disruptionscan
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"time"
+
+	"cloud.google.com/go/bigquery"
+	"cloud.google.com/go/civil"
+	log "github.com/sirupsen/logrus"
+	"google.golang.org/api/iterator"
+
+	"github.com/openshift/sippy/pkg/api"
+	v1 "github.com/openshift/sippy/pkg/apis/sippy/v1"
+	bq "github.com/openshift/sippy/pkg/bigquery"
+	"github.com/openshift/sippy/pkg/bigquery/bqlabel"
+)
+
+// seriesColumns are the columns identifying a series, in the order queries select them.
+const seriesColumns = `Release, BackendName, Platform, Architecture, Topology, Network, IPMode,
+    UpgradeType, MasterNodesUpdated, FeatureSet`
+
+// NewBigQueryScanner builds a scanner over the configured percentiles table and ci_data.Releases.
+func NewBigQueryScanner(client *bq.Client, cfg Config) *Scanner {
+	loader := bigQueryLoader{client: client, cfg: cfg}
+	return &Scanner{
+		cfg: cfg,
+		loadReleases: func(ctx context.Context) ([]v1.Release, error) {
+			return api.GetReleasesFromBigQuery(ctx, client)
+		},
+		loadLatestDates: loader.latestReportDates,
+		loadInput:       loader.input,
+		now:             time.Now,
+	}
+}
+
+// bigQueryLoader reads the percentiles table.
+type bigQueryLoader struct {
+	client *bq.Client
+	cfg    Config
+}
+
+// seriesRow holds the series columns, which can be NULL in the source.
+type seriesRow struct {
+	Release            string              `bigquery:"Release"`
+	BackendName        string              `bigquery:"BackendName"`
+	Platform           bigquery.NullString `bigquery:"Platform"`
+	Architecture       bigquery.NullString `bigquery:"Architecture"`
+	Topology           bigquery.NullString `bigquery:"Topology"`
+	Network            bigquery.NullString `bigquery:"Network"`
+	IPMode             bigquery.NullString `bigquery:"IPMode"`
+	UpgradeType        bigquery.NullString `bigquery:"UpgradeType"`
+	MasterNodesUpdated bigquery.NullString `bigquery:"MasterNodesUpdated"`
+	FeatureSet         bigquery.NullString `bigquery:"FeatureSet"`
+}
+
+func (r seriesRow) key() SeriesKey {
+	return SeriesKey{
+		BackendName:        r.BackendName,
+		Platform:           r.Platform.StringVal,
+		Architecture:       r.Architecture.StringVal,
+		Topology:           r.Topology.StringVal,
+		Network:            r.Network.StringVal,
+		IPMode:             r.IPMode.StringVal,
+		UpgradeType:        r.UpgradeType.StringVal,
+		MasterNodesUpdated: r.MasterNodesUpdated.StringVal,
+		FeatureSet:         r.FeatureSet.StringVal,
+	}
+}
+
+type percentileBQRow struct {
+	seriesRow
+	ReportDate   civil.Date           `bigquery:"ReportDate"`
+	LookbackDays int64                `bigquery:"LookbackDays"`
+	JobRuns      int64                `bigquery:"JobRuns"`
+	Relevance    int64                `bigquery:"Relevance"`
+	P50          bigquery.NullFloat64 `bigquery:"P50"`
+	P75          bigquery.NullFloat64 `bigquery:"P75"`
+	P95          bigquery.NullFloat64 `bigquery:"P95"`
+}
+
+type rangeBQRow struct {
+	seriesRow
+	LookbackDays int64   `bigquery:"LookbackDays"`
+	MinP50       float64 `bigquery:"MinP50"`
+	MaxP50       float64 `bigquery:"MaxP50"`
+	MinP75       float64 `bigquery:"MinP75"`
+	MaxP75       float64 `bigquery:"MaxP75"`
+	MinP95       float64 `bigquery:"MinP95"`
+	MaxP95       float64 `bigquery:"MaxP95"`
+	Reports      int64   `bigquery:"Reports"`
+}
+
+type latestBQRow struct {
+	Release          string     `bigquery:"Release"`
+	LatestReportDate civil.Date `bigquery:"LatestReportDate"`
+}
+
+func (l bigQueryLoader) table() string {
+	return "`" + l.cfg.Source.Table + "`"
+}
+
+func (l bigQueryLoader) latestReportDates(ctx context.Context, releases []string, asOf *civil.Date) (map[string]civil.Date, error) {
+	params := []bigquery.QueryParameter{{Name: "Releases", Value: releases}}
+	bound := ""
+	if asOf != nil {
+		bound = "\n  AND ReportDate <= @AsOf"
+		params = append(params, bigquery.QueryParameter{Name: "AsOf", Value: *asOf})
+	}
+	q := l.client.Query(ctx, bqlabel.DisruptionScanLatestDates, `SELECT Release, MAX(ReportDate) AS LatestReportDate
+FROM `+l.table()+`
+WHERE Release IN UNNEST(@Releases)`+bound+`
+GROUP BY Release`)
+	q.Parameters = params
+	rows, err := readAll[latestBQRow](ctx, q)
+	if err != nil {
+		return nil, err
+	}
+	latest := make(map[string]civil.Date, len(rows))
+	for _, r := range rows {
+		latest[r.Release] = r.LatestReportDate
+	}
+	return latest, nil
+}
+
+func (l bigQueryLoader) input(ctx context.Context, plan Plan) (Input, error) {
+	rows, err := l.percentileRows(ctx, plan)
+	if err != nil {
+		return Input{}, err
+	}
+	ranges, err := l.rangeRows(ctx, plan)
+	if err != nil {
+		return Input{}, err
+	}
+	return Input{Rows: rows, Ranges: ranges}, nil
+}
+
+// percentileRows loads current rows for the hold window plus both baselines in one query.
+func (l bigQueryLoader) percentileRows(ctx context.Context, plan Plan) ([]PercentileRow, error) {
+	currentStart := plan.earliestCurrentDate(l.cfg)
+	ago := l.cfg.Baselines.DaysAgo
+	params := []bigquery.QueryParameter{
+		{Name: "Releases", Value: plan.Releases},
+		{Name: "CurrentStart", Value: currentStart},
+		{Name: "ReportDate", Value: plan.ReportDate},
+		{Name: "CurrentLookbacks", Value: toInt64s(plan.CurrentLookbacks)},
+		{Name: "DaysAgoStart", Value: daysAgoDate(l.cfg, currentStart)},
+		{Name: "DaysAgoEnd", Value: daysAgoDate(l.cfg, plan.ReportDate)},
+		{Name: "DaysAgoLookback", Value: ago.LookbackDays},
+		{Name: "DaysAgoMinJobRuns", Value: ago.MinJobRuns},
+	}
+	prevGA := ""
+	if plan.PrevGA != nil {
+		prevGA = `
+   OR (Release = @PrevGARelease AND ReportDate = @PrevGADate AND LookbackDays = @PrevGALookback)`
+		params = append(params,
+			bigquery.QueryParameter{Name: "PrevGARelease", Value: plan.PrevGA.Release},
+			bigquery.QueryParameter{Name: "PrevGADate", Value: plan.PrevGA.GADate},
+			bigquery.QueryParameter{Name: "PrevGALookback", Value: l.cfg.Baselines.PrevGA.LookbackDays},
+		)
+	}
+	q := l.client.Query(ctx, bqlabel.DisruptionScanPercentiles, `SELECT `+seriesColumns+`,
+    ReportDate,
+    CAST(LookbackDays AS INT64) AS LookbackDays,
+    CAST(JobRuns AS INT64) AS JobRuns,
+    CAST(Relevance AS INT64) AS Relevance,
+    CAST(P50 AS FLOAT64) AS P50,
+    CAST(P75 AS FLOAT64) AS P75,
+    CAST(P95 AS FLOAT64) AS P95
+FROM `+l.table()+`
+WHERE (Release IN UNNEST(@Releases) AND ReportDate BETWEEN @CurrentStart AND @ReportDate
+       AND LookbackDays IN UNNEST(@CurrentLookbacks))
+   OR (Release IN UNNEST(@Releases) AND ReportDate BETWEEN @DaysAgoStart AND @DaysAgoEnd
+       AND LookbackDays = @DaysAgoLookback AND JobRuns >= @DaysAgoMinJobRuns)`+prevGA)
+	q.Parameters = params
+	bq.LogQueryWithParamsReplaced(log.WithField("type", "DisruptionScanPercentiles"), q)
+
+	raw, err := readAll[percentileBQRow](ctx, q)
+	if err != nil {
+		return nil, err
+	}
+	rows := make([]PercentileRow, 0, len(raw))
+	skipped := 0
+	for _, r := range raw {
+		if !r.P50.Valid || !r.P75.Valid || !r.P95.Valid {
+			skipped++
+			continue
+		}
+		rows = append(rows, PercentileRow{
+			Release:      r.Release,
+			Key:          r.key(),
+			ReportDate:   r.ReportDate,
+			LookbackDays: int(r.LookbackDays),
+			JobRuns:      int(r.JobRuns),
+			Relevance:    int(r.Relevance),
+			Values:       Percentiles{P50: r.P50.Float64, P75: r.P75.Float64, P95: r.P95.Float64},
+		})
+	}
+	if skipped > 0 {
+		log.WithField("rows", skipped).Warn("skipped disruption percentile rows with NULL percentiles")
+	}
+	return rows, nil
+}
+
+// rangeRows summarizes each current series over the history window before the report date.
+func (l bigQueryLoader) rangeRows(ctx context.Context, plan Plan) ([]RangeRow, error) {
+	q := l.client.Query(ctx, bqlabel.DisruptionScanRanges, `SELECT `+seriesColumns+`,
+    CAST(LookbackDays AS INT64) AS LookbackDays,
+    CAST(MIN(P50) AS FLOAT64) AS MinP50, CAST(MAX(P50) AS FLOAT64) AS MaxP50,
+    CAST(MIN(P75) AS FLOAT64) AS MinP75, CAST(MAX(P75) AS FLOAT64) AS MaxP75,
+    CAST(MIN(P95) AS FLOAT64) AS MinP95, CAST(MAX(P95) AS FLOAT64) AS MaxP95,
+    COUNT(*) AS Reports
+FROM `+l.table()+`
+WHERE Release IN UNNEST(@Releases)
+  AND LookbackDays IN UNNEST(@CurrentLookbacks)
+  AND ReportDate BETWEEN @RangeStart AND @RangeEnd
+  AND P50 IS NOT NULL AND P75 IS NOT NULL AND P95 IS NOT NULL
+GROUP BY `+seriesColumns+`, LookbackDays`)
+	q.Parameters = []bigquery.QueryParameter{
+		{Name: "Releases", Value: plan.Releases},
+		{Name: "CurrentLookbacks", Value: toInt64s(plan.CurrentLookbacks)},
+		{Name: "RangeStart", Value: plan.ReportDate.AddDays(-l.cfg.History.RangeDays)},
+		{Name: "RangeEnd", Value: plan.ReportDate.AddDays(-1)},
+	}
+	raw, err := readAll[rangeBQRow](ctx, q)
+	if err != nil {
+		return nil, err
+	}
+	ranges := make([]RangeRow, 0, len(raw))
+	for _, r := range raw {
+		ranges = append(ranges, RangeRow{
+			Release:      r.Release,
+			Key:          r.key(),
+			LookbackDays: int(r.LookbackDays),
+			Min:          Percentiles{P50: r.MinP50, P75: r.MinP75, P95: r.MinP95},
+			Max:          Percentiles{P50: r.MaxP50, P75: r.MaxP75, P95: r.MaxP95},
+			Reports:      int(r.Reports),
+		})
+	}
+	return ranges, nil
+}
+
+func readAll[T any](ctx context.Context, q *bigquery.Query) ([]T, error) {
+	it, err := bq.LoggedRead(ctx, q)
+	if err != nil {
+		return nil, fmt.Errorf("error querying disruption percentiles: %w", err)
+	}
+	var out []T
+	for {
+		var row T
+		err := it.Next(&row)
+		if errors.Is(err, iterator.Done) {
+			return out, nil
+		}
+		if err != nil {
+			return nil, fmt.Errorf("error reading disruption percentile row: %w", err)
+		}
+		out = append(out, row)
+	}
+}
+
+func toInt64s(values []int) []int64 {
+	out := make([]int64, len(values))
+	for i, v := range values {
+		out[i] = int64(v)
+	}
+	return out
+}

@@ -3,13 +3,14 @@
 The `sippy_mcp` package is a [FastMCP](https://github.com/jlowin/fastmcp) server named **`sippy`** for
 working with production Sippy data through Sippy's authenticated REST API. It is separate from the
 **`sippy-dev`** development server in [`mcp/server.py`](../server.py) and shares no code with it.
-Triage management is its first toolset.
+Toolsets cover triage management and the disruption scan.
 
 | File | Purpose |
 | --- | --- |
 | `sippy_mcp/server.py` | Entry point (`python -m sippy_mcp`), toolset registry, transport settings |
 | `sippy_mcp/client.py` | Configuration, authenticated HTTP client, error mapping, shared validation |
 | `sippy_mcp/triage.py` | Triage toolset: operations, tool docstrings, and registration |
+| `sippy_mcp/disruption.py` | Disruption scan toolset (read-only) |
 | `Dockerfile`, `requirements.txt`, `requirements.lock` | Image and locked runtime dependencies |
 
 ## Authentication and identity
@@ -62,6 +63,20 @@ validated strictly (no type coercion), and mutations are never retried.
 | `update_triage` | `GET` then `PUT .../triages/{id}` | Partial update; omitted fields and links are preserved. Last writer wins. |
 | `delete_triage` | `DELETE .../triages/{id}` | Returns `deleted` and `triage_id`. |
 
+### Disruption
+
+Read-only tools over Sippy's disruption percentile scan; see
+[docs/features/disruption-scan.md](../../docs/features/disruption-scan.md).
+
+| Tool | REST mapping | Notes |
+| --- | --- | --- |
+| `get_disruption_scan` | `GET /api/disruption/scan` | Latest report date. Optional `release` and `limit` (1 to 500 ranked series, default 50). |
+| `run_disruption_scan` | `GET /api/disruption/scan?as_of=...` | Replays a past report date (`as_of`, `YYYY-MM-DD`) with no side effects. Same options. |
+
+Both return `{"scan": ...}` with `status`, `baselines`, per-release `coverage` and `freshness`,
+ranked `series`, `total_series`, `truncated`, the evaluated `rules`, and `links`. Only
+`no_qualifying_change` means complete, fresh data showed nothing.
+
 ### Error codes
 
 | Code | Meaning |
@@ -69,7 +84,7 @@ validated strictly (no type coercion), and mutations are never retried.
 | `invalid_input` | Rejected locally or by Sippy (`400`); nothing changed. |
 | `not_found` | The record does not exist (`404`). |
 | `unauthenticated`, `forbidden` | Credentials rejected (`401`, `403`, or a redirect). |
-| `unsupported` | Sippy lacks the capability, for example write endpoints are disabled (`501`). |
+| `unsupported` | Sippy lacks the capability, for example write endpoints are disabled or BigQuery is not configured (`501`). The message carries Sippy's reason. |
 | `configuration_error` | The token file is missing, unreadable, or malformed. |
 | `upstream_error` | Unexpected Sippy failure; for a mutation, read current state before retrying. |
 | `upstream_unavailable` | A read received no response. |
