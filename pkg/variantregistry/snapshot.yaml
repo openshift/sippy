@@ -9195,45 +9195,7 @@ periodic-ci-openshift-assisted-test-infra-backplane-5.0-e2e-metal-assisted-ha-ku
     Suite: unknown
     Topology: ha
     Upgrade: none
-periodic-ci-openshift-assisted-test-infra-master-e2e-metal-assisted-4-16-periodic:
-    Aggregation: none
-    Architecture: amd64
-    CGroupMode: v2
-    FeatureSet: default
-    Installer: assisted
-    JobTier: candidate
-    LayeredProduct: none
-    NetworkAccess: default
-    NetworkStack: ipv4
-    OS: rhcos10
-    Owner: eng
-    Platform: metal
-    Procedure: none
-    Scheduler: default
-    SecurityMode: default
-    Suite: unknown
-    Topology: ha
-    Upgrade: none
 periodic-ci-openshift-assisted-test-infra-master-e2e-metal-assisted-4-17-periodic:
-    Aggregation: none
-    Architecture: amd64
-    CGroupMode: v2
-    FeatureSet: default
-    Installer: assisted
-    JobTier: candidate
-    LayeredProduct: none
-    NetworkAccess: default
-    NetworkStack: ipv4
-    OS: rhcos10
-    Owner: eng
-    Platform: metal
-    Procedure: none
-    Scheduler: default
-    SecurityMode: default
-    Suite: unknown
-    Topology: ha
-    Upgrade: none
-periodic-ci-openshift-assisted-test-infra-master-e2e-metal-assisted-4-18-periodic:
     Aggregation: none
     Architecture: amd64
     CGroupMode: v2
