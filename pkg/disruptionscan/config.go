@@ -1,0 +1,280 @@
+package disruptionscan
+
+import (
+	"bytes"
+	_ "embed"
+	"fmt"
+	"os"
+	"regexp"
+	"slices"
+
+	"gopkg.in/yaml.v3"
+	"k8s.io/apimachinery/pkg/util/sets"
+)
+
+//go:embed default_config.yaml
+var defaultConfigYAML []byte
+
+// tableNamePattern restricts source.table to a project.dataset.table reference, because it is
+// formatted into SQL rather than passed as a parameter.
+var tableNamePattern = regexp.MustCompile(`^[A-Za-z0-9_-]+\.[A-Za-z0-9_]+\.[A-Za-z0-9_]+$`)
+
+// BaselineKind names the comparison a rule evaluates against.
+type BaselineKind string
+
+const (
+	// BaselinePrevGA compares against the most recently GA'd release at its GA date, reproducing
+	// BackendDisruptionPercentilesDeltaCurrentVsPrevGAV5.
+	BaselinePrevGA BaselineKind = "prev_ga"
+	// BaselineDaysAgo compares against the same release some days earlier, reproducing
+	// BackendDisruptionPercentilesDeltaCurrentVs14DaysAgoV5.
+	BaselineDaysAgo BaselineKind = "days_ago"
+)
+
+// Percentile names a disruption percentile column.
+type Percentile string
+
+const (
+	P50 Percentile = "P50"
+	P75 Percentile = "P75"
+	P95 Percentile = "P95"
+)
+
+// Config holds every tunable of the scan so rule changes need no code change.
+type Config struct {
+	Source    SourceConfig    `yaml:"source" json:"-"`
+	Scope     ScopeConfig     `yaml:"scope" json:"scope"`
+	Filters   FilterConfig    `yaml:"filters" json:"filters"`
+	Baselines BaselineConfig  `yaml:"baselines" json:"baselines"`
+	History   HistoryConfig   `yaml:"history" json:"history"`
+	Freshness FreshnessConfig `yaml:"freshness" json:"freshness"`
+	Rules     []Rule          `yaml:"rules" json:"rules"`
+
+	excludeBackends []*regexp.Regexp
+}
+
+// SourceConfig names the BigQuery table holding daily disruption percentiles.
+type SourceConfig struct {
+	Table string `yaml:"table"`
+}
+
+// ScopeConfig restricts which series are scanned, mirroring the delta views' filters.
+// An empty list leaves that dimension unrestricted.
+type ScopeConfig struct {
+	Platforms     []string `yaml:"platforms" json:"platforms"`
+	Architectures []string `yaml:"architectures" json:"architectures"`
+	Networks      []string `yaml:"networks" json:"networks"`
+	Topologies    []string `yaml:"topologies" json:"topologies"`
+	UpgradeTypes  []string `yaml:"upgrade_types" json:"upgrade_types"`
+}
+
+// FilterConfig holds the series-level floor every rule requires, matching the alert rules.
+type FilterConfig struct {
+	MinRelevance int `yaml:"min_relevance" json:"min_relevance"`
+	// ExcludeBackends are regular expressions matched against the whole backend name.
+	ExcludeBackends []string `yaml:"exclude_backends" json:"exclude_backends"`
+}
+
+// BaselineConfig describes how each baseline row is selected.
+type BaselineConfig struct {
+	PrevGA  PrevGABaselineConfig  `yaml:"prev_ga" json:"prev_ga"`
+	DaysAgo DaysAgoBaselineConfig `yaml:"days_ago" json:"days_ago"`
+}
+
+// PrevGABaselineConfig selects the previous GA release's row on its GA date.
+type PrevGABaselineConfig struct {
+	LookbackDays int `yaml:"lookback_days" json:"lookback_days"`
+}
+
+// DaysAgoBaselineConfig selects the same release's row a fixed number of days before the report date.
+type DaysAgoBaselineConfig struct {
+	DaysAgo      int `yaml:"days_ago" json:"days_ago"`
+	LookbackDays int `yaml:"lookback_days" json:"lookback_days"`
+	MinJobRuns   int `yaml:"min_job_runs" json:"min_job_runs"`
+}
+
+// HistoryConfig sets how far back the range check looks.
+type HistoryConfig struct {
+	RangeDays int `yaml:"range_days" json:"range_days"`
+}
+
+// FreshnessConfig sets when data counts as stale or incomplete.
+type FreshnessConfig struct {
+	// MaxReportAgeDays is how many days the latest report date may trail today before a current
+	// scan is stale. Report dates already lag one day, so 2 tolerates one late load.
+	MaxReportAgeDays int `yaml:"max_report_age_days" json:"max_report_age_days"`
+	// MinSeriesRatio flags a release as incomplete when its report date has fewer than this
+	// fraction of the series present on the prior report date, which indicates a partial load.
+	MinSeriesRatio float64 `yaml:"min_series_ratio" json:"min_series_ratio"`
+}
+
+// Rule flags a series when its delta against a baseline reaches a threshold on enough consecutive reports.
+type Rule struct {
+	Name         string       `yaml:"name" json:"name"`
+	Baseline     BaselineKind `yaml:"baseline" json:"baseline"`
+	LookbackDays int          `yaml:"lookback_days" json:"lookback_days"`
+	Percentile   Percentile   `yaml:"percentile" json:"percentile"`
+	// ThresholdSeconds is the minimum delta that matches; PlatformThresholds overrides it per platform.
+	ThresholdSeconds   float64            `yaml:"threshold_seconds" json:"threshold_seconds"`
+	PlatformThresholds map[string]float64 `yaml:"platform_thresholds,omitempty" json:"platform_thresholds,omitempty"`
+	// HoldReports is how many consecutive report dates, ending at the report date, must match.
+	HoldReports int `yaml:"hold_reports" json:"hold_reports"`
+	// Placeholder marks thresholds that have not been tuned yet.
+	Placeholder bool `yaml:"placeholder,omitempty" json:"placeholder,omitempty"`
+}
+
+// threshold returns the rule threshold that applies to a platform.
+func (r Rule) threshold(platform string) float64 {
+	if t, ok := r.PlatformThresholds[platform]; ok {
+		return t
+	}
+	return r.ThresholdSeconds
+}
+
+// DefaultConfig returns the embedded configuration, which carries the alert-parity rules.
+func DefaultConfig() (Config, error) {
+	return ParseConfig(defaultConfigYAML)
+}
+
+// LoadConfig reads a config file, or returns the default config when path is empty.
+func LoadConfig(path string) (Config, error) {
+	if path == "" {
+		return DefaultConfig()
+	}
+	data, err := os.ReadFile(path)
+	if err != nil {
+		return Config{}, fmt.Errorf("unable to read disruption scan config %s: %w", path, err)
+	}
+	cfg, err := ParseConfig(data)
+	if err != nil {
+		return Config{}, fmt.Errorf("invalid disruption scan config %s: %w", path, err)
+	}
+	return cfg, nil
+}
+
+// ParseConfig decodes and validates a YAML config, rejecting unknown keys so typos are not ignored.
+func ParseConfig(data []byte) (Config, error) {
+	var cfg Config
+	dec := yaml.NewDecoder(bytes.NewReader(data))
+	dec.KnownFields(true)
+	if err := dec.Decode(&cfg); err != nil {
+		return Config{}, fmt.Errorf("unable to parse disruption scan config: %w", err)
+	}
+	if err := cfg.validate(); err != nil {
+		return Config{}, err
+	}
+	return cfg, nil
+}
+
+func (c *Config) validate() error {
+	if !tableNamePattern.MatchString(c.Source.Table) {
+		return fmt.Errorf("source.table must be a project.dataset.table reference, got %q", c.Source.Table)
+	}
+	if c.Filters.MinRelevance < 0 {
+		return fmt.Errorf("filters.min_relevance must not be negative")
+	}
+	if c.Baselines.PrevGA.LookbackDays <= 0 {
+		return fmt.Errorf("baselines.prev_ga.lookback_days must be positive")
+	}
+	if c.Baselines.DaysAgo.DaysAgo <= 0 || c.Baselines.DaysAgo.LookbackDays <= 0 {
+		return fmt.Errorf("baselines.days_ago.days_ago and lookback_days must be positive")
+	}
+	if c.Baselines.DaysAgo.MinJobRuns < 0 {
+		return fmt.Errorf("baselines.days_ago.min_job_runs must not be negative")
+	}
+	if c.History.RangeDays <= 0 {
+		return fmt.Errorf("history.range_days must be positive")
+	}
+	if c.Freshness.MaxReportAgeDays < 1 {
+		return fmt.Errorf("freshness.max_report_age_days must be at least 1")
+	}
+	if c.Freshness.MinSeriesRatio < 0 || c.Freshness.MinSeriesRatio > 1 {
+		return fmt.Errorf("freshness.min_series_ratio must be between 0 and 1")
+	}
+	if len(c.Rules) == 0 {
+		return fmt.Errorf("at least one rule is required")
+	}
+	names := sets.New[string]()
+	for _, r := range c.Rules {
+		if err := r.validate(); err != nil {
+			return err
+		}
+		if names.Has(r.Name) {
+			return fmt.Errorf("duplicate rule name %q", r.Name)
+		}
+		names.Insert(r.Name)
+	}
+	c.excludeBackends = make([]*regexp.Regexp, 0, len(c.Filters.ExcludeBackends))
+	for _, pattern := range c.Filters.ExcludeBackends {
+		re, err := regexp.Compile("^(?:" + pattern + ")$")
+		if err != nil {
+			return fmt.Errorf("invalid filters.exclude_backends pattern %q: %w", pattern, err)
+		}
+		c.excludeBackends = append(c.excludeBackends, re)
+	}
+	return nil
+}
+
+func (r Rule) validate() error {
+	if r.Name == "" {
+		return fmt.Errorf("every rule needs a name")
+	}
+	if r.Baseline != BaselinePrevGA && r.Baseline != BaselineDaysAgo {
+		return fmt.Errorf("rule %s: baseline must be %s or %s", r.Name, BaselinePrevGA, BaselineDaysAgo)
+	}
+	if r.LookbackDays <= 0 {
+		return fmt.Errorf("rule %s: lookback_days must be positive", r.Name)
+	}
+	switch r.Percentile {
+	case P50, P75, P95:
+	default:
+		return fmt.Errorf("rule %s: percentile must be P50, P75 or P95", r.Name)
+	}
+	if r.HoldReports < 1 {
+		return fmt.Errorf("rule %s: hold_reports must be at least 1", r.Name)
+	}
+	return nil
+}
+
+// excludesBackend reports whether a backend is filtered out by the exclusion patterns.
+func (c Config) excludesBackend(backend string) bool {
+	for _, re := range c.excludeBackends {
+		if re.MatchString(backend) {
+			return true
+		}
+	}
+	return false
+}
+
+// inScope reports whether a series falls inside the configured scope.
+func (c Config) inScope(k SeriesKey) bool {
+	return allowed(c.Scope.Platforms, k.Platform) &&
+		allowed(c.Scope.Architectures, k.Architecture) &&
+		allowed(c.Scope.Networks, k.Network) &&
+		allowed(c.Scope.Topologies, k.Topology) &&
+		allowed(c.Scope.UpgradeTypes, k.UpgradeType)
+}
+
+func allowed(values []string, v string) bool {
+	return len(values) == 0 || slices.Contains(values, v)
+}
+
+// currentLookbacks returns the distinct current-side lookbacks the rules need.
+func (c Config) currentLookbacks() []int {
+	seen := sets.New[int]()
+	for _, r := range c.Rules {
+		seen.Insert(r.LookbackDays)
+	}
+	return sets.List(seen)
+}
+
+// maxHold returns the longest hold any rule requires.
+func (c Config) maxHold() int {
+	m := 1
+	for _, r := range c.Rules {
+		if r.HoldReports > m {
+			m = r.HoldReports
+		}
+	}
+	return m
+}

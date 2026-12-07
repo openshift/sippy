@@ -146,3 +146,4 @@ const MetricsCap ReleaseCapability = "metrics"                       // enables 
 const PullRequestsCap ReleaseCapability = "pullRequests"             // enables the Sippy Classic pull request UI for this release
 const FeatureGatesCap ReleaseCapability = "featureGates"             // enables sippy classic link for seeing release feature gates
 const PayloadTagsCap ReleaseCapability = "payloadTags"               // enables sippy classic link for seeing release tags for payloads
+const DisruptionTrackingCap ReleaseCapability = "disruptionTracking" // includes the release in the disruption percentile scan

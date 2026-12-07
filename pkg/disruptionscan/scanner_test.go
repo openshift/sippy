@@ -1,0 +1,111 @@
+package disruptionscan
+
+import (
+	"context"
+	"errors"
+	"testing"
+	"time"
+
+	"cloud.google.com/go/civil"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	v1 "github.com/openshift/sippy/pkg/apis/sippy/v1"
+)
+
+func testScanner(t *testing.T, releases []v1.Release, latest map[string]civil.Date) (*Scanner, *[]Plan) {
+	cfg, err := DefaultConfig()
+	require.NoError(t, err)
+	var plans []Plan
+	return &Scanner{
+		cfg:          cfg,
+		loadReleases: func(context.Context) ([]v1.Release, error) { return releases, nil },
+		loadLatestDates: func(_ context.Context, rels []string, asOf *civil.Date) (map[string]civil.Date, error) {
+			out := map[string]civil.Date{}
+			for _, r := range rels {
+				if d, ok := latest[r]; ok && (asOf == nil || !d.After(*asOf)) {
+					out[r] = d
+				}
+			}
+			return out, nil
+		},
+		loadInput: func(_ context.Context, p Plan) (Input, error) {
+			plans = append(plans, p)
+			return Input{}, nil
+		},
+		now: func() time.Time { return time.Date(2026, 12, 2, 8, 0, 0, 0, time.UTC) },
+	}, &plans
+}
+
+func TestScannerScan(t *testing.T) {
+	releases := []v1.Release{
+		release("5.0", nil, v1.DisruptionTrackingCap),
+		release("4.22", datePtr("2026-10-01"), v1.MetricsCap),
+	}
+	latest := map[string]civil.Date{"5.0": date("2026-12-01")}
+
+	t.Run("current scan plans the latest report date", func(t *testing.T) {
+		s, plans := testScanner(t, releases, latest)
+		scan, err := s.Scan(context.Background(), Request{})
+		require.NoError(t, err)
+		require.Len(t, *plans, 1)
+		p := (*plans)[0]
+		assert.Equal(t, date("2026-12-01"), p.ReportDate)
+		assert.Equal(t, []string{"5.0"}, p.Releases)
+		assert.Equal(t, &PrevGABaseline{Release: "4.22", GADate: date("2026-10-01")}, p.PrevGA)
+		assert.False(t, scan.Replay)
+		assert.Equal(t, StatusMissing, scan.Status, "no in-scope rows on the latest report date")
+	})
+
+	t.Run("as_of replays a past date", func(t *testing.T) {
+		s, plans := testScanner(t, releases, latest)
+		scan, err := s.Scan(context.Background(), Request{AsOf: datePtr("2026-11-15")})
+		require.NoError(t, err)
+		require.Len(t, *plans, 1)
+		assert.Equal(t, date("2026-11-15"), (*plans)[0].ReportDate)
+		assert.True(t, scan.Replay)
+		assert.Equal(t, StatusMissing, scan.Status)
+	})
+
+	t.Run("future as_of is a request error", func(t *testing.T) {
+		s, plans := testScanner(t, releases, latest)
+		_, err := s.Scan(context.Background(), Request{AsOf: datePtr("2026-12-03")})
+		var reqErr *RequestError
+		require.True(t, errors.As(err, &reqErr), "got %v", err)
+		assert.Empty(t, *plans)
+	})
+
+	t.Run("untracked release is a request error", func(t *testing.T) {
+		s, _ := testScanner(t, releases, latest)
+		_, err := s.Scan(context.Background(), Request{Release: "4.22"})
+		var reqErr *RequestError
+		require.True(t, errors.As(err, &reqErr), "got %v", err)
+	})
+
+	t.Run("no tracked releases skips data loading", func(t *testing.T) {
+		s, plans := testScanner(t, []v1.Release{release("4.22", datePtr("2026-10-01"), v1.MetricsCap)}, latest)
+		scan, err := s.Scan(context.Background(), Request{})
+		require.NoError(t, err)
+		assert.Equal(t, StatusNoTrackedReleases, scan.Status)
+		assert.Empty(t, *plans)
+	})
+
+	t.Run("no report dates skips data loading", func(t *testing.T) {
+		s, plans := testScanner(t, releases, nil)
+		scan, err := s.Scan(context.Background(), Request{})
+		require.NoError(t, err)
+		assert.Equal(t, StatusMissing, scan.Status)
+		assert.Nil(t, scan.ReportDate)
+		assert.Empty(t, *plans)
+	})
+
+	t.Run("loader failures are wrapped", func(t *testing.T) {
+		s, _ := testScanner(t, releases, latest)
+		boom := errors.New("boom")
+		s.loadInput = func(context.Context, Plan) (Input, error) { return Input{}, boom }
+		_, err := s.Scan(context.Background(), Request{})
+		assert.ErrorIs(t, err, boom)
+		var reqErr *RequestError
+		assert.False(t, errors.As(err, &reqErr))
+	})
+}

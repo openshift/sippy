@@ -166,3 +166,22 @@ for the user it serves. When the oauth proxy's `X-Forwarded-User` exactly matche
 principal, Sippy uses the `X-Acting-For` header as the requesting user for attribution and audit
 records, and rejects mutating requests without it (`400`). Other callers' `X-Acting-For` headers are
 ignored. Omitting the flag disables delegation.
+
+## Disruption scan rules
+
+`sippy serve --disruption-scan-config <file>` replaces the disruption scan configuration embedded
+from [pkg/disruptionscan/default_config.yaml](../pkg/disruptionscan/default_config.yaml). Copy that
+file as a starting point; unknown keys are rejected and an invalid file stops the server. The scan
+is served at `GET /api/disruption/scan` (see [docs/features/disruption-scan.md](../docs/features/disruption-scan.md)).
+
+| Section | Purpose |
+| --- | --- |
+| `source.table` | BigQuery `project.dataset.table` holding daily percentiles (default `BackendDisruptionPercentilesByDateWithRelevanceV5`). |
+| `scope` | `platforms`, `architectures`, `networks`, `topologies` and `upgrade_types` lists reproducing the V5 delta views' filters. An empty list does not filter. |
+| `filters` | `min_relevance` and `exclude_backends` (whole-name regular expressions), applied to every rule. |
+| `baselines` | `prev_ga.lookback_days`, and `days_ago` (`days_ago`, `lookback_days`, `min_job_runs`). |
+| `history.range_days` | Window for the "within its range" check. |
+| `freshness` | `max_report_age_days` before a current scan is stale, and `min_series_ratio` of the previous report's series count below which a release is incomplete. |
+| `rules` | Each rule has `name`, `baseline` (`prev_ga` or `days_ago`), `lookback_days`, `percentile` (`P50`, `P75`, `P95`), `threshold_seconds`, optional `platform_thresholds`, `hold_reports` (consecutive reports that must match), and optional `placeholder`. |
+
+Releases opt in with the `disruptionTracking` capability in `ci_data.Releases`.

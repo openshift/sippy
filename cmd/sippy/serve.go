@@ -22,6 +22,7 @@ import (
 	"github.com/openshift/sippy/pkg/bigquery/bqlabel"
 	"github.com/openshift/sippy/pkg/dataloader/prowloader/gcs"
 	"github.com/openshift/sippy/pkg/db/models"
+	"github.com/openshift/sippy/pkg/disruptionscan"
 	"github.com/openshift/sippy/pkg/flags"
 	"github.com/openshift/sippy/pkg/flags/configflags"
 	"github.com/openshift/sippy/pkg/sippyserver"
@@ -42,6 +43,7 @@ type ServerFlags struct {
 	ConfigFlags             *configflags.ConfigFlags
 	APIFlags                *flags.APIFlags
 	JiraFlags               *flags.JiraFlags
+	DisruptionScanFlags     *flags.DisruptionScanFlags
 	DataProvider            string
 }
 
@@ -56,6 +58,7 @@ func NewServerFlags() *ServerFlags {
 		ConfigFlags:             configflags.NewConfigFlags(),
 		APIFlags:                flags.NewAPIFlags(),
 		JiraFlags:               flags.NewJiraFlags(),
+		DisruptionScanFlags:     flags.NewDisruptionScanFlags(),
 	}
 }
 
@@ -69,6 +72,7 @@ func (f *ServerFlags) BindFlags(flagSet *pflag.FlagSet) {
 	f.ConfigFlags.BindFlags(flagSet)
 	f.APIFlags.BindFlags(flagSet)
 	f.JiraFlags.BindFlags(flagSet)
+	f.DisruptionScanFlags.BindFlags(flagSet)
 	flagSet.StringVar(&f.DataProvider, "data-provider", "default", "Data provider: default, bigquery, or postgres")
 }
 
@@ -177,6 +181,11 @@ func NewServeCommand() *cobra.Command {
 				log.WithError(err).Fatal("unable to load views")
 			}
 
+			disruptionScanConfig, err := f.DisruptionScanFlags.GetConfig()
+			if err != nil {
+				return errors.WithMessage(err, "unable to load disruption scan config")
+			}
+
 			jiraClient, err := f.JiraFlags.GetJiraClient(cmd.Context())
 			if err != nil {
 				log.WithError(err).Warn("unable to initialize Jira client, bug filing will be disabled")
@@ -206,6 +215,10 @@ func NewServeCommand() *cobra.Command {
 				jiraClient,
 				f.APIFlags.TrustedDelegators,
 			)
+
+			if bigQueryClient != nil {
+				server.SetDisruptionScanner(disruptionscan.NewBigQueryScanner(bigQueryClient, disruptionScanConfig))
+			}
 
 			// Wire up async symptom re-evaluation (insert-only River client).
 			if pgxPool, err := workqueue.NewPgxV5Pool(cmd.Context(), f.DBFlags.DSN); err != nil {
