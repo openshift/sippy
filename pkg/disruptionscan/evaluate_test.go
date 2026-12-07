@@ -328,6 +328,42 @@ func TestEvaluatePrefersRowWithMoreJobRuns(t *testing.T) {
 	// A duplicate current row with fewer runs must not replace the original, whatever the order.
 	f.add(trackedRelease, awsKey, date(reportDay), 3, 50, Percentiles{P50: 9, P75: 9, P95: 9})
 	assert.Empty(t, f.evaluate().Series)
+	slices.Reverse(f.rows)
+	assert.Empty(t, f.evaluate().Series)
+}
+
+func TestPreferredIsIndependentOfRowOrder(t *testing.T) {
+	base := PercentileRow{Release: trackedRelease, Key: awsKey, ReportDate: date(reportDay), LookbackDays: 3, JobRuns: 100, Relevance: 10}
+	with := func(jobRuns, relevance int, p Percentiles) PercentileRow {
+		r := base
+		r.JobRuns, r.Relevance, r.Values = jobRuns, relevance, p
+		return r
+	}
+	quiet, loud := Percentiles{P50: 1, P75: 1, P95: 1}, Percentiles{P50: 9, P75: 1, P95: 1}
+	tests := []struct {
+		name string
+		a, b PercentileRow
+		want PercentileRow
+	}{
+		{"more job runs wins", with(100, 10, quiet), with(50, 5, loud), with(100, 10, quiet)},
+		{"tied job runs fall back to relevance", with(100, 9, loud), with(100, 10, quiet), with(100, 10, quiet)},
+		{"tied counts fall back to the percentiles", with(100, 10, quiet), with(100, 10, loud), with(100, 10, loud)},
+		{"later percentiles break remaining ties", with(100, 10, Percentiles{P50: 1, P75: 2, P95: 1}), with(100, 10, Percentiles{P50: 1, P75: 1, P95: 3}), with(100, 10, Percentiles{P50: 1, P75: 2, P95: 1})},
+		{"identical rows", with(100, 10, quiet), with(100, 10, quiet), with(100, 10, quiet)},
+	}
+	for _, tt := range tests {
+		for _, order := range []struct {
+			name        string
+			first, then PercentileRow
+		}{{"a then b", tt.a, tt.b}, {"b then a", tt.b, tt.a}} {
+			t.Run(tt.name+"/"+order.name, func(t *testing.T) {
+				m := map[int]PercentileRow{}
+				m[0] = preferred(m, 0, order.first)
+				m[0] = preferred(m, 0, order.then)
+				assert.Equal(t, tt.want, m[0])
+			})
+		}
+	}
 }
 
 func TestEvaluateScope(t *testing.T) {

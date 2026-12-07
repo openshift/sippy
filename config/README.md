@@ -171,9 +171,9 @@ ignored. Omitting the flag disables delegation.
 
 `sippy serve --disruption-scan-config <file>` replaces the disruption scan configuration embedded
 from [pkg/disruptionscan/default_config.yaml](../pkg/disruptionscan/default_config.yaml). Copy that
-file as a starting point; unknown keys, additional YAML documents and non-finite numbers (`.nan`,
-`.inf`) are rejected, and an invalid file stops the server. The scan
-is served at `GET /api/disruption/scan` (see [docs/features/disruption-scan.md](../docs/features/disruption-scan.md)).
+file as a starting point; unknown keys, additional YAML documents, non-finite numbers (`.nan`,
+`.inf`) and negative thresholds are rejected, and an invalid file stops the server. The scan
+is served at `GET /api/disruption/scan` (see [pkg/api/README.md](../pkg/api/README.md#disruption-scan)).
 
 | Section | Purpose |
 | --- | --- |

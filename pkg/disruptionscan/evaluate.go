@@ -1,6 +1,7 @@
 package disruptionscan
 
 import (
+	"cmp"
 	"fmt"
 	"sort"
 	"time"
@@ -50,9 +51,10 @@ func newRowIndex(cfg Config, plan Plan, in Input) *rowIndex {
 	agoStart, agoEnd := daysAgoDate(cfg, currentStart), daysAgoDate(cfg, plan.ReportDate)
 	ago := cfg.Baselines.DaysAgo
 	prevGAs := sets.New(plan.prevGAs()...)
+	scope := cfg.Scope.filter()
 
 	for _, row := range in.Rows {
-		if !cfg.inScope(row.Key) {
+		if !scope.allows(row.Key) {
 			continue
 		}
 		rs := releaseSeries{Release: row.Release, Key: row.Key}
@@ -96,13 +98,26 @@ func inWindow(d, start, end civil.Date) bool {
 	return !d.Before(start) && !d.After(end)
 }
 
-// preferred keeps the row with more job runs when the source holds duplicates for one key, so the
-// choice does not depend on row order.
+// preferred chooses between duplicate rows for one key. BigQuery returns rows unordered, so the
+// choice must depend only on the rows themselves: more job runs wins, then the rest of the row
+// breaks ties.
 func preferred[K comparable](m map[K]PercentileRow, k K, row PercentileRow) PercentileRow {
-	if existing, ok := m[k]; ok && existing.JobRuns >= row.JobRuns {
+	if existing, ok := m[k]; ok && compareDuplicates(existing, row) >= 0 {
 		return existing
 	}
 	return row
+}
+
+// compareDuplicates totally orders rows that share a key. Ties beyond job runs and relevance go to
+// the larger percentiles, the conservative choice for a regression scan.
+func compareDuplicates(a, b PercentileRow) int {
+	return cmp.Or(
+		cmp.Compare(a.JobRuns, b.JobRuns),
+		cmp.Compare(a.Relevance, b.Relevance),
+		cmp.Compare(a.Values.P50, b.Values.P50),
+		cmp.Compare(a.Values.P75, b.Values.P75),
+		cmp.Compare(a.Values.P95, b.Values.P95),
+	)
 }
 
 // delta compares a series' current row on date d at a lookback with the chosen baseline.
@@ -265,7 +280,7 @@ func (ix *rowIndex) evaluateSeries(rs releaseSeries) (Series, bool, bool) {
 	if ix.cfg.excludesBackend(rs.Key.BackendName) {
 		return Series{}, false, false
 	}
-	assessable := false
+	var assessable bool
 	var matches []RuleMatch
 	var top PercentileRow
 	topSeverity := 0.0
@@ -413,7 +428,7 @@ func (ix *rowIndex) freshness(release string, c seriesCounts, now time.Time) Fre
 		f.LatestReportDate = &latest
 	}
 
-	missing, stale, incomplete := false, false, false
+	var missing, stale, incomplete bool
 	switch {
 	case ix.plan.ReportDate.IsZero():
 		missing = true

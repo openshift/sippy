@@ -9,7 +9,6 @@ import (
 	"math"
 	"os"
 	"regexp"
-	"slices"
 
 	"gopkg.in/yaml.v3"
 	"k8s.io/apimachinery/pkg/util/sets"
@@ -246,19 +245,21 @@ func (r Rule) validate() error {
 		return fmt.Errorf("rule %s: hold_reports must be at least 1", r.Name)
 	}
 	// YAML accepts .nan and .inf, which would never match and cannot be encoded in the JSON response.
-	if !isFinite(r.ThresholdSeconds) {
-		return fmt.Errorf("rule %s: threshold_seconds must be finite", r.Name)
+	// A negative threshold would flag series whose disruption improved.
+	if !isFiniteNonNegative(r.ThresholdSeconds) {
+		return fmt.Errorf("rule %s: threshold_seconds must be finite and not negative", r.Name)
 	}
 	for platform, threshold := range r.PlatformThresholds {
-		if !isFinite(threshold) {
-			return fmt.Errorf("rule %s: platform_thresholds.%s must be finite", r.Name, platform)
+		if !isFiniteNonNegative(threshold) {
+			return fmt.Errorf("rule %s: platform_thresholds.%s must be finite and not negative", r.Name, platform)
 		}
 	}
 	return nil
 }
 
-func isFinite(f float64) bool {
-	return !math.IsNaN(f) && !math.IsInf(f, 0)
+// isFiniteNonNegative rejects NaN as well, since every comparison with NaN is false.
+func isFiniteNonNegative(f float64) bool {
+	return f >= 0 && !math.IsInf(f, 1)
 }
 
 // excludesBackend reports whether a backend is filtered out by the exclusion patterns.
@@ -271,17 +272,35 @@ func (c Config) excludesBackend(backend string) bool {
 	return false
 }
 
-// inScope reports whether a series falls inside the configured scope.
-func (c Config) inScope(k SeriesKey) bool {
-	return allowed(c.Scope.Platforms, k.Platform) &&
-		allowed(c.Scope.Architectures, k.Architecture) &&
-		allowed(c.Scope.Networks, k.Network) &&
-		allowed(c.Scope.Topologies, k.Topology) &&
-		allowed(c.Scope.UpgradeTypes, k.UpgradeType)
+// scopeFilter holds the scope lists as sets, built once per evaluation so membership checks on
+// every input row are constant time. It is built from the current Scope rather than cached on
+// Config at validation, so a Config adjusted after loading still filters by its own scope.
+type scopeFilter struct {
+	platforms, architectures, networks, topologies, upgradeTypes sets.Set[string]
 }
 
-func allowed(values []string, v string) bool {
-	return len(values) == 0 || slices.Contains(values, v)
+func (s ScopeConfig) filter() scopeFilter {
+	return scopeFilter{
+		platforms:     sets.New(s.Platforms...),
+		architectures: sets.New(s.Architectures...),
+		networks:      sets.New(s.Networks...),
+		topologies:    sets.New(s.Topologies...),
+		upgradeTypes:  sets.New(s.UpgradeTypes...),
+	}
+}
+
+// allows reports whether a series falls inside the scope.
+func (f scopeFilter) allows(k SeriesKey) bool {
+	return allowed(f.platforms, k.Platform) &&
+		allowed(f.architectures, k.Architecture) &&
+		allowed(f.networks, k.Network) &&
+		allowed(f.topologies, k.Topology) &&
+		allowed(f.upgradeTypes, k.UpgradeType)
+}
+
+// allowed treats an empty set as unrestricted.
+func allowed(values sets.Set[string], v string) bool {
+	return values.Len() == 0 || values.Has(v)
 }
 
 // currentLookbacks returns the distinct current-side lookbacks the rules need.

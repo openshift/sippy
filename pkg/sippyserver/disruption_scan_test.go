@@ -75,9 +75,9 @@ func TestDisruptionScanLinks(t *testing.T) {
 			scan:  disruptionscan.Scan{ReportDate: &report},
 			today: mustDate("2026-11-21"),
 			want: disruptionscan.Links{
-				"self":            "/api/disruption/scan",
-				"current":         "/api/disruption/scan",
-				"previous_report": "/api/disruption/scan?as_of=2026-11-19",
+				"self":            disruptionScanPath,
+				"current":         disruptionScanPath,
+				"previous_report": disruptionScanPath + "?as_of=2026-11-19",
 			},
 		},
 		{
@@ -86,10 +86,10 @@ func TestDisruptionScanLinks(t *testing.T) {
 			scan:  disruptionscan.Scan{ReportDate: &report, Replay: true},
 			today: mustDate("2026-12-01"),
 			want: disruptionscan.Links{
-				"self":            "/api/disruption/scan?as_of=2026-11-20&release=4.22",
-				"current":         "/api/disruption/scan?release=4.22",
-				"previous_report": "/api/disruption/scan?as_of=2026-11-19&release=4.22",
-				"next_report":     "/api/disruption/scan?as_of=2026-11-21&release=4.22",
+				"self":            disruptionScanPath + "?as_of=2026-11-20&release=4.22",
+				"current":         disruptionScanPath + "?release=4.22",
+				"previous_report": disruptionScanPath + "?as_of=2026-11-19&release=4.22",
+				"next_report":     disruptionScanPath + "?as_of=2026-11-21&release=4.22",
 			},
 		},
 		{
@@ -98,17 +98,17 @@ func TestDisruptionScanLinks(t *testing.T) {
 			scan:  disruptionscan.Scan{ReportDate: &report, Replay: true},
 			today: report,
 			want: disruptionscan.Links{
-				"self":            "/api/disruption/scan?as_of=2026-11-20",
-				"current":         "/api/disruption/scan",
-				"previous_report": "/api/disruption/scan?as_of=2026-11-19",
+				"self":            disruptionScanPath + "?as_of=2026-11-20",
+				"current":         disruptionScanPath,
+				"previous_report": disruptionScanPath + "?as_of=2026-11-19",
 			},
 		},
 		{
 			name:  "no report date",
 			today: report,
 			want: disruptionscan.Links{
-				"self":    "/api/disruption/scan",
-				"current": "/api/disruption/scan",
+				"self":    disruptionScanPath,
+				"current": disruptionScanPath,
 			},
 		},
 	}
@@ -152,22 +152,46 @@ func TestJSONDisruptionScan(t *testing.T) {
 				s.SetDisruptionScanner(tt.scanner)
 			}
 			rec := httptest.NewRecorder()
-			s.jsonDisruptionScan(rec, httptest.NewRequest(http.MethodGet, "http://sippy.example.com/api/disruption/scan"+tt.query, nil))
+			s.jsonDisruptionScan(rec, httptest.NewRequest(http.MethodGet, "http://sippy.example.com"+disruptionScanPath+tt.query, nil))
 			assert.Equal(t, tt.wantStatus, rec.Code, rec.Body.String())
 			assert.Contains(t, rec.Body.String(), tt.wantBody)
 			assert.NotContains(t, rec.Body.String(), "secret details")
 		})
 	}
 
+	t.Run("route is gated on the component readiness capability", func(t *testing.T) {
+		tests := []struct {
+			name         string
+			capabilities []string
+			wantStatus   int
+			wantBody     string
+		}{
+			{"capability present reaches the handler", []string{ComponentReadinessCapability}, http.StatusOK, `"status":"no_qualifying_change"`},
+			{"capability missing is unsupported", nil, http.StatusNotImplemented, "not capable"},
+			{"other capabilities are not enough", []string{LocalDBCapability}, http.StatusNotImplemented, "not capable"},
+		}
+		for _, tt := range tests {
+			t.Run(tt.name, func(t *testing.T) {
+				s := &Server{capabilities: tt.capabilities}
+				s.SetDisruptionScanner(ok)
+				route := s.requireCapabilities(disruptionScanCapabilities, s.jsonDisruptionScan)
+				rec := httptest.NewRecorder()
+				route(rec, httptest.NewRequest(http.MethodGet, disruptionScanPath+"?as_of="+report.String(), nil))
+				assert.Equal(t, tt.wantStatus, rec.Code, rec.Body.String())
+				assert.Contains(t, rec.Body.String(), tt.wantBody)
+			})
+		}
+	})
+
 	t.Run("response carries links", func(t *testing.T) {
 		s := &Server{}
 		s.SetDisruptionScanner(ok)
 		rec := httptest.NewRecorder()
-		s.jsonDisruptionScan(rec, httptest.NewRequest(http.MethodGet, "http://sippy.example.com/api/disruption/scan?as_of="+report.String(), nil))
+		s.jsonDisruptionScan(rec, httptest.NewRequest(http.MethodGet, "http://sippy.example.com"+disruptionScanPath+"?as_of="+report.String(), nil))
 		require.Equal(t, http.StatusOK, rec.Code)
 		var got disruptionscan.Scan
 		require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &got))
-		assert.Equal(t, "/api/disruption/scan?as_of=2026-11-20", got.Links["self"], "links do not depend on the request origin")
+		assert.Equal(t, disruptionScanPath+"?as_of=2026-11-20", got.Links["self"], "links do not depend on the request origin")
 		assert.Equal(t, &report, got.ReportDate)
 	})
 }

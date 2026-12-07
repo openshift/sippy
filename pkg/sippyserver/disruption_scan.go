@@ -18,6 +18,10 @@ import (
 // disruptionScanPath is the REST path of the disruption scan.
 const disruptionScanPath = "/api/disruption/scan"
 
+// disruptionScanCapabilities gates the route like the other BigQuery-backed endpoints, so it is not
+// advertised by /api on a server without BigQuery.
+var disruptionScanCapabilities = []string{ComponentReadinessCapability}
+
 // disruptionScanRunner runs disruption scans; *disruptionscan.Scanner implements it.
 type disruptionScanRunner interface {
 	Scan(ctx context.Context, req disruptionscan.Request) (disruptionscan.Scan, error)
