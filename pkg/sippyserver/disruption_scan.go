@@ -44,8 +44,9 @@ func parseDisruptionScanRequest(query url.Values) (disruptionscan.Request, error
 }
 
 // disruptionScanLinks builds HATEOAS links: the scan itself, the current scan, and replays of the
-// neighboring report dates.
-func disruptionScanLinks(baseURL string, req disruptionscan.Request, scan disruptionscan.Scan, today civil.Date) disruptionscan.Links {
+// neighboring report dates. Links are root-relative because the response is cached by request URI
+// alone, so an origin taken from the request's Host header would leak into other clients' responses.
+func disruptionScanLinks(req disruptionscan.Request, scan disruptionscan.Scan, today civil.Date) disruptionscan.Links {
 	link := func(asOf *civil.Date) string {
 		q := url.Values{}
 		if asOf != nil {
@@ -55,9 +56,9 @@ func disruptionScanLinks(baseURL string, req disruptionscan.Request, scan disrup
 			q.Set("release", req.Release)
 		}
 		if len(q) == 0 {
-			return baseURL + disruptionScanPath
+			return disruptionScanPath
 		}
-		return baseURL + disruptionScanPath + "?" + q.Encode()
+		return disruptionScanPath + "?" + q.Encode()
 	}
 	links := disruptionscan.Links{
 		"self":    link(req.AsOf),
@@ -95,6 +96,6 @@ func (s *Server) jsonDisruptionScan(w http.ResponseWriter, req *http.Request) {
 		failureResponse(w, http.StatusInternalServerError, "error running disruption scan")
 		return
 	}
-	scan.Links = disruptionScanLinks(api.GetBaseURL(req), scanReq, scan, civil.DateOf(time.Now().UTC()))
+	scan.Links = disruptionScanLinks(scanReq, scan, civil.DateOf(time.Now().UTC()))
 	api.RespondWithJSON(http.StatusOK, w, scan)
 }

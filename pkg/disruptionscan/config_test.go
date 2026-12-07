@@ -111,6 +111,12 @@ func TestParseConfigRejectsInvalid(t *testing.T) {
 		{"zero hold", func(s string) string { return strings.Replace(s, "hold_reports: 1", "hold_reports: 0", 1) }, "hold_reports"},
 		{"bad regex", func(s string) string { return strings.Replace(s, `".*-localhost-.*"`, `"(unclosed"`, 1) }, "exclude_backends"},
 		{"ratio above one", func(s string) string { return strings.Replace(s, "min_series_ratio: 0.8", "min_series_ratio: 1.5", 1) }, "min_series_ratio"},
+		{"NaN ratio", func(s string) string { return strings.Replace(s, "min_series_ratio: 0.8", "min_series_ratio: .nan", 1) }, "min_series_ratio"},
+		{"NaN threshold", func(s string) string { return strings.Replace(s, "threshold_seconds: 3", "threshold_seconds: .nan", 1) }, "threshold_seconds must be finite"},
+		{"infinite threshold", func(s string) string { return strings.Replace(s, "threshold_seconds: 1", "threshold_seconds: .inf", 1) }, "threshold_seconds must be finite"},
+		{"infinite platform threshold", func(s string) string { return strings.Replace(s, "azure: 2", "azure: -.inf", 1) }, "platform_thresholds.azure must be finite"},
+		{"second document", func(s string) string { return s + "\n---\nbogus: 1\n" }, "single YAML document"},
+		{"malformed second document", func(s string) string { return s + "\n---\n[unclosed\n" }, "unable to parse"},
 		{"no rules", func(s string) string {
 			head, _, _ := strings.Cut(s, "\nrules:")
 			return head + "\nrules: []\n"

@@ -85,7 +85,32 @@ type Plan struct {
 	CurrentLookbacks []int
 	// LatestReportDates holds each release's latest report date on or before ReportDate.
 	LatestReportDates map[string]civil.Date
-	PrevGA            *PrevGABaseline
+	// PrevGA is the previous GA baseline in effect on the report date.
+	PrevGA *PrevGABaseline
+	// HeldPrevGAs are the baselines in effect on earlier current report dates, before PrevGA's
+	// release went GA. It is empty unless a release went GA inside the hold window, and keeps a
+	// held report compared against the baseline the alert saw that day.
+	HeldPrevGAs []PrevGABaseline
+}
+
+// prevGAs returns every previous GA baseline the plan's current report dates use.
+func (p Plan) prevGAs() []PrevGABaseline {
+	if p.PrevGA == nil {
+		return nil
+	}
+	return append([]PrevGABaseline{*p.PrevGA}, p.HeldPrevGAs...)
+}
+
+// prevGAOn returns the previous GA baseline in effect on report date d: the loaded baseline with
+// the latest GA date on or before d, matching selectPrevGA.
+func (p Plan) prevGAOn(d civil.Date) *PrevGABaseline {
+	var best *PrevGABaseline
+	for _, b := range p.prevGAs() {
+		if !b.GADate.After(d) && (best == nil || b.GADate.After(best.GADate)) {
+			best = &b
+		}
+	}
+	return best
 }
 
 // earliestCurrentDate is the first report date the evaluator needs current rows for: enough for
@@ -175,8 +200,12 @@ type Freshness struct {
 	SeriesOnReport   int            `json:"series_on_report_date"`
 	SeriesOnPrevious int            `json:"series_on_previous_report_date"`
 	Reasons          []string       `json:"reasons,omitempty"`
-	PrevGABaseline   bool           `json:"prev_ga_baseline_available"`
-	DaysAgoBaselines int            `json:"days_ago_baseline_series"`
+	// PrevGABaseline is true when at least one series on the report date, outside the excluded
+	// backends, joins to a previous GA baseline row.
+	PrevGABaseline bool `json:"prev_ga_baseline_available"`
+	// DaysAgoBaselines counts series on the report date, outside the excluded backends, that join
+	// to a days-ago baseline row.
+	DaysAgoBaselines int `json:"days_ago_baseline_series"`
 }
 
 // Series is a qualifying series with the evidence for flagging it.

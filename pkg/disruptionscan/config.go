@@ -3,7 +3,10 @@ package disruptionscan
 import (
 	"bytes"
 	_ "embed"
+	"errors"
 	"fmt"
+	"io"
+	"math"
 	"os"
 	"regexp"
 	"slices"
@@ -160,6 +163,14 @@ func ParseConfig(data []byte) (Config, error) {
 	if err := dec.Decode(&cfg); err != nil {
 		return Config{}, fmt.Errorf("unable to parse disruption scan config: %w", err)
 	}
+	// A second document would otherwise be silently ignored, along with any typo or change in it.
+	var extra yaml.Node
+	if err := dec.Decode(&extra); !errors.Is(err, io.EOF) {
+		if err != nil {
+			return Config{}, fmt.Errorf("unable to parse disruption scan config: %w", err)
+		}
+		return Config{}, fmt.Errorf("disruption scan config must contain a single YAML document")
+	}
 	if err := cfg.validate(); err != nil {
 		return Config{}, err
 	}
@@ -188,7 +199,8 @@ func (c *Config) validate() error {
 	if c.Freshness.MaxReportAgeDays < 1 {
 		return fmt.Errorf("freshness.max_report_age_days must be at least 1")
 	}
-	if c.Freshness.MinSeriesRatio < 0 || c.Freshness.MinSeriesRatio > 1 {
+	// Written so NaN fails: every comparison with NaN is false.
+	if !(c.Freshness.MinSeriesRatio >= 0 && c.Freshness.MinSeriesRatio <= 1) {
 		return fmt.Errorf("freshness.min_series_ratio must be between 0 and 1")
 	}
 	if len(c.Rules) == 0 {
@@ -233,7 +245,20 @@ func (r Rule) validate() error {
 	if r.HoldReports < 1 {
 		return fmt.Errorf("rule %s: hold_reports must be at least 1", r.Name)
 	}
+	// YAML accepts .nan and .inf, which would never match and cannot be encoded in the JSON response.
+	if !isFinite(r.ThresholdSeconds) {
+		return fmt.Errorf("rule %s: threshold_seconds must be finite", r.Name)
+	}
+	for platform, threshold := range r.PlatformThresholds {
+		if !isFinite(threshold) {
+			return fmt.Errorf("rule %s: platform_thresholds.%s must be finite", r.Name, platform)
+		}
+	}
 	return nil
+}
+
+func isFinite(f float64) bool {
+	return !math.IsNaN(f) && !math.IsInf(f, 0)
 }
 
 // excludesBackend reports whether a backend is filtered out by the exclusion patterns.

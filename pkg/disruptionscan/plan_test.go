@@ -112,3 +112,46 @@ func TestNewPlan(t *testing.T) {
 	assert.True(t, empty.ReportDate.IsZero())
 	assert.Nil(t, empty.PrevGA)
 }
+
+func TestNewPlanHeldPrevGAs(t *testing.T) {
+	cfg, err := DefaultConfig()
+	require.NoError(t, err)
+	releases := []v1.Release{
+		release("5.0", nil, v1.DisruptionTrackingCap),
+		release("4.22", datePtr("2026-10-01"), v1.MetricsCap),
+		release("4.23", datePtr("2026-11-30"), v1.MetricsCap),
+	}
+	old := PrevGABaseline{Release: "4.22", GADate: date("2026-10-01")}
+	newer := PrevGABaseline{Release: "4.23", GADate: date("2026-11-30")}
+	tests := []struct {
+		name       string
+		reportDate string
+		wantPrevGA *PrevGABaseline
+		wantHeld   []PrevGABaseline
+	}{
+		{"GA inside the hold window keeps the old baseline for earlier reports", "2026-12-01", &newer, []PrevGABaseline{old}},
+		{"GA on the report date", "2026-11-30", &newer, []PrevGABaseline{old}},
+		{"GA before the hold window", "2026-12-03", &newer, nil},
+		{"no GA inside the hold window", "2026-11-15", &old, nil},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			plan := newPlan(cfg, Request{AsOf: datePtr(tt.reportDate)}, releases, []string{"5.0"}, nil)
+			assert.Equal(t, tt.wantPrevGA, plan.PrevGA)
+			assert.Equal(t, tt.wantHeld, plan.HeldPrevGAs)
+			for d := plan.earliestCurrentDate(cfg); !d.After(plan.ReportDate); d = d.AddDays(1) {
+				assert.Equal(t, selectPrevGA(releases, d), plan.prevGAOn(d), "baseline on %s", d)
+			}
+		})
+	}
+}
+
+func TestPlanPrevGAOn(t *testing.T) {
+	old := PrevGABaseline{Release: "4.22", GADate: date("2026-10-01")}
+	newer := PrevGABaseline{Release: "4.23", GADate: date("2026-11-30")}
+	plan := Plan{PrevGA: &newer, HeldPrevGAs: []PrevGABaseline{old}}
+	assert.Equal(t, &old, plan.prevGAOn(date("2026-11-29")))
+	assert.Equal(t, &newer, plan.prevGAOn(date("2026-11-30")))
+	assert.Nil(t, plan.prevGAOn(date("2026-09-30")), "no baseline before the first GA")
+	assert.Nil(t, Plan{}.prevGAOn(date("2026-11-30")))
+}

@@ -733,10 +733,10 @@ data flow. Responses are cached for an hour.
 | `generated_at` | RFC 3339 time the scan ran. |
 | `status` | `qualifying_changes`, `no_qualifying_change`, `stale`, `missing`, `incomplete`, or `no_tracked_releases`. Only `no_qualifying_change` asserts that complete, fresh data showed nothing. |
 | `baselines` | `prev_ga` (`release`, `ga_date`) and `days_ago_report_date`. |
-| `releases[]` | Per release: `status`, `coverage` (`scanned`, `assessable`, `qualifying`), and `freshness` (`state` of `fresh`, `stale`, `missing` or `incomplete`, `latest_report_date`, series counts on the report date and the previous one, baseline availability, and `reasons`). |
+| `releases[]` | Per release: `status`, `coverage` (`scanned`, `assessable`, `qualifying`), and `freshness` (`state` of `fresh`, `stale`, `missing` or `incomplete`, `latest_report_date`, series counts on the report date and the previous one, whether series on the report date join to each baseline, and `reasons`). |
 | `series[]` | Qualifying series ranked by `severity` (largest delta divided by threshold): `rank`, `release`, the series key (`backend_name`, `platform`, `architecture`, `topology`, `network`, `ip_mode`, `upgrade_type`, `master_nodes_updated`, `feature_set`), `report_date`, `relevance`, `job_runs`, `matched_rules`, `deltas` (current, baseline and delta percentiles per baseline and lookback), and `ranges` (whether the current value is within its 90-day range; `within` is `null` without history). |
 | `config` | Scope, filters, baselines, and rules evaluated. |
-| `links` | `self`, `current`, `previous_report`, and for replays `next_report` (when not in the future). |
+| `links` | Root-relative `self`, `current`, `previous_report`, and for replays `next_report` (when not in the future). They do not depend on the request's host because responses are cached. |
 
 ## Component Readiness Test Details
 

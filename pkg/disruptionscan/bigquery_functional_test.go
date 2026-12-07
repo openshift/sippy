@@ -92,7 +92,8 @@ func functionalScanner(t *testing.T, client *bq.Client, track sets.Set[string]) 
 func latestPlan(t *testing.T, s *Scanner, releases []v1.Release, track sets.Set[string], lookbacks sets.Set[int]) Plan {
 	tracked, err := trackedReleases(releases, "")
 	require.NoError(t, err)
-	require.ElementsMatch(t, sets.List(track), tracked)
+	// Releases already granted disruptionTracking are tracked too; their extra deltas are allowed.
+	require.Subset(t, tracked, sets.List(track))
 	latest, err := s.loadLatestDates(context.Background(), tracked, nil)
 	require.NoError(t, err)
 	plan := newPlan(s.cfg, Request{}, releases, tracked, latest)

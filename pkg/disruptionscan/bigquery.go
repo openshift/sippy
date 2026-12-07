@@ -136,7 +136,8 @@ func (l bigQueryLoader) input(ctx context.Context, plan Plan) (Input, error) {
 	return Input{Rows: rows, Ranges: ranges}, nil
 }
 
-// percentileRows loads current rows for the hold window plus both baselines in one query.
+// percentileRows loads current rows for the hold window plus both baselines in one query. Only
+// parameter names are formatted into the SQL; every value is a parameter.
 func (l bigQueryLoader) percentileRows(ctx context.Context, plan Plan) ([]PercentileRow, error) {
 	currentStart := plan.earliestCurrentDate(l.cfg)
 	ago := l.cfg.Baselines.DaysAgo
@@ -151,13 +152,17 @@ func (l bigQueryLoader) percentileRows(ctx context.Context, plan Plan) ([]Percen
 		{Name: "DaysAgoMinJobRuns", Value: ago.MinJobRuns},
 	}
 	prevGA := ""
-	if plan.PrevGA != nil {
-		prevGA = `
-   OR (Release = @PrevGARelease AND ReportDate = @PrevGADate AND LookbackDays = @PrevGALookback)`
+	baselines := plan.prevGAs()
+	if len(baselines) > 0 {
+		params = append(params, bigquery.QueryParameter{Name: "PrevGALookback", Value: l.cfg.Baselines.PrevGA.LookbackDays})
+	}
+	for i, b := range baselines {
+		release, gaDate := fmt.Sprintf("PrevGARelease%d", i), fmt.Sprintf("PrevGADate%d", i)
+		prevGA += fmt.Sprintf(`
+   OR (Release = @%s AND ReportDate = @%s AND LookbackDays = @PrevGALookback)`, release, gaDate)
 		params = append(params,
-			bigquery.QueryParameter{Name: "PrevGARelease", Value: plan.PrevGA.Release},
-			bigquery.QueryParameter{Name: "PrevGADate", Value: plan.PrevGA.GADate},
-			bigquery.QueryParameter{Name: "PrevGALookback", Value: l.cfg.Baselines.PrevGA.LookbackDays},
+			bigquery.QueryParameter{Name: release, Value: b.Release},
+			bigquery.QueryParameter{Name: gaDate, Value: b.GADate},
 		)
 	}
 	q := l.client.Query(ctx, bqlabel.DisruptionScanPercentiles, `SELECT `+seriesColumns+`,
