@@ -107,6 +107,9 @@ func TestRegressionCacheLoader(t *testing.T) {
 	var report componentreport.ComponentReport
 	err = util.SippyGet(fmt.Sprintf("/api/component_readiness?view=%s", views[0].Name), &report)
 	require.NoError(t, err, "error fetching component report")
+	// The seed fixture defines the rows this view produces; an empty report means the seed
+	// data or the view wiring is broken, and the cache comparison below would prove nothing.
+	require.NotEmpty(t, report.Rows, "seeded component report has no rows")
 
 	t.Run("component report served from cache", func(t *testing.T) {
 		start := time.Now()
@@ -118,8 +121,11 @@ func TestRegressionCacheLoader(t *testing.T) {
 		t.Logf("component report request took %s", elapsed)
 		assert.Less(t, elapsed, 10*time.Second,
 			"component report request took too long (%s), may indicate cache primer failure or cache key mismatch", elapsed)
-		assert.Greater(t, len(cachedReport.Rows), 25,
-			"component report does not have the rows we would expect")
+		// Compare against the report the same fixture produced instead of a hard-coded row
+		// count: a fixed threshold does not track the seed data and fails for a fixture that
+		// legitimately has fewer rows.
+		assert.ElementsMatch(t, reportRowComponents(report), reportRowComponents(cachedReport),
+			"cached component report rows do not match the report generated from the seeded fixture")
 	})
 
 	t.Run("regressions tracked with job runs", func(t *testing.T) {
@@ -174,4 +180,16 @@ func TestRegressionCacheLoader(t *testing.T) {
 			t.Logf("regression %d: test=%s, job_runs=%d", dbReg.ID, regTest.TestName, len(jobRuns))
 		}
 	})
+}
+
+// reportRowComponents returns a component/capability key for every row in a report.
+// Component readiness produces one row per component and capability, so the keys
+// identify the report's contents without depending on row order or on a row-count
+// assumption that must be maintained alongside the seed fixture.
+func reportRowComponents(report componentreport.ComponentReport) []string {
+	components := make([]string, 0, len(report.Rows))
+	for _, row := range report.Rows {
+		components = append(components, row.Component+"/"+row.Capability)
+	}
+	return components
 }
