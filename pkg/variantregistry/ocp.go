@@ -870,6 +870,9 @@ func (v *OCPVariantLoader) setJobTier(_ logrus.FieldLogger, variants map[string]
 		// OVN-Kubernetes BGP jobs; candidate tier to collect data while stabilizing
 		{[]string{"-bgp-"}, "candidate"},
 
+		// OVN-Kubernetes core-networking (CORENET) jobs; candidate tier to collect data while stabilizing
+		{[]string{"-core-networking-"}, "candidate"},
+
 		// Experimental new jobs using nested vsphere lvl 2 environment,
 		// not ready to make release blocking yet.
 		{[]string{"-vsphere-host-groups"}, "candidate"},
