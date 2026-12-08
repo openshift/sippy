@@ -149,6 +149,28 @@ func TestScannerCache(t *testing.T) {
 		assert.Equal(t, date("2026-12-02"), (*plans)[1].ReportDate)
 	})
 
+	t.Run("a current scan evaluated on an earlier day misses", func(t *testing.T) {
+		s, _, plans, _ := cachedTestScanner(t, releases, dates)
+		evaluated := time.Date(2026, 12, 2, 23, 59, 59, 0, time.UTC)
+		s.now = func() time.Time { return evaluated }
+		_, err := s.Scan(ctx, Request{})
+		require.NoError(t, err)
+
+		evaluated = evaluated.Add(time.Second)
+		scan, err := s.Scan(ctx, Request{})
+		require.NoError(t, err)
+		assert.False(t, scan.Cached, "the next day's request must not reuse the prior day's freshness")
+		assert.Len(t, *plans, 2)
+
+		replay := Request{AsOf: datePtr("2026-11-15")}
+		_, err = s.Scan(ctx, replay)
+		require.NoError(t, err)
+		evaluated = evaluated.Add(24 * time.Hour)
+		scan, err = s.Scan(ctx, replay)
+		require.NoError(t, err)
+		assert.True(t, scan.Cached, "a replay's key does not depend on the evaluation date")
+	})
+
 	t.Run("TTLs follow the data's stability", func(t *testing.T) {
 		s, c, _, _ := cachedTestScanner(t, releases, dates)
 		_, err := s.Scan(ctx, Request{AsOf: datePtr("2026-11-15")})
