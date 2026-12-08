@@ -67,7 +67,9 @@ validated strictly (no type coercion), and mutations are never retried.
 
 Read-only tools over Sippy's disruption percentile scan; see
 [pkg/api/README.md](../../pkg/api/README.md#disruption-scan). Only authenticated Sippy serves the
-scan (`--disruption-scan-config`).
+scan (`--disruption-scan-config`). The flag does not enforce authentication, so set it only on
+deployments protected by authentication, such as an authenticating proxy, because uncached scans
+query BigQuery.
 
 | Tool | REST mapping | Notes |
 | --- | --- | --- |
@@ -85,7 +87,7 @@ ranked `series`, `total_series`, `truncated`, the evaluated `rules`, and `links`
 | `invalid_input` | Rejected locally or by Sippy (`400`); nothing changed. |
 | `not_found` | The record does not exist (`404`). |
 | `unauthenticated`, `forbidden` | Credentials rejected (`401`, `403`, or a redirect). |
-| `unsupported` | Sippy lacks the capability, for example write endpoints or the disruption scan are disabled, or BigQuery is not configured (`501`). The message carries Sippy's reason. |
+| `unsupported` | Sippy lacks the capability, for example write endpoints or the disruption scan are disabled, or BigQuery is not configured (`501`). Sippy returns the same generic message for every missing capability, so the error does not say which prerequisite is missing. |
 | `configuration_error` | The token file is missing, unreadable, or malformed. |
 | `upstream_error` | Unexpected Sippy failure; for a mutation, read current state before retrying. |
 | `upstream_unavailable` | A read received no response. |

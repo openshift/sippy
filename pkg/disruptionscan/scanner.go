@@ -74,6 +74,10 @@ type scanCacheKey struct {
 	// LatestReportDates are each release's latest report date for a current scan. They fix the
 	// resolved report date, and change when a new day of data lands.
 	LatestReportDates map[string]civil.Date
+	// EvaluatedOn is the UTC date a current scan was evaluated on; nil for a replay. Freshness
+	// depends on it, so a scan that starts before midnight and is stored after it cannot serve
+	// the next day's requests.
+	EvaluatedOn *civil.Date
 }
 
 // reportDatesCacheKey identifies a report-date lookup.
@@ -127,6 +131,10 @@ func (s *Scanner) Scan(ctx context.Context, req Request) (Scan, error) {
 			return Scan{}, err
 		}
 		key.LatestReportDates = dates.Latest
+	}
+	if req.AsOf == nil {
+		today := civil.DateOf(now.UTC())
+		key.EvaluatedOn = &today
 	}
 
 	generated := false
