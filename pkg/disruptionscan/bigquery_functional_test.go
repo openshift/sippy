@@ -2,7 +2,6 @@ package disruptionscan
 
 import (
 	"context"
-	"fmt"
 	"os"
 	"testing"
 
@@ -23,13 +22,6 @@ import (
 //
 //	GOOGLE_APPLICATION_CREDENTIALS - path to a GCP service account JSON key file
 //	BIGQUERY_PROJECT               - GCP project to bill queries to (e.g. "openshift-gce-devel")
-//
-// TestReplayKnownIncreaseFunctional additionally needs the windows chosen on TRT-3145:
-//
-//	DISRUPTION_SCAN_RELEASE          - release to replay (e.g. "4.22")
-//	DISRUPTION_SCAN_INCREASE_DATE    - report date (YYYY-MM-DD) on which the known increase qualifies
-//	DISRUPTION_SCAN_INCREASE_BACKEND - backend name of the affected series
-//	DISRUPTION_SCAN_QUIET_DATE       - report date (YYYY-MM-DD) in the quiet window
 
 const (
 	prevGAView  string = "openshift-ci-data-analysis.ci_data.BackendDisruptionPercentilesDeltaCurrentVsPrevGAV5"
@@ -94,9 +86,9 @@ func latestPlan(t *testing.T, s *Scanner, releases []v1.Release, track sets.Set[
 	require.NoError(t, err)
 	// Releases already granted disruptionTracking are tracked too; their extra deltas are allowed.
 	require.Subset(t, tracked, sets.List(track))
-	latest, err := s.loadLatestDates(context.Background(), tracked, nil)
+	dates, err := s.loadReportDates(context.Background(), tracked, nil)
 	require.NoError(t, err)
-	plan := newPlan(s.cfg, Request{}, releases, tracked, latest)
+	plan := newPlan(s.cfg, Request{}, releases, tracked, dates)
 	plan.CurrentLookbacks = sets.List(lookbacks.Insert(plan.CurrentLookbacks...))
 	return plan
 }
@@ -106,8 +98,8 @@ func viewKey(r viewRow) DeltaKey {
 }
 
 // TestDeltaParityWithViewsFunctional checks that deltas computed for the latest report date match
-// both V5 delta views. The scan's scope is a superset of the views', so every view row must have a
-// computed counterpart; extra computed rows are expected.
+// both V5 delta views. Every view row must have a computed counterpart; extra computed rows can come
+// from releases already granted disruptionTracking.
 func TestDeltaParityWithViewsFunctional(t *testing.T) {
 	client := functionalClient(t)
 	views := map[BaselineKind][]viewRow{
@@ -133,6 +125,11 @@ func TestDeltaParityWithViewsFunctional(t *testing.T) {
 
 	for kind, rows := range views {
 		t.Run(string(kind), func(t *testing.T) {
+			if kind == BaselineDaysAgo {
+				// The view joins without FeatureSet, pairing default rows with techpreview rows, so it
+				// has more rows than keys. The scan joins on FeatureSet; the view fix is tracked on TRT-3145.
+				t.Skip("DeltaCurrentVs14DaysAgoV5 joins without FeatureSet (TRT-3145)")
+			}
 			computed := Deltas(s.cfg, plan, in, kind)
 			mismatches := 0
 			for _, r := range rows {
@@ -214,39 +211,103 @@ func TestScanFlagsLiveAlertSeriesFunctional(t *testing.T) {
 	t.Logf("%d alert threshold crossings checked", alerts)
 }
 
-// TestReplayKnownIncreaseFunctional replays the known increase and quiet window chosen on TRT-3145.
-func TestReplayKnownIncreaseFunctional(t *testing.T) {
-	release := os.Getenv("DISRUPTION_SCAN_RELEASE")
-	increase := os.Getenv("DISRUPTION_SCAN_INCREASE_DATE")
-	backend := os.Getenv("DISRUPTION_SCAN_INCREASE_BACKEND")
-	quiet := os.Getenv("DISRUPTION_SCAN_QUIET_DATE")
-	if release == "" || increase == "" || backend == "" || quiet == "" {
-		t.Skip("Set DISRUPTION_SCAN_RELEASE, DISRUPTION_SCAN_INCREASE_DATE, DISRUPTION_SCAN_INCREASE_BACKEND and DISRUPTION_SCAN_QUIET_DATE to run this test")
-	}
-	client := functionalClient(t)
-	s := functionalScanner(t, client, sets.New(release))
+// The TRT-3145 replay cases are fixed history: the 5.1 internal load balancer API backends on HA,
+// OVN, IPv4 clusters that update master nodes, with the default feature set.
+const replayRelease = "5.1"
 
-	replay := func(day string) Scan {
-		d, err := civil.ParseDate(day)
-		require.NoError(t, err)
-		scan, err := s.Scan(context.Background(), Request{AsOf: &d, Release: release})
-		require.NoError(t, err)
-		require.Len(t, scan.Releases, 1)
-		t.Logf("replay %s: status %s, coverage %+v, freshness %+v", day, scan.Status, scan.Releases[0].Coverage, scan.Releases[0].Freshness)
-		return scan
-	}
+var (
+	replayBackends = sets.New("openshift-api-http2-internal-lb-new-connections", "openshift-api-http2-internal-lb-reused-connections")
+	prevGA3DRules  = sets.New("prev-ga-3d-p50", "prev-ga-3d-p75", "prev-ga-3d-p95")
+)
 
-	increaseScan := replay(increase)
-	var affected []string
-	for _, series := range increaseScan.Series {
-		if series.BackendName == backend {
-			affected = append(affected, fmt.Sprintf("%+v %v", series.SeriesKey, ruleNames(series)))
+// replaySeries reports whether a series is a TRT-3145 series on the platform and, when upgradeType
+// is not empty, the upgrade type.
+func replaySeries(s Series, platform, upgradeType string) bool {
+	return replayBackends.Has(s.BackendName) && s.Platform == platform &&
+		(upgradeType == "" || s.UpgradeType == upgradeType) &&
+		s.Topology == "ha" && s.Network == "ovn" && s.IPMode == "ipv4" &&
+		s.MasterNodesUpdated == "Y" && s.FeatureSet == "default"
+}
+
+// prevGA3DMatches returns the 3-day prev-GA rules the selected series matched.
+func prevGA3DMatches(scan Scan, selected func(Series) bool) sets.Set[string] {
+	matched := sets.New[string]()
+	for _, series := range scan.Series {
+		if !selected(series) {
+			continue
+		}
+		for _, m := range series.Matches {
+			if prevGA3DRules.Has(m.Rule) {
+				matched.Insert(m.Rule)
+			}
 		}
 	}
-	assert.NotEmpty(t, affected, "replaying %s did not select backend %s", increase, backend)
-	t.Logf("selected: %v", affected)
+	return matched
+}
 
-	quietScan := replay(quiet)
-	assert.Empty(t, quietScan.Series, "replaying the quiet window selected series")
-	assert.Equal(t, StatusNoQualifyingChange, quietScan.Status)
+// TestReplayKnownIncreaseFunctional replays the TRT-3145 cases: the OCPBUGS-136964 increase on Azure,
+// the quiet window, and the reports whose job runs collapsed.
+func TestReplayKnownIncreaseFunctional(t *testing.T) {
+	client := functionalClient(t)
+	s := functionalScanner(t, client, sets.New(replayRelease))
+
+	type seriesCheck struct {
+		platform, upgradeType string
+		// matchesAll requires every 3-day prev-GA rule to match; otherwise none may match.
+		matchesAll bool
+	}
+	tests := []struct {
+		asOf   string
+		series []seriesCheck
+		// noPrevGA3D requires no series in the scan to match a 3-day prev-GA rule. The 7-day rules may
+		// still match series whose 3-day rows fall below the relevance floor.
+		noPrevGA3D bool
+		// incomplete requires the release to be incomplete, so the scan cannot read as no change.
+		incomplete bool
+	}{
+		{asOf: "2026-10-27", series: []seriesCheck{{platform: "azure"}}},
+		{asOf: "2026-10-31", series: []seriesCheck{
+			{platform: "azure", upgradeType: "minor", matchesAll: true},
+			{platform: "azure", upgradeType: "micro", matchesAll: true},
+			{platform: "aws", upgradeType: "minor"},
+			{platform: "aws", upgradeType: "micro"},
+		}},
+		{asOf: "2026-11-10", series: []seriesCheck{{platform: "azure", upgradeType: "micro"}}},
+		{asOf: "2026-11-19", incomplete: true},
+		{asOf: "2026-11-20", incomplete: true},
+		{asOf: "2026-11-21", incomplete: true},
+		{asOf: "2026-12-01", noPrevGA3D: true},
+		{asOf: "2026-12-02", noPrevGA3D: true},
+	}
+	for _, tt := range tests {
+		t.Run(tt.asOf, func(t *testing.T) {
+			d, err := civil.ParseDate(tt.asOf)
+			require.NoError(t, err)
+			scan, err := s.Scan(context.Background(), Request{AsOf: &d, Release: replayRelease})
+			require.NoError(t, err)
+			require.Len(t, scan.Releases, 1)
+			rel := scan.Releases[0]
+			t.Logf("status %s, coverage %+v, freshness %+v, %d series", scan.Status, rel.Coverage, rel.Freshness, len(scan.Series))
+			require.NotEqual(t, StatusSkipped, rel.Status, "release skipped: %s", rel.SkipReason)
+
+			for _, c := range tt.series {
+				matched := prevGA3DMatches(scan, func(s Series) bool { return replaySeries(s, c.platform, c.upgradeType) })
+				if c.matchesAll {
+					assert.Equal(t, prevGA3DRules, matched, "%s %s", c.platform, c.upgradeType)
+				} else {
+					assert.Empty(t, matched, "%s %s", c.platform, c.upgradeType)
+				}
+			}
+			if tt.noPrevGA3D {
+				assert.Empty(t, prevGA3DMatches(scan, func(Series) bool { return true }))
+				for _, series := range scan.Series {
+					t.Logf("flagged by %v: %+v", ruleNames(series), series.SeriesKey)
+				}
+			}
+			if tt.incomplete {
+				assert.Equal(t, FreshnessIncomplete, rel.Freshness.State, "reasons: %v", rel.Freshness.Reasons)
+				assert.NotEqual(t, StatusNoQualifyingChange, scan.Status)
+			}
+		})
+	}
 }

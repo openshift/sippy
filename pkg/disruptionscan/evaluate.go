@@ -48,7 +48,7 @@ func newRowIndex(cfg Config, plan Plan, in Input) *rowIndex {
 	tracked := sets.New(plan.Releases...)
 	lookbacks := sets.New(plan.CurrentLookbacks...)
 	currentStart := plan.earliestCurrentDate(cfg)
-	agoStart, agoEnd := daysAgoDate(cfg, currentStart), daysAgoDate(cfg, plan.ReportDate)
+	agoStart, agoEnd := daysAgoDate(cfg, plan.holdStart(cfg)), daysAgoDate(cfg, plan.ReportDate)
 	ago := cfg.Baselines.DaysAgo
 	prevGAs := sets.New(plan.prevGAs()...)
 	scope := cfg.Scope.filter()
@@ -232,7 +232,7 @@ func Evaluate(cfg Config, plan Plan, in Input, now time.Time) Scan {
 		Releases:    []Release{},
 		Series:      []Series{},
 	}
-	if len(plan.Releases) == 0 {
+	if len(plan.Releases) == 0 && len(plan.Skipped) == 0 {
 		scan.Status = StatusNoTrackedReleases
 		return scan
 	}
@@ -264,9 +264,19 @@ func Evaluate(cfg Config, plan Plan, in Input, now time.Time) Scan {
 				}
 			}
 		}
-		rel.Freshness = ix.freshness(release, ix.countSeries(byRelease[release]), now)
+		counts := ix.countSeries(byRelease[release])
+		rel.Coverage.BaselineGaps = baselineGaps(counts)
+		rel.Freshness = ix.freshness(release, counts, now)
 		rel.Status = releaseStatus(rel)
 		scan.Releases = append(scan.Releases, rel)
+	}
+	for _, s := range plan.Skipped {
+		scan.Releases = append(scan.Releases, Release{
+			Release:    s.Release,
+			Status:     StatusSkipped,
+			SkipReason: s.Reason,
+			Coverage:   Coverage{BaselineGaps: []BaselineGap{}},
+		})
 	}
 
 	rankSeries(scan.Series)
@@ -360,19 +370,36 @@ func (ix *rowIndex) rangeChecks(rs releaseSeries, matches []RuleMatch) []RangeCh
 }
 
 // seriesCounts tallies a release's series for the freshness checks, which compare the report date
-// with the previous one to detect partial loads and check that baselines join to current series.
+// with earlier ones to detect partial loads and check that baselines join to current series.
 type seriesCounts struct {
 	onReport, onPrevious int
 	// reportByLookback and previousByLookback count series per rule lookback, so a load missing one
 	// lookback is caught even when other lookbacks keep the series count unchanged.
 	reportByLookback, previousByLookback map[int]int
+	// relevant counts series outside the excluded backends that pass the relevance floor, by report
+	// date and lookback, over the report date and the freshness history before it.
+	relevant map[civil.Date]map[int]int
 	// comparable counts series on the report date, outside the excluded backends, that join to each
 	// baseline for at least one rule.
 	comparable map[BaselineKind]int
+	// gaps counts the same series that join to no row of a baseline the rules use, by upgrade type.
+	gaps map[gapKey]*BaselineGap
+}
+
+// gapKey groups baseline gaps.
+type gapKey struct {
+	baseline    BaselineKind
+	upgradeType string
 }
 
 func (ix *rowIndex) countSeries(series []releaseSeries) seriesCounts {
-	c := seriesCounts{reportByLookback: map[int]int{}, previousByLookback: map[int]int{}, comparable: map[BaselineKind]int{}}
+	c := seriesCounts{
+		reportByLookback:   map[int]int{},
+		previousByLookback: map[int]int{},
+		relevant:           map[civil.Date]map[int]int{},
+		comparable:         map[BaselineKind]int{},
+		gaps:               map[gapKey]*BaselineGap{},
+	}
 	lookbacks := ix.cfg.currentLookbacks()
 	for _, rs := range series {
 		onReport, onPrevious := ix.current[rs][ix.plan.ReportDate], ix.current[rs][ix.plan.ReportDate.AddDays(-1)]
@@ -387,20 +414,90 @@ func (ix *rowIndex) countSeries(series []releaseSeries) seriesCounts {
 				c.previousByLookback[lb]++
 			}
 		}
+		excluded := ix.cfg.excludesBackend(rs.Key.BackendName)
+		if !excluded {
+			ix.countRelevant(c.relevant, rs)
+		}
 		if len(onReport) == 0 {
 			continue
 		}
 		c.onReport++
-		if ix.cfg.excludesBackend(rs.Key.BackendName) {
+		if excluded {
 			continue
 		}
 		for _, kind := range []BaselineKind{BaselinePrevGA, BaselineDaysAgo} {
 			if ix.hasComparison(rs, kind) {
 				c.comparable[kind]++
+			} else if ix.usesBaseline(kind) {
+				ix.countGap(c.gaps, rs, kind)
 			}
 		}
 	}
 	return c
+}
+
+// countRelevant adds a series' rows that pass the relevance floor, by report date and lookback.
+func (ix *rowIndex) countRelevant(relevant map[civil.Date]map[int]int, rs releaseSeries) {
+	for d, byLookback := range ix.current[rs] {
+		for lb, row := range byLookback {
+			if row.Relevance < ix.cfg.Filters.MinRelevance {
+				continue
+			}
+			if relevant[d] == nil {
+				relevant[d] = map[int]int{}
+			}
+			relevant[d][lb]++
+		}
+	}
+}
+
+// countGap records a series on the report date that no rule on a baseline can compare.
+func (ix *rowIndex) countGap(gaps map[gapKey]*BaselineGap, rs releaseSeries, kind BaselineKind) {
+	k := gapKey{baseline: kind, upgradeType: rs.Key.UpgradeType}
+	if gaps[k] == nil {
+		gaps[k] = &BaselineGap{Baseline: kind, UpgradeType: rs.Key.UpgradeType}
+	}
+	gaps[k].Series++
+	for _, r := range ix.cfg.Rules {
+		if row, ok := ix.current[rs][ix.plan.ReportDate][r.LookbackDays]; ok && r.Baseline == kind &&
+			row.Relevance >= ix.cfg.Filters.MinRelevance {
+			gaps[k].RelevantSeries++
+			return
+		}
+	}
+}
+
+// baselineGaps lists the counted gaps in a stable order, as an empty list when there are none.
+func baselineGaps(c seriesCounts) []BaselineGap {
+	gaps := make([]BaselineGap, 0, len(c.gaps))
+	for _, g := range c.gaps {
+		gaps = append(gaps, *g)
+	}
+	sort.Slice(gaps, func(i, j int) bool {
+		return cmp.Or(cmp.Compare(gaps[i].Baseline, gaps[j].Baseline), cmp.Compare(gaps[i].UpgradeType, gaps[j].UpgradeType)) < 0
+	})
+	return gaps
+}
+
+// relevantMedian returns the median count of series passing the relevance floor at a lookback over
+// the previous report dates in the freshness history. Dates without such series are left out, so a
+// missing load does not drag the median down; ok is false when no earlier date has any.
+func (ix *rowIndex) relevantMedian(c seriesCounts, lookback int) (float64, bool) {
+	var counts []int
+	for back := 1; back <= ix.cfg.Freshness.HistoryReports; back++ {
+		if n := c.relevant[ix.plan.ReportDate.AddDays(-back)][lookback]; n > 0 {
+			counts = append(counts, n)
+		}
+	}
+	if len(counts) == 0 {
+		return 0, false
+	}
+	sort.Ints(counts)
+	mid := len(counts) / 2
+	if len(counts)%2 == 1 {
+		return float64(counts[mid]), true
+	}
+	return float64(counts[mid-1]+counts[mid]) / 2, true
 }
 
 // hasComparison reports whether any rule on a baseline can compute a delta for the series on the report date.
@@ -457,14 +554,30 @@ func (ix *rowIndex) freshness(release string, c seriesCounts, now time.Time) Fre
 				f.Reasons = append(f.Reasons, fmt.Sprintf("%d series with a %d-day lookback on the report date versus %d on the previous report date",
 					c.reportByLookback[lb], lb, c.previousByLookback[lb]))
 			}
+			// Rows can all be present while job runs collapse, leaving the rules unable to assess most
+			// series; a day-over-day ratio misses that while the count recovers gradually.
+			relevant := c.relevant[ix.plan.ReportDate][lb]
+			if median, ok := ix.relevantMedian(c, lb); ok && float64(relevant) < ix.cfg.Freshness.MinSeriesRatio*median {
+				incomplete = true
+				f.Reasons = append(f.Reasons, fmt.Sprintf("%d series with a %d-day lookback pass the relevance floor on the report date versus a median of %g over the previous %d report dates",
+					relevant, lb, median, ix.cfg.Freshness.HistoryReports))
+			}
 		}
 		if ix.usesBaseline(BaselinePrevGA) && !f.PrevGABaseline {
 			incomplete = true
 			f.Reasons = append(f.Reasons, "no series on the report date joins to a previous GA baseline row")
 		}
 		if ix.usesBaseline(BaselineDaysAgo) && f.DaysAgoBaselines == 0 {
-			incomplete = true
-			f.Reasons = append(f.Reasons, fmt.Sprintf("no series on the report date joins to a %d-days-ago baseline row", ix.cfg.Baselines.DaysAgo.DaysAgo))
+			agoDate := daysAgoDate(ix.cfg, ix.plan.ReportDate)
+			// A release reporting for fewer days than the baseline reaches back has no row to join
+			// yet. That is expected, so it is noted without making the release incomplete.
+			if first, ok := ix.plan.FirstReportDates[release]; ok && agoDate.Before(first) {
+				f.Reasons = append(f.Reasons, fmt.Sprintf("no %d-days-ago baseline yet: the release first reported on %s, after the baseline date %s",
+					ix.cfg.Baselines.DaysAgo.DaysAgo, first, agoDate))
+			} else {
+				incomplete = true
+				f.Reasons = append(f.Reasons, fmt.Sprintf("no series on the report date joins to a %d-days-ago baseline row", ix.cfg.Baselines.DaysAgo.DaysAgo))
+			}
 		}
 	}
 
@@ -517,20 +630,29 @@ func freshnessStatus(state FreshnessState) Status {
 }
 
 // scanStatus reports qualifying changes if any release has them. Otherwise it reports no change
-// only when every release is fresh, and the worst freshness problem when not.
+// only when every scanned release is fresh, and the worst freshness problem when not. Skipped
+// releases do not affect it unless every release was skipped.
 func scanStatus(releases []Release) Status {
 	if len(releases) == 0 {
 		return StatusNoTrackedReleases
 	}
 	worst := FreshnessFresh
 	rank := map[FreshnessState]int{FreshnessFresh: 0, FreshnessIncomplete: 1, FreshnessStale: 2, FreshnessMissing: 3}
+	scanned := 0
 	for _, r := range releases {
+		if r.Status == StatusSkipped {
+			continue
+		}
+		scanned++
 		if r.Coverage.Qualifying > 0 {
 			return StatusQualifying
 		}
 		if rank[r.Freshness.State] > rank[worst] {
 			worst = r.Freshness.State
 		}
+	}
+	if scanned == 0 {
+		return StatusAllReleasesSkipped
 	}
 	return freshnessStatus(worst)
 }

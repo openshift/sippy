@@ -14,8 +14,9 @@ import (
 // releasesLoaderFunc returns release definitions, including capabilities and GA dates.
 type releasesLoaderFunc func(ctx context.Context) ([]v1.Release, error)
 
-// latestDatesLoaderFunc returns each release's latest report date, bounded by asOf when non-nil.
-type latestDatesLoaderFunc func(ctx context.Context, releases []string, asOf *civil.Date) (map[string]civil.Date, error)
+// reportDatesLoaderFunc returns each release's first report date and its latest, bounded by asOf
+// when non-nil.
+type reportDatesLoaderFunc func(ctx context.Context, releases []string, asOf *civil.Date) (ReportDates, error)
 
 // inputLoaderFunc loads the rows a plan needs.
 type inputLoaderFunc func(ctx context.Context, plan Plan) (Input, error)
@@ -25,7 +26,7 @@ type inputLoaderFunc func(ctx context.Context, plan Plan) (Input, error)
 type Scanner struct {
 	cfg             Config
 	loadReleases    releasesLoaderFunc
-	loadLatestDates latestDatesLoaderFunc
+	loadReportDates reportDatesLoaderFunc
 	loadInput       inputLoaderFunc
 	now             func() time.Time
 }
@@ -46,17 +47,17 @@ func (s *Scanner) Scan(ctx context.Context, req Request) (Scan, error) {
 		return Scan{}, err
 	}
 
-	var latest map[string]civil.Date
+	var dates ReportDates
 	if len(tracked) > 0 {
-		latest, err = s.loadLatestDates(ctx, tracked, req.AsOf)
+		dates, err = s.loadReportDates(ctx, tracked, req.AsOf)
 		if err != nil {
-			return Scan{}, fmt.Errorf("unable to load latest report dates: %w", err)
+			return Scan{}, fmt.Errorf("unable to load report dates: %w", err)
 		}
 	}
-	plan := newPlan(s.cfg, req, releases, tracked, latest)
+	plan := newPlan(s.cfg, req, releases, tracked, dates)
 
 	var in Input
-	if len(tracked) > 0 && !plan.ReportDate.IsZero() {
+	if len(plan.Releases) > 0 && !plan.ReportDate.IsZero() {
 		in, err = s.loadInput(ctx, plan)
 		if err != nil {
 			return Scan{}, fmt.Errorf("unable to load disruption percentiles: %w", err)
@@ -67,7 +68,8 @@ func (s *Scanner) Scan(ctx context.Context, req Request) (Scan, error) {
 	log.WithFields(log.Fields{
 		"report_date": plan.ReportDate,
 		"replay":      plan.Replay,
-		"releases":    len(tracked),
+		"releases":    len(plan.Releases),
+		"skipped":     len(plan.Skipped),
 		"rows":        len(in.Rows),
 		"qualifying":  len(scan.Series),
 		"status":      scan.Status,

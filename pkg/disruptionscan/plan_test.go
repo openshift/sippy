@@ -95,20 +95,21 @@ func TestNewPlan(t *testing.T) {
 		release("5.0", nil, v1.DisruptionTrackingCap),
 		release("4.22", datePtr("2026-10-01"), v1.MetricsCap),
 	}
-	latest := map[string]civil.Date{"5.0": date("2026-12-01"), "4.23": date("2026-11-28")}
+	latest := ReportDates{Latest: map[string]civil.Date{"5.0": date("2026-12-01"), "4.23": date("2026-11-28")}}
 
 	current := newPlan(cfg, Request{}, releases, []string{"5.0", "4.23"}, latest)
 	assert.Equal(t, date("2026-12-01"), current.ReportDate, "current scan uses the latest report date")
 	assert.False(t, current.Replay)
 	assert.Equal(t, &PrevGABaseline{Release: "4.22", GADate: date("2026-10-01")}, current.PrevGA)
 	assert.Equal(t, []int{3, 7}, current.CurrentLookbacks)
-	assert.Equal(t, date("2026-11-29"), current.earliestCurrentDate(cfg), "covers the 3-report hold")
+	assert.Equal(t, date("2026-11-17"), current.earliestCurrentDate(cfg), "covers the 14-report freshness history")
+	assert.Equal(t, date("2026-11-29"), current.holdStart(cfg), "covers the 3-report hold")
 
 	replay := newPlan(cfg, Request{AsOf: datePtr("2026-11-15")}, releases, []string{"5.0"}, latest)
 	assert.Equal(t, date("2026-11-15"), replay.ReportDate)
 	assert.True(t, replay.Replay)
 
-	empty := newPlan(cfg, Request{}, releases, []string{"5.0"}, nil)
+	empty := newPlan(cfg, Request{}, releases, []string{"5.0"}, ReportDates{})
 	assert.True(t, empty.ReportDate.IsZero())
 	assert.Nil(t, empty.PrevGA)
 }
@@ -136,10 +137,10 @@ func TestNewPlanHeldPrevGAs(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			plan := newPlan(cfg, Request{AsOf: datePtr(tt.reportDate)}, releases, []string{"5.0"}, nil)
+			plan := newPlan(cfg, Request{AsOf: datePtr(tt.reportDate)}, releases, []string{"5.0"}, ReportDates{})
 			assert.Equal(t, tt.wantPrevGA, plan.PrevGA)
 			assert.Equal(t, tt.wantHeld, plan.HeldPrevGAs)
-			for d := plan.earliestCurrentDate(cfg); !d.After(plan.ReportDate); d = d.AddDays(1) {
+			for d := plan.holdStart(cfg); !d.After(plan.ReportDate); d = d.AddDays(1) {
 				assert.Equal(t, selectPrevGA(releases, d), plan.prevGAOn(d), "baseline on %s", d)
 			}
 		})
@@ -154,4 +155,47 @@ func TestPlanPrevGAOn(t *testing.T) {
 	assert.Equal(t, &newer, plan.prevGAOn(date("2026-11-30")))
 	assert.Nil(t, plan.prevGAOn(date("2026-09-30")), "no baseline before the first GA")
 	assert.Nil(t, Plan{}.prevGAOn(date("2026-11-30")))
+}
+
+func TestNewPlanSkipsReleasesNotInDevelopment(t *testing.T) {
+	cfg, err := DefaultConfig()
+	require.NoError(t, err)
+	devStart := func(r v1.Release, d string) v1.Release {
+		r.DevelopmentStartDate = datePtr(d)
+		return r
+	}
+	releases := []v1.Release{
+		release("4.22", datePtr("2026-10-01"), v1.MetricsCap),
+		release("5.0", datePtr("2026-11-03"), v1.DisruptionTrackingCap, v1.MetricsCap),
+		devStart(release("5.1", nil, v1.DisruptionTrackingCap), "2026-08-01"),
+		devStart(release("5.2", nil, v1.DisruptionTrackingCap), "2026-11-15"),
+	}
+	tracked := []string{"5.0", "5.1", "5.2"}
+	first := map[string]civil.Date{"5.0": date("2026-03-01"), "5.1": date("2026-08-05"), "5.2": date("2026-11-24")}
+	tests := []struct {
+		name       string
+		reportDate string
+		want       []string
+		// wantSkipped maps skipped releases to a fragment of their reason.
+		wantSkipped map[string]string
+	}{
+		{"before GA every release that has started reporting is scanned", "2026-11-02", []string{"5.0", "5.1"},
+			map[string]string{"5.2": "development starts on 2026-11-15"}},
+		{"GA on the report date skips the release", "2026-11-03", []string{"5.1"},
+			map[string]string{"5.0": "went GA on 2026-11-03", "5.2": "development starts"}},
+		{"development started but no report yet", "2026-11-20", []string{"5.1"},
+			map[string]string{"5.0": "went GA", "5.2": "first reported on 2026-11-24"}},
+		{"every release in development is scanned", "2026-12-01", []string{"5.1", "5.2"},
+			map[string]string{"5.0": "went GA"}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			plan := newPlan(cfg, Request{AsOf: datePtr(tt.reportDate)}, releases, tracked, ReportDates{First: first})
+			assert.Equal(t, tt.want, plan.Releases)
+			require.Len(t, plan.Skipped, len(tt.wantSkipped))
+			for _, s := range plan.Skipped {
+				assert.Contains(t, s.Reason, tt.wantSkipped[s.Release], s.Release)
+			}
+		})
+	}
 }

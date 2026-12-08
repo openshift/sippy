@@ -2,7 +2,9 @@ package disruptionscan
 
 import (
 	"encoding/json"
+	"fmt"
 	"slices"
+	"strings"
 	"testing"
 	"time"
 
@@ -72,6 +74,32 @@ func (f *fixture) series(key SeriesKey, jobRuns int, current map[int]Percentiles
 		}
 	}
 	return f
+}
+
+// history adds n quiet series with both baselines and current rows on the report date and every
+// date of the freshness history. jobRuns gives each series' job runs, and so its Relevance, by days
+// before the report date and series index.
+func (f *fixture) history(n int, jobRuns func(back, i int) int) {
+	quiet := Percentiles{P50: 1, P75: 1, P95: 1}
+	rd := date(reportDay)
+	for i := 0; i < n; i++ {
+		key := withBackend(awsKey, fmt.Sprintf("backend-%d-new-connections", i))
+		f.add(gaRelease, key, gaDate, 30, 500, quiet)
+		for back := 0; back <= f.cfg.Freshness.HistoryReports; back++ {
+			day := rd.AddDays(-back)
+			f.add(trackedRelease, key, daysAgoDate(f.cfg, day), 14, 100, quiet)
+			for _, lb := range []int{3, 7} {
+				f.add(trackedRelease, key, day, lb, jobRuns(back, i), quiet)
+			}
+		}
+	}
+}
+
+// dropLookback removes the tracked release's rows at a lookback.
+func (f *fixture) dropLookback(lookback int) {
+	f.rows = slices.DeleteFunc(f.rows, func(r PercentileRow) bool {
+		return r.Release == trackedRelease && r.LookbackDays == lookback
+	})
 }
 
 func (f *fixture) plan(replay bool) Plan {
@@ -388,6 +416,8 @@ func TestEvaluateFreshness(t *testing.T) {
 		wantState   FreshnessState
 		wantRelease Status
 		wantScan    Status
+		// wantReason is a fragment one of the freshness reasons must contain.
+		wantReason string
 	}{
 		{
 			name:      "fresh with no change",
@@ -491,6 +521,66 @@ func TestEvaluateFreshness(t *testing.T) {
 			wantState: FreshnessIncomplete, wantRelease: StatusIncomplete, wantScan: StatusIncomplete,
 		},
 		{
+			name: "relevance collapse with every row present is incomplete",
+			build: func(f *fixture) {
+				f.history(10, func(back, i int) int {
+					if back == 0 && i >= 2 {
+						return 10 // Relevance 1, below the floor
+					}
+					return 100
+				})
+			},
+			now:       onTime,
+			wantState: FreshnessIncomplete, wantRelease: StatusIncomplete, wantScan: StatusIncomplete,
+			wantReason: "2 series with a 3-day lookback pass the relevance floor on the report date versus a median of 10",
+		},
+		{
+			// TRT-3145: 130, 218 and 338 of about 1,100 series passed the floor on consecutive reports.
+			name: "gradual recovery from a relevance collapse stays incomplete",
+			build: func(f *fixture) {
+				relevantOn := map[int]int{2: 2, 1: 4, 0: 6}
+				f.history(10, func(back, i int) int {
+					if n, ok := relevantOn[back]; ok && i >= n {
+						return 10
+					}
+					return 100
+				})
+			},
+			now:       onTime,
+			wantState: FreshnessIncomplete, wantRelease: StatusIncomplete, wantScan: StatusIncomplete,
+			wantReason: "6 series with a 3-day lookback pass the relevance floor on the report date versus a median of 10",
+		},
+		{
+			name: "relevance within the ratio of the median is fresh",
+			build: func(f *fixture) {
+				f.history(10, func(back, i int) int {
+					if back == 0 && i >= 8 {
+						return 10
+					}
+					return 100
+				})
+			},
+			now:       onTime,
+			wantState: FreshnessFresh, wantRelease: StatusNoQualifyingChange, wantScan: StatusNoQualifyingChange,
+		},
+		{
+			name:      "missing days-ago baseline is incomplete",
+			build:     func(f *fixture) { f.series(awsKey, 100, nil).dropLookback(14) },
+			now:       onTime,
+			wantState: FreshnessIncomplete, wantRelease: StatusIncomplete, wantScan: StatusIncomplete,
+			wantReason: "no series on the report date joins to a 14-days-ago baseline row",
+		},
+		{
+			name:  "new release without a days-ago baseline yet is fresh",
+			build: func(f *fixture) { f.series(awsKey, 100, nil).dropLookback(14) },
+			plan: func(p *Plan) {
+				p.FirstReportDates = map[string]civil.Date{trackedRelease: rd.AddDays(-5)}
+			},
+			now:       onTime,
+			wantState: FreshnessFresh, wantRelease: StatusNoQualifyingChange, wantScan: StatusNoQualifyingChange,
+			wantReason: "no 14-days-ago baseline yet: the release first reported on 2026-11-26",
+		},
+		{
 			name:      "qualifying changes are reported even when incomplete",
 			build:     func(f *fixture) { f.series(awsKey, 100, map[int]Percentiles{0: {P50: 3, P75: 1, P95: 1}}) },
 			plan:      func(p *Plan) { p.PrevGA = nil },
@@ -514,6 +604,10 @@ func TestEvaluateFreshness(t *testing.T) {
 			assert.Equal(t, tt.wantScan, scan.Status)
 			if tt.wantState != FreshnessFresh {
 				assert.NotEmpty(t, rel.Freshness.Reasons)
+			}
+			if tt.wantReason != "" {
+				assert.True(t, slices.ContainsFunc(rel.Freshness.Reasons, func(r string) bool { return strings.Contains(r, tt.wantReason) }),
+					"want a reason containing %q, got %v", tt.wantReason, rel.Freshness.Reasons)
 			}
 		})
 	}
@@ -543,6 +637,8 @@ func TestScanStatusPrecedence(t *testing.T) {
 		{"missing beats stale", []Release{rel(FreshnessStale, 0), rel(FreshnessMissing, 0)}, StatusMissing},
 		{"stale beats incomplete", []Release{rel(FreshnessIncomplete, 0), rel(FreshnessStale, 0)}, StatusStale},
 		{"one incomplete", []Release{rel(FreshnessFresh, 0), rel(FreshnessIncomplete, 0)}, StatusIncomplete},
+		{"skipped releases do not affect the status", []Release{rel(FreshnessFresh, 0), {Status: StatusSkipped}}, StatusNoQualifyingChange},
+		{"every release skipped", []Release{{Status: StatusSkipped}, {Status: StatusSkipped}}, StatusAllReleasesSkipped},
 		{"none", nil, StatusNoTrackedReleases},
 	}
 	for _, tt := range tests {
@@ -610,7 +706,7 @@ func TestScanJSONContract(t *testing.T) {
 	assert.NotContains(t, got["config"], "source", "the source table is internal")
 
 	rel := got["releases"].([]any)[0].(map[string]any)
-	assert.Equal(t, map[string]any{"scanned": 1.0, "assessable": 1.0, "qualifying": 1.0}, rel["coverage"])
+	assert.Equal(t, map[string]any{"scanned": 1.0, "assessable": 1.0, "qualifying": 1.0, "baseline_gaps": []any{}}, rel["coverage"])
 	assert.Equal(t, "fresh", rel["freshness"].(map[string]any)["state"])
 
 	series := got["series"].([]any)[0].(map[string]any)
@@ -620,4 +716,49 @@ func TestScanJSONContract(t *testing.T) {
 	match := series["matched_rules"].([]any)[0].(map[string]any)
 	assert.Equal(t, "prev-ga-3d-p50", match["rule"])
 	assert.Equal(t, "prev_ga", match["baseline"])
+}
+
+// TestEvaluateBaselineGaps checks that coverage counts scanned series no rule on a baseline can
+// compare, such as minor upgrades without a prev-GA row across a major-version boundary.
+func TestEvaluateBaselineGaps(t *testing.T) {
+	minor := awsKey
+	minor.UpgradeType = "minor"
+	minorLowRelevance := withPlatform(minor, "gcp")
+	excluded := withBackend(minor, "kube-api-localhost-new-connections")
+	f := newFixture(t).
+		series(awsKey, 100, nil).
+		series(minor, 100, nil).
+		series(minorLowRelevance, 15, nil).
+		series(excluded, 100, nil)
+	f.rows = slices.DeleteFunc(f.rows, func(r PercentileRow) bool {
+		return r.Release == gaRelease && r.Key.UpgradeType == "minor"
+	})
+
+	scan := f.evaluate()
+	require.Len(t, scan.Releases, 1)
+	rel := scan.Releases[0]
+	assert.Equal(t, []BaselineGap{{Baseline: BaselinePrevGA, UpgradeType: "minor", Series: 2, RelevantSeries: 1}}, rel.Coverage.BaselineGaps,
+		"excluded backends are not counted")
+	assert.Equal(t, FreshnessFresh, rel.Freshness.State, "a partial gap is reported without changing freshness")
+}
+
+func TestEvaluateSkippedRelease(t *testing.T) {
+	f := newFixture(t).series(awsKey, 100, nil)
+	plan := f.plan(true)
+	plan.Skipped = []SkippedRelease{{Release: "4.23", Reason: "release went GA on 2026-11-20"}}
+	scan := Evaluate(f.cfg, plan, Input{Rows: f.rows}, time.Now())
+	assert.Equal(t, StatusNoQualifyingChange, scan.Status, "the skipped release does not affect the scan status")
+	require.Len(t, scan.Releases, 2)
+	assert.Equal(t, StatusSkipped, scan.Releases[1].Status)
+
+	b, err := json.Marshal(scan.Releases[1])
+	require.NoError(t, err)
+	var got map[string]any
+	require.NoError(t, json.Unmarshal(b, &got))
+	assert.Equal(t, "skipped", got["status"])
+	assert.Equal(t, "release went GA on 2026-11-20", got["skip_reason"])
+	assert.NotContains(t, got, "freshness", "a skipped release's data is not evaluated")
+
+	plan.Releases = nil
+	assert.Equal(t, StatusAllReleasesSkipped, Evaluate(f.cfg, plan, Input{Rows: f.rows}, time.Now()).Status)
 }

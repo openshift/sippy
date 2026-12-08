@@ -51,29 +51,65 @@ func selectPrevGA(releases []v1.Release, reportDate civil.Date) *PrevGABaseline 
 	return best
 }
 
-// newPlan fixes the report date and baselines. Without as_of the report date is the latest one any
-// tracked release has; latest holds each release's latest report date on or before as_of.
-func newPlan(cfg Config, req Request, releases []v1.Release, tracked []string, latest map[string]civil.Date) Plan {
+// newPlan fixes the report date, the releases to evaluate, and the baselines. Without as_of the
+// report date is the latest one any tracked release has.
+func newPlan(cfg Config, req Request, releases []v1.Release, tracked []string, dates ReportDates) Plan {
 	plan := Plan{
 		Releases:          tracked,
 		CurrentLookbacks:  cfg.currentLookbacks(),
-		LatestReportDates: latest,
+		LatestReportDates: dates.Latest,
+		FirstReportDates:  dates.First,
 	}
 	if req.AsOf != nil {
 		plan.ReportDate = *req.AsOf
 		plan.Replay = true
 	} else {
-		for _, d := range latest {
+		for _, d := range dates.Latest {
 			if d.After(plan.ReportDate) {
 				plan.ReportDate = d
 			}
 		}
 	}
 	if !plan.ReportDate.IsZero() {
+		plan.Releases, plan.Skipped = inDevelopment(releases, tracked, dates.First, plan.ReportDate)
 		plan.PrevGA = selectPrevGA(releases, plan.ReportDate)
 		plan.HeldPrevGAs = heldPrevGAs(cfg, plan, releases)
 	}
 	return plan
+}
+
+// inDevelopment splits tracked releases into those to scan on the report date and those to skip.
+// A release that has gone GA would be its own prev-GA baseline, comparing every series with its own
+// GA-date row, so the alerts only cover releases in development; a release that has not started
+// reporting would otherwise read as missing data.
+func inDevelopment(releases []v1.Release, tracked []string, first map[string]civil.Date, reportDate civil.Date) ([]string, []SkippedRelease) {
+	byName := make(map[string]v1.Release, len(releases))
+	for _, r := range releases {
+		byName[r.Release] = r
+	}
+	var active []string
+	var skipped []SkippedRelease
+	for _, name := range tracked {
+		if reason := skipReason(byName[name], first, reportDate); reason != "" {
+			skipped = append(skipped, SkippedRelease{Release: name, Reason: reason})
+		} else {
+			active = append(active, name)
+		}
+	}
+	return active, skipped
+}
+
+// skipReason returns why a release is not scanned on the report date, or "" when it is.
+func skipReason(r v1.Release, first map[string]civil.Date, reportDate civil.Date) string {
+	switch f, ok := first[r.Release]; {
+	case r.GADate != nil && !reportDate.Before(*r.GADate):
+		return fmt.Sprintf("release went GA on %s, on or before the report date; prev-GA deltas would compare it with its own GA-date rows", r.GADate)
+	case r.DevelopmentStartDate != nil && r.DevelopmentStartDate.After(reportDate):
+		return fmt.Sprintf("release development starts on %s, after the report date", r.DevelopmentStartDate)
+	case ok && f.After(reportDate):
+		return fmt.Sprintf("release first reported on %s, after the report date", f)
+	}
+	return ""
 }
 
 // heldPrevGAs selects the baselines in effect on the current report dates before the report
@@ -83,7 +119,7 @@ func heldPrevGAs(cfg Config, plan Plan, releases []v1.Release) []PrevGABaseline 
 		return nil
 	}
 	var held []PrevGABaseline
-	for d := plan.earliestCurrentDate(cfg); d.Before(plan.PrevGA.GADate); d = d.AddDays(1) {
+	for d := plan.holdStart(cfg); d.Before(plan.PrevGA.GADate); d = d.AddDays(1) {
 		if b := selectPrevGA(releases, d); b != nil && !slices.Contains(held, *b) {
 			held = append(held, *b)
 		}

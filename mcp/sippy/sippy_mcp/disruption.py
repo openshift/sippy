@@ -92,8 +92,10 @@ class DisruptionScanService:
         """Read the disruption scan for the latest report date (GET /api/disruption/scan).
 
         Returns {"scan": ...} with status (qualifying_changes, no_qualifying_change, stale, missing,
-        incomplete, or no_tracked_releases), per-release coverage and freshness, the baselines used,
-        and qualifying series ranked by severity. Each series lists matched rules, deltas against the
+        incomplete, all_releases_skipped, or no_tracked_releases), per-release coverage (including
+        baseline gaps) and freshness, the baselines used, and qualifying series ranked by severity.
+        Releases that went GA or had not started reporting are listed with status skipped and a
+        skip_reason. Each series lists matched rules, deltas against the
         previous GA and 14-days-ago baselines, Relevance, job runs, and whether the current value is
         within its 90-day range. Report dates lag one day: the value for May 10 covers May 9.
 
