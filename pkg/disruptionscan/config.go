@@ -108,6 +108,10 @@ type FreshnessConfig struct {
 	// MinSeriesRatio flags a release as incomplete when its report date has fewer than this
 	// fraction of the series present on the prior report date, which indicates a partial load.
 	MinSeriesRatio float64 `yaml:"min_series_ratio" json:"min_series_ratio"`
+	// HistoryReports is how many previous report dates the relevance check compares with. A load can
+	// keep every row while job runs collapse, so the series passing the relevance floor at each rule
+	// lookback are compared with their median over these reports, which a gradual recovery cannot hide.
+	HistoryReports int `yaml:"history_reports" json:"history_reports"`
 }
 
 // Rule flags a series when its delta against a baseline reaches a threshold on enough consecutive reports.
@@ -201,6 +205,9 @@ func (c *Config) validate() error {
 	// Written so NaN fails: every comparison with NaN is false.
 	if !(c.Freshness.MinSeriesRatio >= 0 && c.Freshness.MinSeriesRatio <= 1) {
 		return fmt.Errorf("freshness.min_series_ratio must be between 0 and 1")
+	}
+	if c.Freshness.HistoryReports < 1 {
+		return fmt.Errorf("freshness.history_reports must be at least 1")
 	}
 	if len(c.Rules) == 0 {
 		return fmt.Errorf("at least one rule is required")

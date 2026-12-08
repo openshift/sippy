@@ -29,7 +29,7 @@ func NewBigQueryScanner(client *bq.Client, cfg Config) *Scanner {
 		loadReleases: func(ctx context.Context) ([]v1.Release, error) {
 			return api.GetReleasesFromBigQuery(ctx, client)
 		},
-		loadLatestDates: loader.latestReportDates,
+		loadReportDates: loader.reportDates,
 		loadInput:       loader.input,
 		now:             time.Now,
 	}
@@ -92,36 +92,45 @@ type rangeBQRow struct {
 	Reports      int64   `bigquery:"Reports"`
 }
 
-type latestBQRow struct {
-	Release          string     `bigquery:"Release"`
-	LatestReportDate civil.Date `bigquery:"LatestReportDate"`
+type reportDatesBQRow struct {
+	Release         string     `bigquery:"Release"`
+	FirstReportDate civil.Date `bigquery:"FirstReportDate"`
+	// LatestReportDate is NULL in a replay when the release has no report on or before as_of.
+	LatestReportDate bigquery.NullDate `bigquery:"LatestReportDate"`
 }
 
 func (l bigQueryLoader) table() string {
 	return "`" + l.cfg.Source.Table + "`"
 }
 
-func (l bigQueryLoader) latestReportDates(ctx context.Context, releases []string, asOf *civil.Date) (map[string]civil.Date, error) {
+// reportDates reads each release's first report date over all time, so a replay can tell a release
+// that had not started reporting, and its latest report date on or before as_of.
+func (l bigQueryLoader) reportDates(ctx context.Context, releases []string, asOf *civil.Date) (ReportDates, error) {
 	params := []bigquery.QueryParameter{{Name: "Releases", Value: releases}}
-	bound := ""
+	latest := "MAX(ReportDate)"
 	if asOf != nil {
-		bound = "\n  AND ReportDate <= @AsOf"
+		latest = "MAX(IF(ReportDate <= @AsOf, ReportDate, NULL))"
 		params = append(params, bigquery.QueryParameter{Name: "AsOf", Value: *asOf})
 	}
-	q := l.client.Query(ctx, bqlabel.DisruptionScanLatestDates, `SELECT Release, MAX(ReportDate) AS LatestReportDate
+	q := l.client.Query(ctx, bqlabel.DisruptionScanLatestDates, `SELECT Release,
+    MIN(ReportDate) AS FirstReportDate,
+    `+latest+` AS LatestReportDate
 FROM `+l.table()+`
-WHERE Release IN UNNEST(@Releases)`+bound+`
+WHERE Release IN UNNEST(@Releases)
 GROUP BY Release`)
 	q.Parameters = params
-	rows, err := readAll[latestBQRow](ctx, q)
+	rows, err := readAll[reportDatesBQRow](ctx, q)
 	if err != nil {
-		return nil, err
+		return ReportDates{}, err
 	}
-	latest := make(map[string]civil.Date, len(rows))
+	dates := ReportDates{Latest: make(map[string]civil.Date, len(rows)), First: make(map[string]civil.Date, len(rows))}
 	for _, r := range rows {
-		latest[r.Release] = r.LatestReportDate
+		dates.First[r.Release] = r.FirstReportDate
+		if r.LatestReportDate.Valid {
+			dates.Latest[r.Release] = r.LatestReportDate.Date
+		}
 	}
-	return latest, nil
+	return dates, nil
 }
 
 func (l bigQueryLoader) input(ctx context.Context, plan Plan) (Input, error) {
@@ -136,7 +145,8 @@ func (l bigQueryLoader) input(ctx context.Context, plan Plan) (Input, error) {
 	return Input{Rows: rows, Ranges: ranges}, nil
 }
 
-// percentileRows loads current rows for the hold window plus both baselines in one query. Only
+// percentileRows loads current rows for the hold and freshness history windows, plus both baselines,
+// in one query. Only
 // parameter names are formatted into the SQL; every value is a parameter.
 func (l bigQueryLoader) percentileRows(ctx context.Context, plan Plan) ([]PercentileRow, error) {
 	currentStart := plan.earliestCurrentDate(l.cfg)
@@ -146,7 +156,7 @@ func (l bigQueryLoader) percentileRows(ctx context.Context, plan Plan) ([]Percen
 		{Name: "CurrentStart", Value: currentStart},
 		{Name: "ReportDate", Value: plan.ReportDate},
 		{Name: "CurrentLookbacks", Value: toInt64s(plan.CurrentLookbacks)},
-		{Name: "DaysAgoStart", Value: daysAgoDate(l.cfg, currentStart)},
+		{Name: "DaysAgoStart", Value: daysAgoDate(l.cfg, plan.holdStart(l.cfg))},
 		{Name: "DaysAgoEnd", Value: daysAgoDate(l.cfg, plan.ReportDate)},
 		{Name: "DaysAgoLookback", Value: ago.LookbackDays},
 		{Name: "DaysAgoMinJobRuns", Value: ago.MinJobRuns},

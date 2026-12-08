@@ -79,12 +79,18 @@ type PrevGABaseline struct {
 type Plan struct {
 	ReportDate civil.Date
 	// Replay is true when the caller chose the report date with as_of.
-	Replay   bool
+	Replay bool
+	// Releases are the tracked releases the scan evaluates on the report date.
 	Releases []string
+	// Skipped are tracked releases that are not in development with data on the report date.
+	Skipped []SkippedRelease
 	// CurrentLookbacks are the current-side lookbacks loaded; the rules' lookbacks unless a caller needs more.
 	CurrentLookbacks []int
 	// LatestReportDates holds each release's latest report date on or before ReportDate.
 	LatestReportDates map[string]civil.Date
+	// FirstReportDates holds each release's first report date, which tells a missing days-ago
+	// baseline that cannot exist yet apart from one that failed to load.
+	FirstReportDates map[string]civil.Date
 	// PrevGA is the previous GA baseline in effect on the report date.
 	PrevGA *PrevGABaseline
 	// HeldPrevGAs are the baselines in effect on earlier current report dates, before PrevGA's
@@ -113,10 +119,30 @@ func (p Plan) prevGAOn(d civil.Date) *PrevGABaseline {
 	return best
 }
 
+// ReportDates holds report dates per release, as loaded before a plan is made.
+type ReportDates struct {
+	// Latest is each release's latest report date, on or before as_of for a replay.
+	Latest map[string]civil.Date
+	// First is each release's first report date, regardless of as_of.
+	First map[string]civil.Date
+}
+
+// SkippedRelease is a tracked release the scan does not evaluate on the report date, and why.
+type SkippedRelease struct {
+	Release string
+	Reason  string
+}
+
 // earliestCurrentDate is the first report date the evaluator needs current rows for: enough for
-// the longest hold and for comparing series counts with the prior report.
+// the longest hold and for comparing series counts with earlier reports.
 func (p Plan) earliestCurrentDate(cfg Config) civil.Date {
-	return p.ReportDate.AddDays(-max(cfg.maxHold()-1, 1))
+	return p.ReportDate.AddDays(-max(cfg.maxHold()-1, cfg.Freshness.HistoryReports, 1))
+}
+
+// holdStart is the first report date a rule's hold reaches back to. Baselines are only needed from
+// here on, since earlier current rows are read only for series counts.
+func (p Plan) holdStart(cfg Config) civil.Date {
+	return p.ReportDate.AddDays(-(cfg.maxHold() - 1))
 }
 
 // daysAgoDate returns the baseline report date for a current report date.
@@ -141,6 +167,10 @@ const (
 	StatusMissing            Status = "missing"
 	StatusIncomplete         Status = "incomplete"
 	StatusNoTrackedReleases  Status = "no_tracked_releases"
+	// StatusSkipped marks a tracked release that is not scanned on the report date; see Release.SkipReason.
+	StatusSkipped Status = "skipped"
+	// StatusAllReleasesSkipped means every tracked release was skipped on the report date.
+	StatusAllReleasesSkipped Status = "all_releases_skipped"
 )
 
 // FreshnessState describes whether a release's data supports a conclusion.
@@ -178,10 +208,13 @@ type Baselines struct {
 
 // Release reports one tracked release's outcome, coverage and freshness.
 type Release struct {
-	Release   string    `json:"release"`
-	Status    Status    `json:"status"`
-	Coverage  Coverage  `json:"coverage"`
-	Freshness Freshness `json:"freshness"`
+	Release string `json:"release"`
+	Status  Status `json:"status"`
+	// SkipReason explains a skipped release: it went GA, or it had not started reporting yet.
+	SkipReason string   `json:"skip_reason,omitempty"`
+	Coverage   Coverage `json:"coverage"`
+	// Freshness is omitted for skipped releases, whose data is not evaluated.
+	Freshness Freshness `json:"freshness,omitzero"`
 }
 
 // Coverage counts series at each stage of the scan.
@@ -191,6 +224,20 @@ type Coverage struct {
 	// Assessable series also pass the relevance and backend filters and have a baseline for at least one rule.
 	Assessable int `json:"assessable"`
 	Qualifying int `json:"qualifying"`
+	// BaselineGaps count scanned series with no row for a baseline the rules use, so a gap such as
+	// minor upgrades lacking a prev-GA row across a major-version boundary is visible even when the
+	// release is otherwise fresh.
+	BaselineGaps []BaselineGap `json:"baseline_gaps"`
+}
+
+// BaselineGap counts scanned series of one upgrade type, outside the excluded backends, that no rule
+// on a baseline can compare.
+type BaselineGap struct {
+	Baseline    BaselineKind `json:"baseline"`
+	UpgradeType string       `json:"upgrade_type"`
+	Series      int          `json:"series"`
+	// RelevantSeries also pass the relevance floor at one of the baseline's rule lookbacks.
+	RelevantSeries int `json:"relevant_series"`
 }
 
 // Freshness explains whether a release's data is current and complete.

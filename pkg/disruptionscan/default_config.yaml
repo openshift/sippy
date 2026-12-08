@@ -6,14 +6,15 @@
 # Keep them at least as sensitive as those alerts.
 source:
   table: openshift-ci-data-analysis.ci_data.BackendDisruptionPercentilesByDateWithRelevanceV5
-# Scope filters reproduce the delta views' WHERE clauses. An empty list does not filter that
-# dimension, which scans a superset of the views.
+# Scope filters reproduce the delta views' WHERE clauses, because the alerts read the views and
+# scanning a superset flags series the views exclude on purpose (single-node upgrades, for example).
+# An empty list does not filter that dimension.
 scope:
-  platforms: []
-  architectures: []
-  networks: []
-  topologies: []
-  upgrade_types: []
+  platforms: [aws, azure, gcp, metal, vsphere]
+  architectures: [amd64]
+  networks: [sdn, ovn]
+  topologies: [ha, external]
+  upgrade_types: [minor, micro, none]
 filters:
   min_relevance: 2
   exclude_backends:
@@ -31,6 +32,7 @@ history:
 freshness:
   max_report_age_days: 2
   min_series_ratio: 0.8
+  history_reports: 14
 rules:
   - name: prev-ga-3d-p50
     baseline: prev_ga
