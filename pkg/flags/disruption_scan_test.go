@@ -13,8 +13,10 @@ import (
 )
 
 func TestDisruptionScanFlagsNewScanner(t *testing.T) {
+	valid := filepath.Join("..", "..", "config", "disruption-scan.yaml")
 	invalid := filepath.Join(t.TempDir(), "scan.yaml")
 	require.NoError(t, os.WriteFile(invalid, []byte("rules: []\n"), 0o600))
+	missing := filepath.Join(t.TempDir(), "missing.yaml")
 
 	tests := []struct {
 		name        string
@@ -23,12 +25,12 @@ func TestDisruptionScanFlagsNewScanner(t *testing.T) {
 		wantScanner bool
 		wantErr     bool
 	}{
-		{name: "disabled by default", client: &bq.Client{}},
-		{name: "disabled ignores the config file", args: []string{"--disruption-scan-config", invalid}, client: &bq.Client{}},
-		{name: "enabled with BigQuery", args: []string{"--enable-disruption-scan"}, client: &bq.Client{}, wantScanner: true},
-		{name: "enabled without BigQuery stays off", args: []string{"--enable-disruption-scan"}},
-		{name: "enabled with an invalid file fails", args: []string{"--enable-disruption-scan", "--disruption-scan-config", invalid}, client: &bq.Client{}, wantErr: true},
-		{name: "invalid file fails even without BigQuery", args: []string{"--enable-disruption-scan", "--disruption-scan-config", invalid}, wantErr: true},
+		{name: "disabled without a config file", client: &bq.Client{}},
+		{name: "config file with BigQuery", args: []string{"--disruption-scan-config", valid}, client: &bq.Client{}, wantScanner: true},
+		{name: "config file without BigQuery stays off", args: []string{"--disruption-scan-config", valid}},
+		{name: "invalid file fails", args: []string{"--disruption-scan-config", invalid}, client: &bq.Client{}, wantErr: true},
+		{name: "invalid file fails even without BigQuery", args: []string{"--disruption-scan-config", invalid}, wantErr: true},
+		{name: "missing file fails", args: []string{"--disruption-scan-config", missing}, client: &bq.Client{}, wantErr: true},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

@@ -169,8 +169,10 @@ ignored. Omitting the flag disables delegation.
 
 ## Disruption scan
 
-`sippy serve --enable-disruption-scan` serves `GET /api/disruption/scan` when BigQuery is configured.
-Leave it off on public deployments: every uncached scan runs BigQuery queries.
-`--disruption-scan-config <file>` replaces the rules embedded from
-[pkg/disruptionscan/default_config.yaml](../pkg/disruptionscan/default_config.yaml). The fields are
-documented on the `Config` types in [pkg/disruptionscan/config.go](../pkg/disruptionscan/config.go).
+`sippy serve --disruption-scan-config <file>` serves `GET /api/disruption/scan` with the rules in
+that file when BigQuery is configured. The rules live in [disruption-scan.yaml](disruption-scan.yaml),
+which the image copies to `/config/disruption-scan.yaml`. Set the flag on authenticated deployments
+only: every uncached scan runs BigQuery queries. Without the flag no file is read and the scan is off.
+An unreadable or invalid file stops the server; a valid file without BigQuery logs a warning and
+leaves the scan off. The fields are documented on the `Config` types in
+[pkg/disruptionscan/config.go](../pkg/disruptionscan/config.go).

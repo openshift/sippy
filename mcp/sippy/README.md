@@ -67,7 +67,7 @@ validated strictly (no type coercion), and mutations are never retried.
 
 Read-only tools over Sippy's disruption percentile scan; see
 [pkg/api/README.md](../../pkg/api/README.md#disruption-scan). Only authenticated Sippy serves the
-scan (`--enable-disruption-scan`).
+scan (`--disruption-scan-config`).
 
 | Tool | REST mapping | Notes |
 | --- | --- | --- |

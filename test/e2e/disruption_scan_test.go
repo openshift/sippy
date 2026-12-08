@@ -27,7 +27,7 @@ func disruptionScanGet(t *testing.T, path string) (int, []byte) {
 }
 
 // disruptionScanEnabled reports whether the e2e server serves the scan. scripts/e2e.sh passes
-// --enable-disruption-scan, but the scan also needs BigQuery, which the postgres data provider lacks.
+// --disruption-scan-config, but the scan also needs BigQuery, which the postgres data provider lacks.
 func disruptionScanEnabled(t *testing.T) bool {
 	t.Helper()
 	var capabilities []string

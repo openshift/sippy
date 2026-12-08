@@ -134,7 +134,7 @@ func TestJSONDisruptionScan(t *testing.T) {
 	}{
 		{"replay", ok, "?as_of=2026-11-20", http.StatusOK, `"status":"no_qualifying_change"`},
 		{"bad as_of is rejected before checking BigQuery", nil, "?as_of=yesterday", http.StatusBadRequest, "YYYY-MM-DD"},
-		{"scan not enabled", nil, "", http.StatusNotImplemented, "requires --enable-disruption-scan"},
+		{"scan not enabled", nil, "", http.StatusNotImplemented, "requires --disruption-scan-config"},
 		{
 			"request error from the scanner", scanRunnerFunc(func(context.Context, disruptionscan.Request) (disruptionscan.Scan, error) {
 				return disruptionscan.Scan{}, fmt.Errorf("wrapped: %w", &disruptionscan.RequestError{})
@@ -199,7 +199,7 @@ func TestJSONDisruptionScan(t *testing.T) {
 }
 
 // TestDisruptionScanCapability checks that only a server given a scanner, which serve.go does only
-// with --enable-disruption-scan, advertises and serves the route.
+// with --disruption-scan-config, advertises and serves the route.
 func TestDisruptionScanCapability(t *testing.T) {
 	ok := scanRunnerFunc(func(context.Context, disruptionscan.Request) (disruptionscan.Scan, error) {
 		return disruptionscan.Scan{Status: disruptionscan.StatusNoQualifyingChange}, nil

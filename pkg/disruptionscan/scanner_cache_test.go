@@ -187,11 +187,9 @@ func civilToday() *civil.Date {
 }
 
 func TestNewConfigDigest(t *testing.T) {
-	base, err := DefaultConfig()
-	require.NoError(t, err)
+	base := repoConfig(t)
 	digest := func(mutate func(*Config)) string {
-		cfg, err := DefaultConfig()
-		require.NoError(t, err)
+		cfg := repoConfig(t)
 		mutate(&cfg)
 		d, err := newConfigDigest(cfg)
 		require.NoError(t, err)

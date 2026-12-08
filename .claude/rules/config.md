@@ -37,3 +37,4 @@ This file is an **overlay** applied on top of the generated config. Use it to:
 
 * `config/views.yaml` / `config/qe-views.yaml` / `config/seed-views.yaml` — Component Readiness view definitions.
 * `config/e2e-openshift.yaml` — configuration used during e2e testing.
+* `config/disruption-scan.yaml`: disruption scan rules. Passing it with `--disruption-scan-config` enables `/api/disruption/scan`, so only authenticated deployments get it. Fields are documented on the `Config` types in `pkg/disruptionscan/config.go`.

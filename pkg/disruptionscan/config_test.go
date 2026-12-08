@@ -10,9 +10,8 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-func TestDefaultConfigCarriesAlertRules(t *testing.T) {
-	cfg, err := DefaultConfig()
-	require.NoError(t, err)
+func TestRepoConfigCarriesAlertRules(t *testing.T) {
+	cfg := repoConfig(t)
 
 	t.Run("filters and baselines", func(t *testing.T) {
 		assert.Equal(t, 2, cfg.Filters.MinRelevance)
@@ -79,8 +78,7 @@ func TestDefaultConfigCarriesAlertRules(t *testing.T) {
 }
 
 func TestExcludesBackend(t *testing.T) {
-	cfg, err := DefaultConfig()
-	require.NoError(t, err)
+	cfg := repoConfig(t)
 	tests := []struct {
 		backend string
 		want    bool
@@ -118,7 +116,7 @@ func TestScopeFilter(t *testing.T) {
 }
 
 func TestParseConfigRejectsInvalid(t *testing.T) {
-	valid := string(defaultConfigYAML)
+	valid := repoConfigYAML(t)
 	tests := []struct {
 		name    string
 		mutate  func(string) string
@@ -162,7 +160,7 @@ func TestParseConfigRejectsInvalid(t *testing.T) {
 func TestLoadConfig(t *testing.T) {
 	dir := t.TempDir()
 	customPath := filepath.Join(dir, "scan.yaml")
-	custom := strings.Replace(string(defaultConfigYAML), "min_relevance: 2", "min_relevance: 5", 1)
+	custom := strings.Replace(repoConfigYAML(t), "min_relevance: 2", "min_relevance: 5", 1)
 	require.NoError(t, os.WriteFile(customPath, []byte(custom), 0o600))
 
 	tests := []struct {
@@ -171,8 +169,9 @@ func TestLoadConfig(t *testing.T) {
 		wantErr          bool
 		wantMinRelevance int
 	}{
-		{"empty path loads the embedded default", "", false, 2},
-		{"file overrides the default", customPath, false, 5},
+		{"repo config", repoConfigPath, false, 2},
+		{"custom file", customPath, false, 5},
+		{"empty path", "", true, 0},
 		{"missing file", filepath.Join(dir, "missing.yaml"), true, 0},
 	}
 	for _, tt := range tests {

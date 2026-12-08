@@ -2,7 +2,6 @@ package disruptionscan
 
 import (
 	"bytes"
-	_ "embed"
 	"errors"
 	"fmt"
 	"io"
@@ -13,9 +12,6 @@ import (
 	"gopkg.in/yaml.v3"
 	"k8s.io/apimachinery/pkg/util/sets"
 )
-
-//go:embed default_config.yaml
-var defaultConfigYAML []byte
 
 // tableNamePattern restricts source.table to a project.dataset.table reference, because it is
 // formatted into SQL rather than passed as a parameter.
@@ -43,7 +39,7 @@ const (
 )
 
 // Config holds every tunable of the scan so rule changes need no code change. It is the schema of
-// default_config.yaml and of the file given with --disruption-scan-config; the YAML keys are the
+// config/disruption-scan.yaml, the file given with --disruption-scan-config; the YAML keys are the
 // yaml tags below. Unknown keys, additional YAML documents, non-finite numbers and negative
 // thresholds are rejected, and an invalid file stops the server.
 type Config struct {
@@ -62,13 +58,13 @@ type Config struct {
 
 // SourceConfig names the BigQuery table holding daily disruption percentiles.
 type SourceConfig struct {
-	// Table is a project.dataset.table reference, by default
+	// Table is a project.dataset.table reference, normally
 	// BackendDisruptionPercentilesByDateWithRelevanceV5.
 	Table string `yaml:"table"`
 }
 
-// ScopeConfig restricts which series are scanned. The defaults copy the V5 delta views' WHERE lists,
-// because the alerts read the views. An empty list leaves that dimension unrestricted.
+// ScopeConfig restricts which series are scanned. config/disruption-scan.yaml copies the V5 delta
+// views' WHERE lists, because the alerts read the views. An empty list leaves that dimension unrestricted.
 type ScopeConfig struct {
 	Platforms     []string `yaml:"platforms" json:"platforms"`
 	Architectures []string `yaml:"architectures" json:"architectures"`
@@ -150,16 +146,8 @@ func (r Rule) threshold(platform string) float64 {
 	return r.ThresholdSeconds
 }
 
-// DefaultConfig returns the embedded configuration, which carries the alert-parity rules.
-func DefaultConfig() (Config, error) {
-	return ParseConfig(defaultConfigYAML)
-}
-
-// LoadConfig reads a config file, or returns the default config when path is empty.
+// LoadConfig reads and validates a config file.
 func LoadConfig(path string) (Config, error) {
-	if path == "" {
-		return DefaultConfig()
-	}
 	data, err := os.ReadFile(path)
 	if err != nil {
 		return Config{}, fmt.Errorf("unable to read disruption scan config %s: %w", path, err)

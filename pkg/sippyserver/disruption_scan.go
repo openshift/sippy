@@ -18,7 +18,7 @@ import (
 // disruptionScanPath is the REST path of the disruption scan.
 const disruptionScanPath = "/api/disruption/scan"
 
-// disruptionScanCapabilities limits the route to servers started with --enable-disruption-scan, so
+// disruptionScanCapabilities limits the route to servers started with --disruption-scan-config, so
 // public Sippy neither serves it (cached or not) nor advertises it in /api.
 var disruptionScanCapabilities = []string{ComponentReadinessCapability, DisruptionScanCapability}
 
@@ -28,7 +28,7 @@ type disruptionScanRunner interface {
 }
 
 // SetDisruptionScanner enables the disruption scan endpoint. Called during server setup when
-// --enable-disruption-scan is set and BigQuery is available.
+// --disruption-scan-config is set and BigQuery is available.
 func (s *Server) SetDisruptionScanner(scanner disruptionScanRunner) {
 	s.disruptionScanner = scanner
 }
@@ -84,7 +84,7 @@ func (s *Server) jsonDisruptionScan(w http.ResponseWriter, req *http.Request) {
 		return
 	}
 	if s.disruptionScanner == nil {
-		failureResponse(w, http.StatusNotImplemented, "the disruption scan requires --enable-disruption-scan and BigQuery configuration")
+		failureResponse(w, http.StatusNotImplemented, "the disruption scan requires --disruption-scan-config and BigQuery configuration")
 		return
 	}
 

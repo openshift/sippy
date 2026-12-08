@@ -244,7 +244,7 @@ set -- \
   --listen-metrics ":12112" \
   --database-dsn="$SIPPY_E2E_DSN" \
   --enable-write-endpoints \
-  --enable-disruption-scan \
+  --disruption-scan-config config/disruption-scan.yaml \
   --log-level debug \
   --views config/seed-views.yaml \
   --redis-url="$REDIS_URL" \
