@@ -65,6 +65,8 @@ type SourceConfig struct {
 
 // ScopeConfig restricts which series are scanned. config/disruption-scan.yaml copies the V5 delta
 // views' WHERE lists, because the alerts read the views. An empty list leaves that dimension unrestricted.
+// UpgradeTypes filter by upgrade class: a major upgrade from the release's immediate predecessor
+// counts as minor, and other major upgrades are never scanned, as in the views.
 type ScopeConfig struct {
 	Platforms     []string `yaml:"platforms" json:"platforms"`
 	Architectures []string `yaml:"architectures" json:"architectures"`
