@@ -712,7 +712,7 @@ Endpoint: `/api/disruption/scan`
 
 Read-only scan of V5 disruption percentiles against the alert-parity rules, for every release with
 the `disruptionTracking` capability that is in development on the report date. Served only when
-`sippy serve` runs with `--enable-disruption-scan` and BigQuery (`501` otherwise); see
+`sippy serve` runs with `--disruption-scan-config` and BigQuery (`501` otherwise); see
 [config/README.md](../../config/README.md#disruption-scan). Computed scans are cached; a cached
 response has `cached: true` and keeps its original `generated_at`.
 

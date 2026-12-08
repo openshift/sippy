@@ -43,8 +43,7 @@ type fixture struct {
 }
 
 func newFixture(t *testing.T) *fixture {
-	cfg, err := DefaultConfig()
-	require.NoError(t, err)
+	cfg := repoConfig(t)
 	return &fixture{t: t, cfg: cfg}
 }
 

@@ -18,6 +18,6 @@ const (
 	WriteEndpointsCapability = "write_endpoints"
 
 	// DisruptionScanCapability is whether this server serves the disruption scan, enabled with
-	// --enable-disruption-scan so only authenticated deployments pay for its BigQuery queries.
+	// --disruption-scan-config so only authenticated deployments pay for its BigQuery queries.
 	DisruptionScanCapability = "disruption_scan"
 )

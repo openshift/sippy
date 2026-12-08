@@ -64,8 +64,7 @@ FROM `+"`"+view+"`")
 // functionalScanner tracks the given releases regardless of their capabilities, since granting
 // disruptionTracking in ci_data.Releases is a data change outside these tests.
 func functionalScanner(t *testing.T, client *bq.Client, track sets.Set[string]) *Scanner {
-	cfg, err := DefaultConfig()
-	require.NoError(t, err)
+	cfg := repoConfig(t)
 	s, err := NewBigQueryScanner(client, cfg)
 	require.NoError(t, err)
 	load := s.loadReleases

@@ -1,6 +1,6 @@
-# Default disruption scan configuration, embedded in the sippy binary.
-# Override with `sippy serve --disruption-scan-config <file>`. The fields are documented on the
-# Config types in config.go.
+# Disruption scan configuration. Passing it with `sippy serve --disruption-scan-config <file>`
+# enables GET /api/disruption/scan, so pass it only to authenticated deployments. The fields are
+# documented on the Config types in pkg/disruptionscan/config.go.
 #
 # The prev_ga rules on the 3 day lookback mirror the DisruptionRegression* alerts in
 # continuous-release-jobs/config/clusters/dpcr/services/trt-monitoring/prometheus-trt-rules.yaml.

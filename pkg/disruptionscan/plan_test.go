@@ -89,8 +89,7 @@ func TestSelectPrevGA(t *testing.T) {
 }
 
 func TestNewPlan(t *testing.T) {
-	cfg, err := DefaultConfig()
-	require.NoError(t, err)
+	cfg := repoConfig(t)
 	releases := []v1.Release{
 		release("5.0", nil, v1.DisruptionTrackingCap),
 		release("4.22", datePtr("2026-10-01"), v1.MetricsCap),
@@ -115,8 +114,7 @@ func TestNewPlan(t *testing.T) {
 }
 
 func TestNewPlanHeldPrevGAs(t *testing.T) {
-	cfg, err := DefaultConfig()
-	require.NoError(t, err)
+	cfg := repoConfig(t)
 	releases := []v1.Release{
 		release("5.0", nil, v1.DisruptionTrackingCap),
 		release("4.22", datePtr("2026-10-01"), v1.MetricsCap),
@@ -158,8 +156,7 @@ func TestPlanPrevGAOn(t *testing.T) {
 }
 
 func TestNewPlanSkipsReleasesNotInDevelopment(t *testing.T) {
-	cfg, err := DefaultConfig()
-	require.NoError(t, err)
+	cfg := repoConfig(t)
 	devStart := func(r v1.Release, d string) v1.Release {
 		r.DevelopmentStartDate = datePtr(d)
 		return r

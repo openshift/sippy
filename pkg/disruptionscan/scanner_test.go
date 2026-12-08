@@ -14,8 +14,7 @@ import (
 )
 
 func testScanner(t *testing.T, releases []v1.Release, dates ReportDates) (*Scanner, *[]Plan) {
-	cfg, err := DefaultConfig()
-	require.NoError(t, err)
+	cfg := repoConfig(t)
 	var plans []Plan
 	return &Scanner{
 		cfg:          cfg,
