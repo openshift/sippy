@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"slices"
 	"testing"
 
 	"cloud.google.com/go/civil"
@@ -133,7 +134,7 @@ func TestJSONDisruptionScan(t *testing.T) {
 	}{
 		{"replay", ok, "?as_of=2026-11-20", http.StatusOK, `"status":"no_qualifying_change"`},
 		{"bad as_of is rejected before checking BigQuery", nil, "?as_of=yesterday", http.StatusBadRequest, "YYYY-MM-DD"},
-		{"no BigQuery", nil, "", http.StatusNotImplemented, "requires BigQuery"},
+		{"scan not enabled", nil, "", http.StatusNotImplemented, "requires --enable-disruption-scan"},
 		{
 			"request error from the scanner", scanRunnerFunc(func(context.Context, disruptionscan.Request) (disruptionscan.Scan, error) {
 				return disruptionscan.Scan{}, fmt.Errorf("wrapped: %w", &disruptionscan.RequestError{})
@@ -159,14 +160,15 @@ func TestJSONDisruptionScan(t *testing.T) {
 		})
 	}
 
-	t.Run("route is gated on the component readiness capability", func(t *testing.T) {
+	t.Run("route is gated on the disruption scan capability", func(t *testing.T) {
 		tests := []struct {
 			name         string
 			capabilities []string
 			wantStatus   int
 			wantBody     string
 		}{
-			{"capability present reaches the handler", []string{ComponentReadinessCapability}, http.StatusOK, `"status":"no_qualifying_change"`},
+			{"both capabilities reach the handler", []string{ComponentReadinessCapability, DisruptionScanCapability}, http.StatusOK, `"status":"no_qualifying_change"`},
+			{"component readiness alone is not enough", []string{ComponentReadinessCapability}, http.StatusNotImplemented, "not capable"},
 			{"capability missing is unsupported", nil, http.StatusNotImplemented, "not capable"},
 			{"other capabilities are not enough", []string{LocalDBCapability}, http.StatusNotImplemented, "not capable"},
 		}
@@ -194,4 +196,62 @@ func TestJSONDisruptionScan(t *testing.T) {
 		assert.Equal(t, disruptionScanPath+"?as_of=2026-11-20", got.Links["self"], "links do not depend on the request origin")
 		assert.Equal(t, &report, got.ReportDate)
 	})
+}
+
+// TestDisruptionScanCapability checks that only a server given a scanner, which serve.go does only
+// with --enable-disruption-scan, advertises and serves the route.
+func TestDisruptionScanCapability(t *testing.T) {
+	ok := scanRunnerFunc(func(context.Context, disruptionscan.Request) (disruptionscan.Scan, error) {
+		return disruptionscan.Scan{Status: disruptionscan.StatusNoQualifyingChange}, nil
+	})
+	tests := []struct {
+		name       string
+		scanner    disruptionScanRunner
+		wantCap    bool
+		wantStatus int
+	}{
+		{"without the flag the route is unavailable", nil, false, http.StatusNotImplemented},
+		{"with the flag the route is served", ok, true, http.StatusOK},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			// The test server has neither BigQuery nor a data provider, so grant component_readiness
+			// to isolate the disruption scan capability.
+			s := &Server{}
+			if tt.scanner != nil {
+				s.SetDisruptionScanner(tt.scanner)
+			}
+			s.determineCapabilities()
+			assert.Equal(t, tt.wantCap, slices.Contains(s.capabilities, DisruptionScanCapability))
+
+			s.capabilities = append(s.capabilities, ComponentReadinessCapability)
+			route := s.requireCapabilities(disruptionScanCapabilities, s.jsonDisruptionScan)
+			rec := httptest.NewRecorder()
+			route(rec, httptest.NewRequest(http.MethodGet, disruptionScanPath, nil))
+			assert.Equal(t, tt.wantStatus, rec.Code, rec.Body.String())
+		})
+	}
+}
+
+// TestDisruptionScanRequestIgnoresUnknownParameters checks that the scanner, whose cache is keyed on
+// the parsed request, sees the same request whatever extra parameters or order a caller uses.
+func TestDisruptionScanRequestIgnoresUnknownParameters(t *testing.T) {
+	var got []disruptionscan.Request
+	s := &Server{}
+	s.SetDisruptionScanner(scanRunnerFunc(func(_ context.Context, req disruptionscan.Request) (disruptionscan.Scan, error) {
+		got = append(got, req)
+		return disruptionscan.Scan{}, nil
+	}))
+	for _, query := range []string{
+		"?as_of=2026-11-20&release=4.22",
+		"?release=4.22&as_of=2026-11-20",
+		"?x=1&release=4.22&as_of=2026-11-20&AS_OF=2026-11-01",
+	} {
+		rec := httptest.NewRecorder()
+		s.jsonDisruptionScan(rec, httptest.NewRequest(http.MethodGet, disruptionScanPath+query, nil))
+		require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+	}
+	require.Len(t, got, 3)
+	assert.Equal(t, got[0], got[1])
+	assert.Equal(t, got[0], got[2])
 }

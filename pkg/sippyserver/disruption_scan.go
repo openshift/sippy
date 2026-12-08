@@ -18,9 +18,9 @@ import (
 // disruptionScanPath is the REST path of the disruption scan.
 const disruptionScanPath = "/api/disruption/scan"
 
-// disruptionScanCapabilities gates the route like the other BigQuery-backed endpoints, so it is not
-// advertised by /api on a server without BigQuery.
-var disruptionScanCapabilities = []string{ComponentReadinessCapability}
+// disruptionScanCapabilities limits the route to servers started with --enable-disruption-scan, so
+// public Sippy neither serves it (cached or not) nor advertises it in /api.
+var disruptionScanCapabilities = []string{ComponentReadinessCapability, DisruptionScanCapability}
 
 // disruptionScanRunner runs disruption scans; *disruptionscan.Scanner implements it.
 type disruptionScanRunner interface {
@@ -28,7 +28,7 @@ type disruptionScanRunner interface {
 }
 
 // SetDisruptionScanner enables the disruption scan endpoint. Called during server setup when
-// BigQuery is available.
+// --enable-disruption-scan is set and BigQuery is available.
 func (s *Server) SetDisruptionScanner(scanner disruptionScanRunner) {
 	s.disruptionScanner = scanner
 }
@@ -48,8 +48,7 @@ func parseDisruptionScanRequest(query url.Values) (disruptionscan.Request, error
 }
 
 // disruptionScanLinks builds HATEOAS links: the scan itself, the current scan, and replays of the
-// neighboring report dates. Links are root-relative because the response is cached by request URI
-// alone, so an origin taken from the request's Host header would leak into other clients' responses.
+// neighboring report dates. Links are root-relative so they never trust the request's Host header.
 func disruptionScanLinks(req disruptionscan.Request, scan disruptionscan.Scan, today civil.Date) disruptionscan.Links {
 	link := func(asOf *civil.Date) string {
 		q := url.Values{}
@@ -85,7 +84,7 @@ func (s *Server) jsonDisruptionScan(w http.ResponseWriter, req *http.Request) {
 		return
 	}
 	if s.disruptionScanner == nil {
-		failureResponse(w, http.StatusNotImplemented, "the disruption scan requires BigQuery configuration")
+		failureResponse(w, http.StatusNotImplemented, "the disruption scan requires --enable-disruption-scan and BigQuery configuration")
 		return
 	}
 

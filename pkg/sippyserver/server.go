@@ -509,6 +509,10 @@ func (s *Server) determineCapabilities() {
 		capabilities = append(capabilities, WriteEndpointsCapability)
 	}
 
+	if s.disruptionScanner != nil {
+		capabilities = append(capabilities, DisruptionScanCapability)
+	}
+
 	s.capabilities = capabilities
 }
 
@@ -2982,7 +2986,6 @@ func (s *Server) Serve() {
 			EndpointPath:      disruptionScanPath,
 			Description:       "Scans disruption percentiles against alert-parity rules for the latest or an as_of report date",
 			Capabilities:      disruptionScanCapabilities,
-			CacheTime:         1 * time.Hour,
 			HandlerFunc:       s.jsonDisruptionScan,
 			Methods:           []string{http.MethodGet},
 			RateLimitRequests: 50,

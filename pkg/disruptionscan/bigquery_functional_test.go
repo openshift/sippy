@@ -66,7 +66,8 @@ FROM `+"`"+view+"`")
 func functionalScanner(t *testing.T, client *bq.Client, track sets.Set[string]) *Scanner {
 	cfg, err := DefaultConfig()
 	require.NoError(t, err)
-	s := NewBigQueryScanner(client, cfg)
+	s, err := NewBigQueryScanner(client, cfg)
+	require.NoError(t, err)
 	load := s.loadReleases
 	s.loadReleases = func(ctx context.Context) ([]v1.Release, error) {
 		releases, err := load(ctx)

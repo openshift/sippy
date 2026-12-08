@@ -40,6 +40,7 @@ def _scan(as_of: str | None = None, series: int = 2) -> dict:
         "report_date": as_of or "2026-11-21",
         "replay": as_of is not None,
         "generated_at": "2026-11-22T08:00:00Z",
+        "cached": True,
         "status": "qualifying_changes" if series else "no_qualifying_change",
         "baselines": {"prev_ga": {"release": "4.21", "ga_date": "2026-03-01"}, "days_ago_report_date": "2026-11-07"},
         "releases": [{"release": "4.22", "status": "qualifying_changes", "coverage": {"scanned": 9, "assessable": 7, "qualifying": series}}],
@@ -106,6 +107,7 @@ def test_get_reads_the_latest_scan(service, fake):
     scan = result["scan"]
     assert scan["status"] == "qualifying_changes"
     assert scan["replay"] is False
+    assert scan["cached"] is True, "a cached scan says so, since generated_at is then not the request time"
     assert [s["rank"] for s in scan["series"]] == [1, 2]
     assert scan["total_series"] == 2 and scan["truncated"] is False
     assert scan["rules"] == [{"name": "prev-ga-3d-p50"}]

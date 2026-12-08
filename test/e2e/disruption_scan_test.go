@@ -4,7 +4,7 @@ import (
 	"encoding/json"
 	"io"
 	"net/http"
-	"strings"
+	"slices"
 	"testing"
 	"time"
 
@@ -26,7 +26,40 @@ func disruptionScanGet(t *testing.T, path string) (int, []byte) {
 	return resp.StatusCode, body
 }
 
+// disruptionScanEnabled reports whether the e2e server serves the scan. scripts/e2e.sh passes
+// --enable-disruption-scan, but the scan also needs BigQuery, which the postgres data provider lacks.
+func disruptionScanEnabled(t *testing.T) bool {
+	t.Helper()
+	var capabilities []string
+	require.NoError(t, util.SippyGet("/api/capabilities", &capabilities))
+	return slices.Contains(capabilities, "disruption_scan")
+}
+
+// TestDisruptionScanUnavailableWhenDisabled checks that a server without the disruption_scan
+// capability neither serves the route, cached or not, nor advertises it.
+func TestDisruptionScanUnavailableWhenDisabled(t *testing.T) {
+	if disruptionScanEnabled(t) {
+		t.Skip("the e2e server serves the disruption scan")
+	}
+	for _, query := range []string{"", "?as_of=2026-11-20", "?as_of=yesterday"} {
+		status, body := disruptionScanGet(t, "/api/disruption/scan"+query)
+		assert.Equal(t, http.StatusNotImplemented, status, "query %q: %s", query, body)
+		assert.Contains(t, string(body), "not capable", "query %q", query)
+	}
+
+	var endpoints []struct {
+		Path string `json:"path"`
+	}
+	require.NoError(t, util.SippyGet("/api", &endpoints))
+	for _, ep := range endpoints {
+		assert.NotEqual(t, "/api/disruption/scan", ep.Path, "/api advertises a route the server does not serve")
+	}
+}
+
 func TestDisruptionScanRejectsInvalidAsOf(t *testing.T) {
+	if !disruptionScanEnabled(t) {
+		t.Skip("the e2e server does not serve the disruption scan; it needs BigQuery")
+	}
 	for _, asOf := range []string{"yesterday", "2026-02-30", "2026-11-20T00:00:00Z"} {
 		t.Run(asOf, func(t *testing.T) {
 			status, body := disruptionScanGet(t, "/api/disruption/scan?as_of="+asOf)
@@ -38,21 +71,12 @@ func TestDisruptionScanRejectsInvalidAsOf(t *testing.T) {
 	}
 }
 
-// TestDisruptionScan checks the response contract. The scan reads BigQuery, so a server started
-// without it (as scripts/e2e.sh does with the postgres data provider) must say so explicitly: the
-// route's capability gate or the handler itself answers 501, depending on which providers exist.
+// TestDisruptionScan checks the response contract on a server that serves the scan.
 func TestDisruptionScan(t *testing.T) {
-	status, body := disruptionScanGet(t, "/api/disruption/scan")
-	if status == http.StatusNotImplemented {
-		var failure map[string]any
-		require.NoError(t, json.Unmarshal(body, &failure))
-		message, _ := failure["message"].(string)
-		assert.True(t, strings.Contains(message, "requires BigQuery") || strings.Contains(message, "not capable"), message)
-
-		status, body = disruptionScanGet(t, "/api/disruption/scan?as_of=2026-11-20")
-		assert.Equal(t, http.StatusNotImplemented, status, "replay needs BigQuery too: %s", body)
-		return
+	if !disruptionScanEnabled(t) {
+		t.Skip("the e2e server does not serve the disruption scan; it needs BigQuery")
 	}
+	status, body := disruptionScanGet(t, "/api/disruption/scan")
 	require.Equal(t, http.StatusOK, status, string(body))
 
 	var scan disruptionscan.Scan
