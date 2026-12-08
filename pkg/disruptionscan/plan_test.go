@@ -94,6 +94,7 @@ func TestNewPlan(t *testing.T) {
 		release("5.0", nil, v1.DisruptionTrackingCap),
 		release("4.22", datePtr("2026-10-01"), v1.MetricsCap),
 	}
+	releases[0].PreviousRelease = "4.22"
 	latest := ReportDates{Latest: map[string]civil.Date{"5.0": date("2026-12-01"), "4.23": date("2026-11-28")}}
 
 	current := newPlan(cfg, Request{}, releases, []string{"5.0", "4.23"}, latest)
@@ -103,6 +104,7 @@ func TestNewPlan(t *testing.T) {
 	assert.Equal(t, []int{3, 7}, current.CurrentLookbacks)
 	assert.Equal(t, date("2026-11-17"), current.earliestCurrentDate(cfg), "covers the 14-report freshness history")
 	assert.Equal(t, date("2026-11-29"), current.holdStart(cfg), "covers the 3-report hold")
+	assert.Equal(t, map[string]string{"5.0": "4.22"}, current.PreviousReleases, "releases without a predecessor are left out")
 
 	replay := newPlan(cfg, Request{AsOf: datePtr("2026-11-15")}, releases, []string{"5.0"}, latest)
 	assert.Equal(t, date("2026-11-15"), replay.ReportDate)

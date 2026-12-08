@@ -78,6 +78,7 @@ func (r seriesRow) key() SeriesKey {
 
 type percentileBQRow struct {
 	seriesRow
+	FromRelease  bigquery.NullString  `bigquery:"FromRelease"`
 	ReportDate   civil.Date           `bigquery:"ReportDate"`
 	LookbackDays int64                `bigquery:"LookbackDays"`
 	JobRuns      int64                `bigquery:"JobRuns"`
@@ -153,8 +154,8 @@ func (l bigQueryLoader) input(ctx context.Context, plan Plan) (Input, error) {
 }
 
 // percentileRows loads current rows for the hold and freshness history windows, plus both baselines,
-// in one query. Only
-// parameter names are formatted into the SQL; every value is a parameter.
+// in one query. FromRelease is loaded so the evaluator can admit major upgrades from the immediate
+// predecessor. Only parameter names are formatted into the SQL; every value is a parameter.
 func (l bigQueryLoader) percentileRows(ctx context.Context, plan Plan) ([]PercentileRow, error) {
 	currentStart := plan.earliestCurrentDate(l.cfg)
 	ago := l.cfg.Baselines.DaysAgo
@@ -183,6 +184,7 @@ func (l bigQueryLoader) percentileRows(ctx context.Context, plan Plan) ([]Percen
 		)
 	}
 	q := l.client.Query(ctx, bqlabel.DisruptionScanPercentiles, `SELECT `+seriesColumns+`,
+    FromRelease,
     ReportDate,
     CAST(LookbackDays AS INT64) AS LookbackDays,
     CAST(JobRuns AS INT64) AS JobRuns,
@@ -221,6 +223,7 @@ func toPercentileRows(raw []percentileBQRow) ([]PercentileRow, int) {
 		}
 		rows = append(rows, PercentileRow{
 			Release:      r.Release,
+			FromRelease:  r.FromRelease.StringVal,
 			Key:          r.key(),
 			ReportDate:   r.ReportDate,
 			LookbackDays: int(r.LookbackDays),

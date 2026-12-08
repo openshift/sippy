@@ -29,7 +29,8 @@ type rowIndex struct {
 	plan Plan
 	// current holds tracked releases' rows by series, report date and lookback.
 	current map[releaseSeries]map[civil.Date]map[int]PercentileRow
-	// prevGA holds each previous GA baseline's row by series.
+	// prevGA holds each previous GA baseline's row by class key, so a minor series joins the
+	// baseline's major upgrade from its predecessor.
 	prevGA map[PrevGABaseline]map[SeriesKey]PercentileRow
 	// daysAgo holds tracked releases' baseline rows by series and report date.
 	daysAgo map[releaseSeries]map[civil.Date]PercentileRow
@@ -54,7 +55,7 @@ func newRowIndex(cfg Config, plan Plan, in Input) *rowIndex {
 	scope := cfg.Scope.filter()
 
 	for _, row := range in.Rows {
-		if !scope.allows(row.Key) {
+		if !admitted(row, plan.PreviousReleases) || !scope.allows(classKey(row.Key)) {
 			continue
 		}
 		rs := releaseSeries{Release: row.Release, Key: row.Key}
@@ -76,7 +77,8 @@ func newRowIndex(cfg Config, plan Plan, in Input) *rowIndex {
 				byKey = map[SeriesKey]PercentileRow{}
 				ix.prevGA[b] = byKey
 			}
-			byKey[row.Key] = preferred(byKey, row.Key, row)
+			ck := classKey(row.Key)
+			byKey[ck] = preferred(byKey, ck, row)
 		}
 		if tracked.Has(row.Release) && row.LookbackDays == ago.LookbackDays && row.JobRuns >= ago.MinJobRuns &&
 			inWindow(row.ReportDate, agoStart, agoEnd) {
@@ -130,7 +132,7 @@ func (ix *rowIndex) delta(rs releaseSeries, d civil.Date, kind BaselineKind, loo
 	switch kind {
 	case BaselinePrevGA:
 		if b := ix.plan.prevGAOn(d); b != nil {
-			base, ok = ix.prevGA[*b][rs.Key]
+			base, ok = ix.prevGA[*b][classKey(rs.Key)]
 		} else {
 			ok = false
 		}

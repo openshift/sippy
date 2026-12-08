@@ -109,6 +109,7 @@ func (f *fixture) plan(replay bool) Plan {
 		CurrentLookbacks:  f.cfg.currentLookbacks(),
 		LatestReportDates: map[string]civil.Date{trackedRelease: date(reportDay)},
 		PrevGA:            &PrevGABaseline{Release: gaRelease, GADate: gaDate},
+		PreviousReleases:  map[string]string{trackedRelease: gaRelease},
 	}
 }
 
@@ -718,7 +719,7 @@ func TestScanJSONContract(t *testing.T) {
 }
 
 // TestEvaluateBaselineGaps checks that coverage counts scanned series no rule on a baseline can
-// compare, such as minor upgrades without a prev-GA row across a major-version boundary.
+// compare, such as minor upgrades the prev-GA release has no upgrade-class row for.
 func TestEvaluateBaselineGaps(t *testing.T) {
 	minor := awsKey
 	minor.UpgradeType = "minor"
@@ -760,4 +761,64 @@ func TestEvaluateSkippedRelease(t *testing.T) {
 
 	plan.Releases = nil
 	assert.Equal(t, StatusAllReleasesSkipped, Evaluate(f.cfg, plan, Input{Rows: f.rows}, time.Now()).Status)
+}
+
+// TestEvaluatePrevGAJoinsPredecessorUpgradeClass checks that an upgrade from the immediate
+// predecessor is one class, labelled minor or major, as in the prev-GA view (TRT-3151).
+func TestEvaluatePrevGAJoinsPredecessorUpgradeClass(t *testing.T) {
+	cfg := repoConfig(t)
+	rd := date(reportDay)
+	minor, major := awsKey, awsKey
+	minor.UpgradeType, major.UpgradeType = "minor", "major"
+	azureMajor, gcpMajor := withPlatform(major, "azure"), withPlatform(major, "gcp")
+	row := func(release, from string, key SeriesKey, day civil.Date, lookback, jobRuns int, v float64) PercentileRow {
+		return PercentileRow{Release: release, FromRelease: from, Key: key, ReportDate: day, LookbackDays: lookback,
+			JobRuns: jobRuns, Relevance: min(jobRuns/10, 10), Values: Percentiles{P50: v, P75: v, P95: v}}
+	}
+	in := Input{Rows: []PercentileRow{
+		// The 5.0 baseline reached 5.0 by a major upgrade from its predecessor. A minor row of the same
+		// class loses on job runs, and a major upgrade from an older release stays out despite having
+		// the most job runs.
+		row("5.0", "4.22", major, gaDate, 30, 500, 2),
+		row("5.0", "4.22", minor, gaDate, 30, 100, 5),
+		row("5.0", "4.21", major, gaDate, 30, 900, 7),
+		row("5.0", "4.22", azureMajor, gaDate, 30, 500, 1),
+		row("5.0", "4.22", gcpMajor, gaDate, 30, 500, 1),
+		// 5.1's minor upgrades from 5.0 join the baseline's major upgrade from 4.22.
+		row("5.1", "5.0", minor, rd, 3, 100, 3),
+		// 5.1 has no predecessor-class major upgrade, so a major row from 4.22 is not scanned.
+		row("5.1", "4.22", azureMajor, rd, 3, 100, 3),
+		// 6.0's major upgrades from its predecessor 5.1 keep their own upgrade type in the output.
+		row("6.0", "5.1", gcpMajor, rd, 3, 100, 4),
+	}}
+	plan := Plan{
+		ReportDate:        rd,
+		Replay:            true,
+		Releases:          []string{"5.1", "6.0"},
+		CurrentLookbacks:  cfg.currentLookbacks(),
+		LatestReportDates: map[string]civil.Date{"5.1": rd, "6.0": rd},
+		PrevGA:            &PrevGABaseline{Release: "5.0", GADate: gaDate},
+		PreviousReleases:  map[string]string{"6.0": "5.1", "5.1": "5.0", "5.0": "4.22"},
+	}
+
+	deltas := Deltas(cfg, plan, in, BaselinePrevGA)
+	minorDelta, ok := deltas[DeltaKey{Release: "5.1", Key: minor, LookbackDays: 3}]
+	require.True(t, ok, "a minor series joins the baseline's major upgrade from its predecessor")
+	assert.Equal(t, BaselineRow{Release: "5.0", ReportDate: gaDate, LookbackDays: 30, JobRuns: 500, Values: Percentiles{P50: 2, P75: 2, P95: 2}},
+		minorDelta.Compare, "the class row with the most job runs is the baseline")
+	assert.Equal(t, Percentiles{P50: 1, P75: 1, P95: 1}, minorDelta.Delta)
+	assert.NotContains(t, deltas, DeltaKey{Release: "5.1", Key: azureMajor, LookbackDays: 3},
+		"a major upgrade from an older release is not compared")
+	majorDelta, ok := deltas[DeltaKey{Release: "6.0", Key: gcpMajor, LookbackDays: 3}]
+	require.True(t, ok, "a major upgrade from the predecessor joins the baseline's predecessor class")
+	assert.Equal(t, Percentiles{P50: 3, P75: 3, P95: 3}, majorDelta.Delta)
+
+	scan := Evaluate(cfg, plan, in, time.Now())
+	require.Len(t, scan.Releases, 2)
+	assert.Equal(t, 1, scan.Releases[0].Coverage.Scanned, "the excluded major upgrade is out of scope")
+	for _, rel := range scan.Releases {
+		for _, g := range rel.Coverage.BaselineGaps {
+			assert.NotEqual(t, BaselinePrevGA, g.Baseline, "%s has no prev-GA gap: %+v", rel.Release, g)
+		}
+	}
 }

@@ -59,6 +59,7 @@ func newPlan(cfg Config, req Request, releases []v1.Release, tracked []string, d
 		CurrentLookbacks:  cfg.currentLookbacks(),
 		LatestReportDates: dates.Latest,
 		FirstReportDates:  dates.First,
+		PreviousReleases:  previousReleases(releases),
 	}
 	if req.AsOf != nil {
 		plan.ReportDate = *req.AsOf
@@ -76,6 +77,17 @@ func newPlan(cfg Config, req Request, releases []v1.Release, tracked []string, d
 		plan.HeldPrevGAs = heldPrevGAs(cfg, plan, releases)
 	}
 	return plan
+}
+
+// previousReleases maps each release to its immediate predecessor, leaving out releases without one.
+func previousReleases(releases []v1.Release) map[string]string {
+	previous := map[string]string{}
+	for _, r := range releases {
+		if r.PreviousRelease != "" {
+			previous[r.Release] = r.PreviousRelease
+		}
+	}
+	return previous
 }
 
 // inDevelopment splits tracked releases into those to scan on the report date and those to skip.

@@ -49,6 +49,7 @@ func TestSeriesRowKey(t *testing.T) {
 func TestToPercentileRows(t *testing.T) {
 	complete := percentileBQRow{
 		seriesRow:    seriesRow{Release: "5.0", BackendName: "ingress", Platform: nullString("aws")},
+		FromRelease:  nullString("4.22"),
 		ReportDate:   date("2026-12-01"),
 		LookbackDays: 3,
 		JobRuns:      40,
@@ -72,6 +73,7 @@ func TestToPercentileRows(t *testing.T) {
 	assert.Equal(t, 3, skipped, "a NULL at any percentile drops the row")
 	assert.Equal(t, []PercentileRow{{
 		Release:      "5.0",
+		FromRelease:  "4.22",
 		Key:          SeriesKey{BackendName: "ingress", Platform: "aws"},
 		ReportDate:   date("2026-12-01"),
 		LookbackDays: 3,

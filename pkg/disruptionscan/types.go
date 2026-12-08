@@ -44,7 +44,10 @@ func (p Percentiles) minus(o Percentiles) Percentiles {
 
 // PercentileRow is one row of the daily percentiles table.
 type PercentileRow struct {
-	Release      string
+	Release string
+	// FromRelease is the release an upgrade series starts from. It is not part of the key, so a key
+	// can have one row per starting release; it decides whether a major upgrade row is admitted.
+	FromRelease  string
 	Key          SeriesKey
 	ReportDate   civil.Date
 	LookbackDays int
@@ -97,6 +100,9 @@ type Plan struct {
 	// release went GA. It is empty unless a release went GA inside the hold window, and keeps a
 	// held report compared against the baseline the alert saw that day.
 	HeldPrevGAs []PrevGABaseline
+	// PreviousReleases maps each release to its immediate predecessor, which decides the upgrade
+	// class of its major upgrade rows.
+	PreviousReleases map[string]string
 }
 
 // prevGAs returns every previous GA baseline the plan's current report dates use.
@@ -227,9 +233,8 @@ type Coverage struct {
 	// Assessable series also pass the relevance and backend filters and have a baseline for at least one rule.
 	Assessable int `json:"assessable"`
 	Qualifying int `json:"qualifying"`
-	// BaselineGaps count scanned series with no row for a baseline the rules use, so a gap such as
-	// minor upgrades lacking a prev-GA row across a major-version boundary is visible even when the
-	// release is otherwise fresh.
+	// BaselineGaps count scanned series with no row for a baseline the rules use, so series the
+	// baseline release never ran are visible even when the release is otherwise fresh.
 	BaselineGaps []BaselineGap `json:"baseline_gaps"`
 }
 
