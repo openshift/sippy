@@ -98,8 +98,8 @@ func viewKey(r viewRow) DeltaKey {
 }
 
 // TestDeltaParityWithViewsFunctional checks that deltas computed for the latest report date match
-// both V5 delta views. Every view row must have a computed counterpart; extra computed rows can come
-// from releases already granted disruptionTracking.
+// both V5 delta views. Every view row for a scanned release must have a computed counterpart; extra
+// computed rows can come from releases already granted disruptionTracking.
 func TestDeltaParityWithViewsFunctional(t *testing.T) {
 	client := functionalClient(t)
 	views := map[BaselineKind][]viewRow{
@@ -122,17 +122,25 @@ func TestDeltaParityWithViewsFunctional(t *testing.T) {
 	in, err := s.loadInput(context.Background(), plan)
 	require.NoError(t, err)
 	t.Logf("report date %s, prev GA %s on %s, %d rows", plan.ReportDate, plan.PrevGA.Release, plan.PrevGA.GADate, len(in.Rows))
+	// The views have no release-status filter (the alerts apply releaseStatus="Development" in the
+	// rule), so they keep rows for releases the plan skips, such as ones that have gone GA.
+	scanned := sets.New(plan.Releases...)
+	t.Logf("scanned releases %v, skipped %+v", plan.Releases, plan.Skipped)
 
 	for kind, rows := range views {
 		t.Run(string(kind), func(t *testing.T) {
 			if kind == BaselineDaysAgo {
 				// The view joins without FeatureSet, pairing default rows with techpreview rows, so it
-				// has more rows than keys. The scan joins on FeatureSet; the view fix is tracked on TRT-3145.
-				t.Skip("DeltaCurrentVs14DaysAgoV5 joins without FeatureSet (TRT-3145)")
+				// has more rows than keys. The scan joins on FeatureSet; the view fix is tracked on TRT-3151.
+				t.Skip("DeltaCurrentVs14DaysAgoV5 joins without FeatureSet (TRT-3151)")
 			}
 			computed := Deltas(s.cfg, plan, in, kind)
-			mismatches := 0
+			compared, mismatches := 0, 0
 			for _, r := range rows {
+				if !scanned.Has(r.Release) {
+					continue
+				}
+				compared++
 				d, ok := computed[viewKey(r)]
 				if !assert.True(t, ok, "no computed delta for view row %+v", viewKey(r)) {
 					mismatches++
@@ -151,7 +159,8 @@ func TestDeltaParityWithViewsFunctional(t *testing.T) {
 					t.Fatal("too many mismatches")
 				}
 			}
-			t.Logf("%d view rows compared against %d computed deltas", len(rows), len(computed))
+			require.NotZero(t, compared, "no view rows for the scanned releases %v", plan.Releases)
+			t.Logf("%d of %d view rows compared against %d computed deltas", compared, len(rows), len(computed))
 		})
 	}
 }
@@ -245,39 +254,57 @@ func prevGA3DMatches(scan Scan, selected func(Series) bool) sets.Set[string] {
 	return matched
 }
 
+// replayCase is one TRT-3145 report date and what the scan must report for it.
+type replayCase struct {
+	asOf   string
+	series []replaySeriesCheck
+	// noPrevGA3D requires no series in the scan to match a 3-day prev-GA rule. The 7-day rules may
+	// still match series whose 3-day rows fall below the relevance floor.
+	noPrevGA3D bool
+	// quiet requires the scan to report no qualifying change and no series at all.
+	quiet bool
+	// freshness, when set, is the release's required freshness state. An incomplete release must not
+	// let the scan read as no change.
+	freshness FreshnessState
+}
+
+// replaySeriesCheck selects TRT-3145 series by platform and, when set, upgrade type.
+type replaySeriesCheck struct {
+	platform, upgradeType string
+	// matchesAll requires every 3-day prev-GA rule to match; otherwise none may match.
+	matchesAll bool
+}
+
 // TestReplayKnownIncreaseFunctional replays the TRT-3145 cases: the OCPBUGS-136964 increase on Azure,
-// the quiet window, and the reports whose job runs collapsed.
+// the quiet reports, and the reports whose job runs collapsed.
 func TestReplayKnownIncreaseFunctional(t *testing.T) {
 	client := functionalClient(t)
 	s := functionalScanner(t, client, sets.New(replayRelease))
 
-	type seriesCheck struct {
-		platform, upgradeType string
-		// matchesAll requires every 3-day prev-GA rule to match; otherwise none may match.
-		matchesAll bool
-	}
-	tests := []struct {
-		asOf   string
-		series []seriesCheck
-		// noPrevGA3D requires no series in the scan to match a 3-day prev-GA rule. The 7-day rules may
-		// still match series whose 3-day rows fall below the relevance floor.
-		noPrevGA3D bool
-		// incomplete requires the release to be incomplete, so the scan cannot read as no change.
-		incomplete bool
-	}{
-		{asOf: "2026-10-27", series: []seriesCheck{{platform: "azure"}}},
-		{asOf: "2026-10-31", series: []seriesCheck{
+	tests := []replayCase{
+		{asOf: "2026-10-27", series: []replaySeriesCheck{{platform: "azure"}}},
+		{asOf: "2026-10-31", series: []replaySeriesCheck{
 			{platform: "azure", upgradeType: "minor", matchesAll: true},
 			{platform: "azure", upgradeType: "micro", matchesAll: true},
 			{platform: "aws", upgradeType: "minor"},
 			{platform: "aws", upgradeType: "micro"},
 		}},
-		{asOf: "2026-11-10", series: []seriesCheck{{platform: "azure", upgradeType: "micro"}}},
-		{asOf: "2026-11-19", incomplete: true},
-		{asOf: "2026-11-20", incomplete: true},
-		{asOf: "2026-11-21", incomplete: true},
-		{asOf: "2026-12-01", noPrevGA3D: true},
-		{asOf: "2026-12-02", noPrevGA3D: true},
+		{asOf: "2026-11-10", series: []replaySeriesCheck{{platform: "azure", upgradeType: "micro"}}},
+		// The only report that is both fully quiet and fresh.
+		{asOf: "2026-11-23", quiet: true, freshness: FreshnessFresh},
+		// Run volume dipped on these reports. 2026-10-05 has no matches at all, but only because few
+		// jobs ran, so it must read as incomplete rather than no change.
+		{asOf: "2026-10-05", freshness: FreshnessIncomplete},
+		{asOf: "2026-11-19", freshness: FreshnessIncomplete},
+		{asOf: "2026-11-20", freshness: FreshnessIncomplete},
+		{asOf: "2026-11-21", freshness: FreshnessIncomplete},
+		{asOf: "2026-12-01", freshness: FreshnessIncomplete},
+		{asOf: "2026-12-02", freshness: FreshnessIncomplete},
+	}
+	// Every report from 2026-09-25 through 2026-10-03 is fresh with no 3-day prev-GA matches; the
+	// 7-day rules flag a few series.
+	for d := (civil.Date{Year: 2026, Month: 9, Day: 25}); !d.After(civil.Date{Year: 2026, Month: 10, Day: 3}); d = d.AddDays(1) {
+		tests = append(tests, replayCase{asOf: d.String(), noPrevGA3D: true, freshness: FreshnessFresh})
 	}
 	for _, tt := range tests {
 		t.Run(tt.asOf, func(t *testing.T) {
@@ -304,8 +331,14 @@ func TestReplayKnownIncreaseFunctional(t *testing.T) {
 					t.Logf("flagged by %v: %+v", ruleNames(series), series.SeriesKey)
 				}
 			}
-			if tt.incomplete {
-				assert.Equal(t, FreshnessIncomplete, rel.Freshness.State, "reasons: %v", rel.Freshness.Reasons)
+			if tt.quiet {
+				assert.Equal(t, StatusNoQualifyingChange, scan.Status)
+				assert.Empty(t, scan.Series)
+			}
+			if tt.freshness != "" {
+				assert.Equal(t, tt.freshness, rel.Freshness.State, "reasons: %v", rel.Freshness.Reasons)
+			}
+			if tt.freshness == FreshnessIncomplete {
 				assert.NotEqual(t, StatusNoQualifyingChange, scan.Status)
 			}
 		})
