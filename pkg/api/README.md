@@ -708,36 +708,23 @@ logic use canonical filter definitions from
 
 ## Disruption Scan
 
-Endpoint: `GET /api/disruption/scan`
+Endpoint: `/api/disruption/scan`
 
-Read-only scan of V5 disruption percentiles. It flags the series the `DisruptionRegression*` alerts
-would flag, plus 7-day and 14-days-ago triggers, for every release with the `disruptionTracking`
-capability that is in development on the report date. Without `as_of` it scans the latest report date; with `as_of` it replays any past
-report date with no side effects. The server needs BigQuery; without it the endpoint returns `501`.
-Rules, scope and freshness thresholds are configurable; see
-[config/README.md](../../config/README.md#disruption-scan-rules). Responses are cached for an hour.
+Read-only scan of V5 disruption percentiles against the alert-parity rules, for every release with
+the `disruptionTracking` capability that is in development on the report date. Served only when
+`sippy serve` runs with `--enable-disruption-scan` and BigQuery (`501` otherwise); see
+[config/README.md](../../config/README.md#disruption-scan). Computed scans are cached; a cached
+response has `cached: true` and keeps its original `generated_at`.
 
-### Parameters
+The response gives an overall `status` (only `no_qualifying_change` asserts that complete, fresh
+data showed nothing), per-release coverage and freshness, ranked qualifying `series` with their
+evidence, the evaluated `config`, and HATEOAS `links` to the current scan and neighboring report
+dates. Field meanings are documented on the `Scan` type in `pkg/disruptionscan/types.go`.
 
 | Option  | Type   | Description |
 |---------|--------|-------------|
-| as_of   | String (`YYYY-MM-DD`) | Report date to replay. Future dates return `400`. Report dates lag one day: the value for May 10 covers May 9. |
+| as_of   | String | Report date to replay (`YYYY-MM-DD`), with no side effects. Future dates return `400`. |
 | release | String | Scan only this release. A release without the `disruptionTracking` capability returns `400`. |
-
-### Response
-
-| Field | Description |
-|-------|-------------|
-| `report_date` | Report date evaluated, or `null` when no tracked release has data. |
-| `replay` | `true` when `as_of` chose the report date. |
-| `generated_at` | RFC 3339 time the scan ran. |
-| `status` | `qualifying_changes`, `no_qualifying_change`, `stale`, `missing`, `incomplete`, `all_releases_skipped`, or `no_tracked_releases`. Only `no_qualifying_change` asserts that complete, fresh data showed nothing. Skipped releases do not affect it unless every tracked release was skipped. |
-| `baselines` | `prev_ga` (`release`, `ga_date`) and `days_ago_report_date`. |
-| `releases[]` | Per release: `status`, `coverage` (`scanned`, `assessable`, `qualifying`, and `baseline_gaps`), and `freshness` (`state` of `fresh`, `stale`, `missing` or `incomplete`, `latest_report_date`, series counts on the report date and the previous one, whether series on the report date join to each baseline, and `reasons`). A release is `incomplete` when its series count drops below `min_series_ratio` of the previous report's (overall or at a rule lookback), when the series passing the relevance floor at a rule lookback drop below that ratio of their median over the previous `history_reports` report dates, or when no series joins to a baseline the rules use. A release reporting for fewer days than the days-ago baseline reaches back notes the missing baseline in `reasons` without becoming `incomplete`. `baseline_gaps` lists, per `baseline` and `upgrade_type`, the scanned series outside the excluded backends that join to no row of that baseline (`series`) and how many of them pass the relevance floor (`relevant_series`); it reports gaps such as minor upgrades without a prev-GA row without changing freshness. |
-| `releases[]` (skipped) | A tracked release is skipped, with `status` `skipped`, a `skip_reason` and no `freshness`, when it went GA on or before the report date (it would be its own prev-GA baseline), or when its development start date or first report date is after the report date. |
-| `series[]` | Qualifying series ranked by `severity`, the largest delta-to-threshold ratio among the matched rules, then by the largest matched delta. The ranking does not weigh how many rules matched, Relevance, or the lookback, so a 7-day P95 match with a large absolute delta can outrank a 3-day match. Fields: `rank`, `release`, the series key (`backend_name`, `platform`, `architecture`, `topology`, `network`, `ip_mode`, `upgrade_type`, `master_nodes_updated`, `feature_set`), `report_date`, `relevance`, `job_runs`, `matched_rules`, `deltas` (current, baseline and delta percentiles per baseline and lookback), and `ranges` (whether the current value is within its 90-day range; `within` is `null` without history). |
-| `config` | The evaluated configuration (`scope`, `filters`, `baselines`, `history`, `freshness` and `rules`), everything except the BigQuery source table. `history` and `freshness` give the range window and staleness thresholds needed to read `ranges` and `freshness`. |
-| `links` | Root-relative `self`, `current`, `previous_report`, and for replays `next_report` (when not in the future). They do not depend on the request's host because responses are cached. |
 
 ## Component Readiness Test Details
 

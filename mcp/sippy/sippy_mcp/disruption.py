@@ -66,6 +66,7 @@ def summarize_scan(raw: Any, limit: int) -> dict[str, Any]:
         "report_date": raw.get("report_date"),
         "replay": bool(raw.get("replay")),
         "generated_at": raw.get("generated_at"),
+        "cached": bool(raw.get("cached")),
         "status": raw.get("status"),
         "baselines": raw.get("baselines") or {},
         "releases": raw.get("releases") or [],

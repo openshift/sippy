@@ -21,18 +21,25 @@ import (
 const seriesColumns string = `Release, BackendName, Platform, Architecture, Topology, Network, IPMode,
     UpgradeType, MasterNodesUpdated, FeatureSet`
 
-// NewBigQueryScanner builds a scanner over the configured percentiles table and ci_data.Releases.
-func NewBigQueryScanner(client *bq.Client, cfg Config) *Scanner {
+// NewBigQueryScanner builds a scanner over the configured percentiles table and ci_data.Releases,
+// caching scans in the client's cache.
+func NewBigQueryScanner(client *bq.Client, cfg Config) (*Scanner, error) {
+	digest, err := newConfigDigest(cfg)
+	if err != nil {
+		return nil, err
+	}
 	loader := bigQueryLoader{client: client, cfg: cfg}
 	return &Scanner{
-		cfg: cfg,
+		cfg:          cfg,
+		cache:        client.Cache,
+		configDigest: digest,
 		loadReleases: func(ctx context.Context) ([]v1.Release, error) {
 			return api.GetReleasesFromBigQuery(ctx, client)
 		},
 		loadReportDates: loader.reportDates,
 		loadInput:       loader.input,
 		now:             time.Now,
-	}
+	}, nil
 }
 
 // bigQueryLoader reads the percentiles table.
@@ -195,6 +202,16 @@ WHERE (Release IN UNNEST(@Releases) AND ReportDate BETWEEN @CurrentStart AND @Re
 	if err != nil {
 		return nil, err
 	}
+	rows, skipped := toPercentileRows(raw)
+	if skipped > 0 {
+		log.WithField("rows", skipped).Warn("skipped disruption percentile rows with NULL percentiles")
+	}
+	return rows, nil
+}
+
+// toPercentileRows converts query rows, dropping and counting rows with a NULL percentile, which
+// cannot be compared.
+func toPercentileRows(raw []percentileBQRow) ([]PercentileRow, int) {
 	rows := make([]PercentileRow, 0, len(raw))
 	skipped := 0
 	for _, r := range raw {
@@ -212,10 +229,7 @@ WHERE (Release IN UNNEST(@Releases) AND ReportDate BETWEEN @CurrentStart AND @Re
 			Values:       Percentiles{P50: r.P50.Float64, P75: r.P75.Float64, P95: r.P95.Float64},
 		})
 	}
-	if skipped > 0 {
-		log.WithField("rows", skipped).Warn("skipped disruption percentile rows with NULL percentiles")
-	}
-	return rows, nil
+	return rows, skipped
 }
 
 // rangeRows summarizes each current series over the history window before the report date.

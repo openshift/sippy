@@ -42,26 +42,33 @@ const (
 	P95 Percentile = "P95"
 )
 
-// Config holds every tunable of the scan so rule changes need no code change.
+// Config holds every tunable of the scan so rule changes need no code change. It is the schema of
+// default_config.yaml and of the file given with --disruption-scan-config; the YAML keys are the
+// yaml tags below. Unknown keys, additional YAML documents, non-finite numbers and negative
+// thresholds are rejected, and an invalid file stops the server.
 type Config struct {
+	// Source is omitted from responses, since it only matters to the server.
 	Source    SourceConfig    `yaml:"source" json:"-"`
 	Scope     ScopeConfig     `yaml:"scope" json:"scope"`
 	Filters   FilterConfig    `yaml:"filters" json:"filters"`
 	Baselines BaselineConfig  `yaml:"baselines" json:"baselines"`
 	History   HistoryConfig   `yaml:"history" json:"history"`
 	Freshness FreshnessConfig `yaml:"freshness" json:"freshness"`
-	Rules     []Rule          `yaml:"rules" json:"rules"`
+	// Rules are evaluated independently; a series qualifies when any rule matches.
+	Rules []Rule `yaml:"rules" json:"rules"`
 
 	excludeBackends []*regexp.Regexp
 }
 
 // SourceConfig names the BigQuery table holding daily disruption percentiles.
 type SourceConfig struct {
+	// Table is a project.dataset.table reference, by default
+	// BackendDisruptionPercentilesByDateWithRelevanceV5.
 	Table string `yaml:"table"`
 }
 
-// ScopeConfig restricts which series are scanned, mirroring the delta views' filters.
-// An empty list leaves that dimension unrestricted.
+// ScopeConfig restricts which series are scanned. The defaults copy the V5 delta views' WHERE lists,
+// because the alerts read the views. An empty list leaves that dimension unrestricted.
 type ScopeConfig struct {
 	Platforms     []string `yaml:"platforms" json:"platforms"`
 	Architectures []string `yaml:"architectures" json:"architectures"`
@@ -72,6 +79,7 @@ type ScopeConfig struct {
 
 // FilterConfig holds the series-level floor every rule requires, matching the alert rules.
 type FilterConfig struct {
+	// MinRelevance is the lowest Relevance a series needs before any rule evaluates it.
 	MinRelevance int `yaml:"min_relevance" json:"min_relevance"`
 	// ExcludeBackends are regular expressions matched against the whole backend name.
 	ExcludeBackends []string `yaml:"exclude_backends" json:"exclude_backends"`
@@ -90,13 +98,16 @@ type PrevGABaselineConfig struct {
 
 // DaysAgoBaselineConfig selects the same release's row a fixed number of days before the report date.
 type DaysAgoBaselineConfig struct {
+	// DaysAgo is how many days before each current report date the baseline row is read.
 	DaysAgo      int `yaml:"days_ago" json:"days_ago"`
 	LookbackDays int `yaml:"lookback_days" json:"lookback_days"`
-	MinJobRuns   int `yaml:"min_job_runs" json:"min_job_runs"`
+	// MinJobRuns is the fewest job runs a baseline row needs to be compared with.
+	MinJobRuns int `yaml:"min_job_runs" json:"min_job_runs"`
 }
 
 // HistoryConfig sets how far back the range check looks.
 type HistoryConfig struct {
+	// RangeDays is the window, before the report date, of the "within its range" check.
 	RangeDays int `yaml:"range_days" json:"range_days"`
 }
 
@@ -116,10 +127,12 @@ type FreshnessConfig struct {
 
 // Rule flags a series when its delta against a baseline reaches a threshold on enough consecutive reports.
 type Rule struct {
-	Name         string       `yaml:"name" json:"name"`
-	Baseline     BaselineKind `yaml:"baseline" json:"baseline"`
-	LookbackDays int          `yaml:"lookback_days" json:"lookback_days"`
-	Percentile   Percentile   `yaml:"percentile" json:"percentile"`
+	// Name must be unique across rules.
+	Name     string       `yaml:"name" json:"name"`
+	Baseline BaselineKind `yaml:"baseline" json:"baseline"`
+	// LookbackDays selects the current-side rows, by their lookback window.
+	LookbackDays int        `yaml:"lookback_days" json:"lookback_days"`
+	Percentile   Percentile `yaml:"percentile" json:"percentile"`
 	// ThresholdSeconds is the minimum delta that matches; PlatformThresholds overrides it per platform.
 	ThresholdSeconds   float64            `yaml:"threshold_seconds" json:"threshold_seconds"`
 	PlatformThresholds map[string]float64 `yaml:"platform_thresholds,omitempty" json:"platform_thresholds,omitempty"`

@@ -188,12 +188,15 @@ type Scan struct {
 	ReportDate  *civil.Date `json:"report_date"`
 	Replay      bool        `json:"replay"`
 	GeneratedAt time.Time   `json:"generated_at"`
-	Status      Status      `json:"status"`
-	Baselines   Baselines   `json:"baselines"`
-	Releases    []Release   `json:"releases"`
-	Series      []Series    `json:"series"`
-	Config      Config      `json:"config"`
-	Links       Links       `json:"links,omitempty"`
+	// Cached is true when the scan came from the cache; GeneratedAt then tells when it ran, and a
+	// current scan's freshness ages are as of that time.
+	Cached    bool      `json:"cached"`
+	Status    Status    `json:"status"`
+	Baselines Baselines `json:"baselines"`
+	Releases  []Release `json:"releases"`
+	Series    []Series  `json:"series"`
+	Config    Config    `json:"config"`
+	Links     Links     `json:"links,omitempty"`
 }
 
 // Links holds HATEOAS links keyed by relation.

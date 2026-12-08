@@ -22,7 +22,6 @@ import (
 	"github.com/openshift/sippy/pkg/bigquery/bqlabel"
 	"github.com/openshift/sippy/pkg/dataloader/prowloader/gcs"
 	"github.com/openshift/sippy/pkg/db/models"
-	"github.com/openshift/sippy/pkg/disruptionscan"
 	"github.com/openshift/sippy/pkg/flags"
 	"github.com/openshift/sippy/pkg/flags/configflags"
 	"github.com/openshift/sippy/pkg/sippyserver"
@@ -181,9 +180,9 @@ func NewServeCommand() *cobra.Command {
 				log.WithError(err).Fatal("unable to load views")
 			}
 
-			disruptionScanConfig, err := f.DisruptionScanFlags.GetConfig()
+			disruptionScanner, err := f.DisruptionScanFlags.NewScanner(bigQueryClient)
 			if err != nil {
-				return errors.WithMessage(err, "unable to load disruption scan config")
+				return errors.WithMessage(err, "unable to set up the disruption scan")
 			}
 
 			jiraClient, err := f.JiraFlags.GetJiraClient(cmd.Context())
@@ -216,8 +215,8 @@ func NewServeCommand() *cobra.Command {
 				f.APIFlags.TrustedDelegators,
 			)
 
-			if bigQueryClient != nil {
-				server.SetDisruptionScanner(disruptionscan.NewBigQueryScanner(bigQueryClient, disruptionScanConfig))
+			if disruptionScanner != nil {
+				server.SetDisruptionScanner(disruptionScanner)
 			}
 
 			// Wire up async symptom re-evaluation (insert-only River client).
