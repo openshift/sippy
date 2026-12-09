@@ -4,6 +4,8 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"maps"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -130,20 +132,79 @@ func TestScannerCache(t *testing.T) {
 		assert.Len(t, *plans, 2)
 	})
 
-	t.Run("a predecessor change misses", func(t *testing.T) {
-		for _, req := range []Request{{}, {AsOf: datePtr("2026-11-15")}} {
-			s, _, plans, _ := cachedTestScanner(t, releases, dates)
-			_, err := s.Scan(ctx, req)
-			require.NoError(t, err)
+	t.Run("release metadata changes", func(t *testing.T) {
+		// A scan whose releases are all skipped loads no rows, so the scanner records no plan for it.
+		tests := []struct {
+			name       string
+			mutate     func([]v1.Release) []v1.Release
+			wantCached bool
+			check      func(t *testing.T, scan Scan, plans []Plan)
+		}{
+			{
+				name:   "a new predecessor misses",
+				mutate: func(r []v1.Release) []v1.Release { r[0].PreviousRelease = "4.22"; return r },
+				check: func(t *testing.T, _ Scan, plans []Plan) {
+					require.Len(t, plans, 2)
+					assert.Equal(t, map[string]string{"5.0": "4.22"}, plans[1].PreviousReleases)
+				},
+			},
+			{
+				name:   "a tracked release's GA date misses",
+				mutate: func(r []v1.Release) []v1.Release { r[0].GADate = datePtr("2026-11-01"); return r },
+				check: func(t *testing.T, scan Scan, _ []Plan) {
+					assert.Equal(t, StatusAllReleasesSkipped, scan.Status, "the release went GA by the report date")
+				},
+			},
+			{
+				name:   "a later development start date misses",
+				mutate: func(r []v1.Release) []v1.Release { r[0].DevelopmentStartDate = datePtr("2026-12-05"); return r },
+				check: func(t *testing.T, scan Scan, _ []Plan) {
+					assert.Equal(t, StatusAllReleasesSkipped, scan.Status, "development starts after the report date")
+				},
+			},
+			{
+				name: "losing the baseline's metrics capability misses",
+				mutate: func(r []v1.Release) []v1.Release {
+					r[1].Capabilities = map[v1.ReleaseCapability]bool{}
+					return r
+				},
+				check: func(t *testing.T, _ Scan, plans []Plan) {
+					require.Len(t, plans, 2)
+					assert.Nil(t, plans[1].PrevGA)
+				},
+			},
+			{
+				name:       "a status change hits",
+				mutate:     func(r []v1.Release) []v1.Release { r[1].Status = "Full Support"; return r },
+				wantCached: true,
+				check: func(t *testing.T, _ Scan, plans []Plan) {
+					assert.Len(t, plans, 1)
+				},
+			},
+			{
+				name:       "a different load order hits",
+				mutate:     func(r []v1.Release) []v1.Release { slices.Reverse(r); return r },
+				wantCached: true,
+				check: func(t *testing.T, _ Scan, plans []Plan) {
+					assert.Len(t, plans, 1)
+				},
+			},
+		}
+		for _, tt := range tests {
+			for _, req := range []Request{{}, {AsOf: datePtr("2026-11-15")}} {
+				t.Run(fmt.Sprintf("%s/replay=%t", tt.name, req.AsOf != nil), func(t *testing.T) {
+					s, _, plans, _ := cachedTestScanner(t, releases, dates)
+					_, err := s.Scan(ctx, req)
+					require.NoError(t, err)
 
-			withPredecessor := append([]v1.Release{}, releases...)
-			withPredecessor[0].PreviousRelease = "4.22"
-			s.loadReleases = func(context.Context) ([]v1.Release, error) { return withPredecessor, nil }
-			scan, err := s.Scan(ctx, req)
-			require.NoError(t, err)
-			assert.False(t, scan.Cached, "a newly admitted major upgrade origin must be evaluated")
-			require.Len(t, *plans, 2)
-			assert.Equal(t, map[string]string{"5.0": "4.22"}, (*plans)[1].PreviousReleases)
+					changed := tt.mutate(cloneReleases(releases))
+					s.loadReleases = func(context.Context) ([]v1.Release, error) { return changed, nil }
+					scan, err := s.Scan(ctx, req)
+					require.NoError(t, err)
+					assert.Equal(t, tt.wantCached, scan.Cached)
+					tt.check(t, scan, *plans)
+				})
+			}
 		}
 	})
 
@@ -218,6 +279,17 @@ func TestScannerCache(t *testing.T) {
 		assert.ErrorIs(t, err, boom)
 		assert.Empty(t, c.ttlsWithPrefix(scanCachePrefix))
 	})
+}
+
+// cloneReleases copies releases deeply enough that a test can change capabilities without
+// touching the originals.
+func cloneReleases(releases []v1.Release) []v1.Release {
+	out := make([]v1.Release, len(releases))
+	for i, r := range releases {
+		r.Capabilities = maps.Clone(r.Capabilities)
+		out[i] = r
+	}
+	return out
 }
 
 func civilToday() *civil.Date {
