@@ -87,6 +87,33 @@ func TestToPercentileRows(t *testing.T) {
 	assert.Zero(t, skipped)
 }
 
+func TestPredecessorPairs(t *testing.T) {
+	tests := []struct {
+		name string
+		plan Plan
+		want []predecessorPair
+	}{
+		{
+			name: "only planned releases with a predecessor, in plan order",
+			plan: Plan{
+				Releases:         []string{"5.1", "5.0", "6.0"},
+				PreviousReleases: map[string]string{"5.0": "4.22", "5.1": "5.0", "4.22": "4.21"},
+			},
+			want: []predecessorPair{{Release: "5.1", FromRelease: "5.0"}, {Release: "5.0", FromRelease: "4.22"}},
+		},
+		{
+			name: "no predecessors gives an empty, non-nil array parameter",
+			plan: Plan{Releases: []string{"5.0"}},
+			want: []predecessorPair{},
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			assert.Equal(t, tt.want, predecessorPairs(tt.plan))
+		})
+	}
+}
+
 func TestToInt64s(t *testing.T) {
 	assert.Equal(t, []int64{}, toInt64s(nil))
 	assert.Equal(t, []int64{3, 7, 14}, toInt64s([]int{3, 7, 14}))

@@ -130,6 +130,23 @@ func TestScannerCache(t *testing.T) {
 		assert.Len(t, *plans, 2)
 	})
 
+	t.Run("a predecessor change misses", func(t *testing.T) {
+		for _, req := range []Request{{}, {AsOf: datePtr("2026-11-15")}} {
+			s, _, plans, _ := cachedTestScanner(t, releases, dates)
+			_, err := s.Scan(ctx, req)
+			require.NoError(t, err)
+
+			withPredecessor := append([]v1.Release{}, releases...)
+			withPredecessor[0].PreviousRelease = "4.22"
+			s.loadReleases = func(context.Context) ([]v1.Release, error) { return withPredecessor, nil }
+			scan, err := s.Scan(ctx, req)
+			require.NoError(t, err)
+			assert.False(t, scan.Cached, "a newly admitted major upgrade origin must be evaluated")
+			require.Len(t, *plans, 2)
+			assert.Equal(t, map[string]string{"5.0": "4.22"}, (*plans)[1].PreviousReleases)
+		}
+	})
+
 	t.Run("a new day of data misses once the report-date lookup expires", func(t *testing.T) {
 		s, c, plans, lookups := cachedTestScanner(t, releases, dates)
 		_, err := s.Scan(ctx, Request{})
