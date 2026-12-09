@@ -7,6 +7,8 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"slices"
+	"strings"
 	"time"
 
 	"cloud.google.com/go/civil"
@@ -71,10 +73,10 @@ type scanCacheKey struct {
 	Releases []string
 	// AsOf is the replayed report date; nil for a current scan.
 	AsOf *civil.Date
-	// PreviousReleases maps every release, including baseline releases, to its immediate
-	// predecessor. It decides which major upgrade rows are admitted, so a metadata change must
-	// miss scans evaluated under the old mapping.
-	PreviousReleases map[string]string
+	// ReleaseMetadata is the release metadata newPlan reads: predecessors, GA and development
+	// start dates, and baseline eligibility. A change to any of it can admit different rows, skip
+	// a release, or pick a different baseline, so it must miss scans planned under the old values.
+	ReleaseMetadata []releasePlanningMetadata
 	// LatestReportDates are each release's latest report date for a current scan. They fix the
 	// resolved report date, and change when a new day of data lands.
 	LatestReportDates map[string]civil.Date
@@ -82,6 +84,34 @@ type scanCacheKey struct {
 	// depends on it, so a scan that starts before midnight and is stored after it cannot serve
 	// the next day's requests.
 	EvaluatedOn *civil.Date
+}
+
+// releasePlanningMetadata holds the fields of a release that affect a plan, leaving out ones
+// such as Status that do not, so unrelated release edits keep cache hits.
+type releasePlanningMetadata struct {
+	Release              string
+	PreviousRelease      string
+	GADate               *civil.Date
+	DevelopmentStartDate *civil.Date
+	// Metrics marks a release eligible as a prev-GA baseline.
+	Metrics bool
+}
+
+// planningMetadata returns the plan-affecting metadata of every release, sorted by release so the
+// load order does not change the cache key.
+func planningMetadata(releases []v1.Release) []releasePlanningMetadata {
+	out := make([]releasePlanningMetadata, 0, len(releases))
+	for _, r := range releases {
+		out = append(out, releasePlanningMetadata{
+			Release:              r.Release,
+			PreviousRelease:      r.PreviousRelease,
+			GADate:               r.GADate,
+			DevelopmentStartDate: r.DevelopmentStartDate,
+			Metrics:              r.Capabilities[v1.MetricsCap],
+		})
+	}
+	slices.SortFunc(out, func(a, b releasePlanningMetadata) int { return strings.Compare(a.Release, b.Release) })
+	return out
 }
 
 // reportDatesCacheKey identifies a report-date lookup.
@@ -122,10 +152,10 @@ func (s *Scanner) Scan(ctx context.Context, req Request) (Scan, error) {
 	}
 
 	key := scanCacheKey{
-		ConfigDigest:     s.configDigest,
-		Releases:         tracked,
-		AsOf:             req.AsOf,
-		PreviousReleases: previousReleases(releases),
+		ConfigDigest:    s.configDigest,
+		Releases:        tracked,
+		AsOf:            req.AsOf,
+		ReleaseMetadata: planningMetadata(releases),
 	}
 	opts := currentScanCacheOptions
 	var stableFrom *time.Time
