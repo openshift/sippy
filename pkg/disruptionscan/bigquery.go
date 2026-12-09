@@ -235,7 +235,28 @@ func toPercentileRows(raw []percentileBQRow) ([]PercentileRow, int) {
 	return rows, skipped
 }
 
-// rangeRows summarizes each current series over the history window before the report date.
+// predecessorPair is a release and its immediate predecessor, passed to the range query as an
+// array of structs.
+type predecessorPair struct {
+	Release     string `bigquery:"Release"`
+	FromRelease string `bigquery:"FromRelease"`
+}
+
+// predecessorPairs lists the predecessor of each planned release that has one, so the range query
+// admits major upgrade history the same way admitted admits current rows.
+func predecessorPairs(plan Plan) []predecessorPair {
+	pairs := []predecessorPair{}
+	for _, r := range plan.Releases {
+		if prev := plan.PreviousReleases[r]; prev != "" {
+			pairs = append(pairs, predecessorPair{Release: r, FromRelease: prev})
+		}
+	}
+	return pairs
+}
+
+// rangeRows summarizes each current series over the history window before the report date. Major
+// upgrade history counts only from the release's immediate predecessor, matching admitted, so an
+// excluded origin cannot widen the range a current value is checked against.
 func (l bigQueryLoader) rangeRows(ctx context.Context, plan Plan) ([]RangeRow, error) {
 	q := l.client.Query(ctx, bqlabel.DisruptionScanRanges, `SELECT `+seriesColumns+`,
     CAST(LookbackDays AS INT64) AS LookbackDays,
@@ -243,17 +264,22 @@ func (l bigQueryLoader) rangeRows(ctx context.Context, plan Plan) ([]RangeRow, e
     CAST(MIN(P75) AS FLOAT64) AS MinP75, CAST(MAX(P75) AS FLOAT64) AS MaxP75,
     CAST(MIN(P95) AS FLOAT64) AS MinP95, CAST(MAX(P95) AS FLOAT64) AS MaxP95,
     COUNT(*) AS Reports
-FROM `+l.table()+`
+FROM `+l.table()+` AS t
 WHERE Release IN UNNEST(@Releases)
   AND LookbackDays IN UNNEST(@CurrentLookbacks)
   AND ReportDate BETWEEN @RangeStart AND @RangeEnd
   AND P50 IS NOT NULL AND P75 IS NOT NULL AND P95 IS NOT NULL
+  AND (IFNULL(UpgradeType, '') != @MajorUpgrade
+       OR EXISTS (SELECT 1 FROM UNNEST(@Predecessors) AS p
+                  WHERE p.Release = t.Release AND p.FromRelease = t.FromRelease))
 GROUP BY `+seriesColumns+`, LookbackDays`)
 	q.Parameters = []bigquery.QueryParameter{
 		{Name: "Releases", Value: plan.Releases},
 		{Name: "CurrentLookbacks", Value: toInt64s(plan.CurrentLookbacks)},
 		{Name: "RangeStart", Value: plan.ReportDate.AddDays(-l.cfg.History.RangeDays)},
 		{Name: "RangeEnd", Value: plan.ReportDate.AddDays(-1)},
+		{Name: "MajorUpgrade", Value: upgradeMajor},
+		{Name: "Predecessors", Value: predecessorPairs(plan)},
 	}
 	raw, err := readAll[rangeBQRow](ctx, q)
 	if err != nil {

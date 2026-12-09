@@ -71,6 +71,10 @@ type scanCacheKey struct {
 	Releases []string
 	// AsOf is the replayed report date; nil for a current scan.
 	AsOf *civil.Date
+	// PreviousReleases maps every release, including baseline releases, to its immediate
+	// predecessor. It decides which major upgrade rows are admitted, so a metadata change must
+	// miss scans evaluated under the old mapping.
+	PreviousReleases map[string]string
 	// LatestReportDates are each release's latest report date for a current scan. They fix the
 	// resolved report date, and change when a new day of data lands.
 	LatestReportDates map[string]civil.Date
@@ -117,7 +121,12 @@ func (s *Scanner) Scan(ctx context.Context, req Request) (Scan, error) {
 		return Scan{}, err
 	}
 
-	key := scanCacheKey{ConfigDigest: s.configDigest, Releases: tracked, AsOf: req.AsOf}
+	key := scanCacheKey{
+		ConfigDigest:     s.configDigest,
+		Releases:         tracked,
+		AsOf:             req.AsOf,
+		PreviousReleases: previousReleases(releases),
+	}
 	opts := currentScanCacheOptions
 	var stableFrom *time.Time
 	var dates ReportDates
