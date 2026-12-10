@@ -103,7 +103,7 @@ func ParseComponentReportRequest(
 		}
 		// Reject malformed IDs rather than reporting them as a healthy finding.
 		if _, _, ok := crtest.ParseJobCoverageTestID(tid.TestID); !ok {
-			err = fmt.Errorf("invalid job coverage test ID %q", tid.TestID)
+			err = &api.ValidationError{Message: fmt.Sprintf("invalid job coverage test ID %q", tid.TestID)}
 			return
 		}
 		opts.JobCoverage = true
