@@ -41,7 +41,8 @@ The check reuses the view's own definition of coverage. No new windows or thresh
 
 Each run in the window is read from `prow_job_runs` (not from the synthetic
 `[sig-sippy] openshift-tests should work` test, which records nothing for runs with overall result
-`n`). Aborted (`A`) and running (`R`) runs are ignored. A run passes when its overall result is `S`.
+`n`). Aborted (`A`) and running (`R`) runs are ignored, as are runs labeled `InfraFailure`, which the
+status queries also exclude, so they count toward neither finding. A run passes when its overall result is `S`.
 A failed run is **explained** when it has a failed test (status 12) that joins `test_ownerships`
 on test and suite, is not `staff_approved_obsolete`, and has a lifecycle in the view's
 `test_filters.lifecycles` (when set). Otherwise it is **unexplained**. This is the same notion of
