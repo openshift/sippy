@@ -9,6 +9,7 @@ import {
   CREATED_LABEL_ID,
   emptyArtifactResults,
   GENERATED_AT,
+  jobCoverageDetailsReport,
   jobLabels,
   mainReport,
   membershipReport,
@@ -308,6 +309,9 @@ async function responseFor(api, method, url, bodyText) {
     }
     if (api.testDetailsMode === 'error') {
       return fail(500, `test details failed for ${url.search}`)
+    }
+    if (api.testDetailsMode === 'job-coverage') {
+      return ok(jobCoverageDetailsReport())
     }
     return ok(
       testDetailsReport({
