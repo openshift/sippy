@@ -1056,3 +1056,20 @@ export function parseVariantPairs(items) {
 export function parseEnvironmentVariants(environment) {
   return parseVariantPairs((environment || '').split(' '))
 }
+
+// hasNoBasis reports whether a test details comparison is decided from the sample alone (spot-check jobs
+// and job coverage findings), so the basis side is hidden.
+export function hasNoBasis(comparison) {
+  return comparison === 'spot_check' || comparison === 'job_coverage'
+}
+
+// sampleWindowLabel names the sample side of a test details report for its comparison type.
+export function sampleWindowLabel(comparison) {
+  if (comparison === 'spot_check') {
+    return 'Spot-Check Window'
+  }
+  if (comparison === 'job_coverage') {
+    return 'Sample Window'
+  }
+  return 'Sample (being evaluated)'
+}

@@ -17,6 +17,7 @@ import {
 } from '@mui/material'
 import { ComponentReadinessStyleContext } from './ComponentReadinessStyles'
 import { getTestStatus } from '../helpers'
+import { hasNoBasis, sampleWindowLabel } from './CompReadyUtils'
 import { styled } from '@mui/material/styles'
 import CompReadyTestDetailRow from './CompReadyTestDetailRow'
 import InfoIcon from '@mui/icons-material/Info'
@@ -41,7 +42,7 @@ export default function CompReadyTestPanel(props) {
     environment,
     component,
   } = props
-  const isSpotCheck = comparison === 'spot_check'
+  const noBasis = hasNoBasis(comparison)
   const classes = useContext(ComponentReadinessStyleContext)
 
   const significanceTitle = `Test results for individual Prow Jobs may not be statistically
@@ -243,7 +244,7 @@ export default function CompReadyTestPanel(props) {
         <Typography key={index}>{explanation}</Typography>
       ))}
       <Grid container spacing={2} style={{ marginTop: '10px' }}>
-        {!isSpotCheck && data.base_stats && (
+        {!noBasis && data.base_stats && (
           <Grid item xs={6}>
             {printParamsAndStats(
               'Basis (historical)',
@@ -258,9 +259,9 @@ export default function CompReadyTestPanel(props) {
         {data.sample_stats &&
           data.sample_stats.Start &&
           data.sample_stats.End && (
-            <Grid item xs={isSpotCheck ? 12 : 6}>
+            <Grid item xs={noBasis ? 12 : 6}>
               {printParamsAndStats(
-                isSpotCheck ? 'Spot-Check Window' : 'Sample (being evaluated)',
+                sampleWindowLabel(comparison),
                 data.sample_stats,
                 data.sample_stats.Start.toString(),
                 data.sample_stats.End.toString(),
@@ -309,12 +310,12 @@ export default function CompReadyTestPanel(props) {
         <Table className="cr-comp-read-table">
           <TableHead>
             <TableRow>
-              {!isSpotCheck && tableCell('Basis Job', 0)}
-              {!isSpotCheck && tableCell('Basis Runs', 1)}
-              {!isSpotCheck && tableCell('', 2)}
-              {tableCell(isSpotCheck ? 'Job' : 'Sample Job', 3)}
-              {tableCell(isSpotCheck ? 'Runs' : 'Sample Runs', 4)}
-              {!isSpotCheck &&
+              {!noBasis && tableCell('Basis Job', 0)}
+              {!noBasis && tableCell('Basis Runs', 1)}
+              {!noBasis && tableCell('', 2)}
+              {tableCell(noBasis ? 'Job' : 'Sample Job', 3)}
+              {tableCell(noBasis ? 'Runs' : 'Sample Runs', 4)}
+              {!noBasis &&
                 tableTooltipCell(
                   'Statistically Significant',
                   5,
@@ -342,7 +343,7 @@ export default function CompReadyTestPanel(props) {
                       key={idx}
                       element={element}
                       idx={idx}
-                      isSpotCheck={isSpotCheck}
+                      noBasis={noBasis}
                       showOnlyFailures={showOnlyFailures}
                       searchJobArtifacts={searchJobArtifacts}
                       searchJobRunIds={searchJobRunIds}
