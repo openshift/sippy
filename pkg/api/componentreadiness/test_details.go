@@ -810,6 +810,13 @@ func (c *ComponentReportGenerator) summarizeRecordedTestStats(
 		return report.JobStats[i].SampleJobName+":"+report.JobStats[i].BaseJobName <
 			report.JobStats[j].SampleJobName+":"+report.JobStats[j].BaseJobName
 	})
+
+	// A recovered job coverage finding has no runs to carry its name, so derive it from the ID.
+	if result.TestName == "" {
+		if capability, jobName, ok := crtest.ParseJobCoverageTestID(testKey.TestID); ok {
+			result.TestName = crtest.JobCoverageTestName(capability, jobName)
+		}
+	}
 	return
 }
 
