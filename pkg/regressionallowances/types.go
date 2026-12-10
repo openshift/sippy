@@ -26,6 +26,14 @@ type IntentionalRegression struct {
 	PreviousRelease           string
 	JiraBug                   string
 	ReasonToAllowInsteadOfFix string
+
+	// NoPriorBaseline is an explicit opt-in for a test that has never run before in a
+	// comparable baseline (e.g. a new test whose basis-release bucket is empty). When set,
+	// the allowance must not carry any previous release or counts, and the previous-versus-
+	// regressed pass rate comparison does not apply: there is no prior bar to compare to.
+	// At analysis time the allowance is only ever applied to reports with zero baseline
+	// observations; it can never supply or adjust a real baseline.
+	NoPriorBaseline bool
 }
 
 type release string
@@ -98,15 +106,31 @@ func addIntentionalRegression(release release, in IntentionalRegression) error {
 	if len(in.TestName) == 0 {
 		return fmt.Errorf("testName must be specified")
 	}
-	if len(in.PreviousRelease) == 0 {
-		return fmt.Errorf("PreviousRelease must be specified")
+	if in.NoPriorBaseline {
+		// Explicit opt-in for a test with no prior baseline: no previous release or counts
+		// may be supplied, and the previous-vs-regressed pass rate comparison is skipped
+		// because there is no prior bar for this bucket.
+		if len(in.PreviousRelease) != 0 {
+			return fmt.Errorf("PreviousRelease must not be specified when NoPriorBaseline is true")
+		}
+		if in.PreviousSuccesses != 0 || in.PreviousFailures != 0 || in.PreviousFlakes != 0 {
+			return fmt.Errorf("previous counts must be zero when NoPriorBaseline is true")
+		}
+	} else {
+		if len(in.PreviousRelease) == 0 {
+			return fmt.Errorf("PreviousRelease must be specified")
+		}
+		// there must be failures now for there to be a regression
+		if in.RegressedFailures <= 0 {
+			return fmt.Errorf("regressedFailures must be specified")
+		}
+		if in.PreviousPassPercentage(false) <= in.RegressedPassPercentage(false) {
+			return fmt.Errorf("regressedPassPercentage must be less than previousPassPercentage")
+		}
 	}
-	// there must be failures now for there to be a regression
+	// there must be failures now for there to be a regression, for opt-in rows as well
 	if in.RegressedFailures <= 0 {
 		return fmt.Errorf("regressedFailures must be specified")
-	}
-	if in.PreviousPassPercentage(false) <= in.RegressedPassPercentage(false) {
-		return fmt.Errorf("regressedPassPercentage must be less than previousPassPercentage")
 	}
 	if len(in.ReasonToAllowInsteadOfFix) == 0 {
 		return fmt.Errorf("reasonToAllowInsteadOfFix must be specified")

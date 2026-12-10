@@ -203,3 +203,117 @@ func buildTestStatus2(total, success, flake int, baseRelease, sampleRelease stri
 	ts.RequiredPassRateAdjustment = passRateAdjust
 	return ts
 }
+
+// Test_PreAnalysisNoPriorBaseline covers the opt-in no-baseline allowance at analysis time:
+// it adjusts only the required pass rate of a report with zero baseline observations, and
+// never adjusts or supplies a real baseline (no pity adjustment, no base-stats swap), while
+// unmatched buckets are left untouched.
+func Test_PreAnalysisNoPriorBaseline(t *testing.T) {
+	optinTestID := "noPriorBaselineTest"
+	variants := map[string]string{
+		"Platform": "aws",
+		"Network":  "ovn",
+	}
+	optinRow := func() *regressionallowances.IntentionalRegression {
+		return &regressionallowances.IntentionalRegression{
+			TestID:                    optinTestID,
+			TestName:                  "opt-in test",
+			Variant:                   crtest.ColumnIdentification{Variants: variants},
+			NoPriorBaseline:           true,
+			RegressedSuccesses:        2,
+			RegressedFailures:         3,
+			RegressedFlakes:           0,
+			JiraBug:                   "https://redhat.atlassian.net/browse/OCPBUGS-000000",
+			ReasonToAllowInsteadOfFix: "known issue under fix",
+		}
+	}
+	matchedGetter := func(releaseString string, variant crtest.ColumnIdentification, testID string) *regressionallowances.IntentionalRegression {
+		if testID == optinTestID && reflect.DeepEqual(variant.Variants, variants) {
+			return optinRow()
+		}
+		return nil
+	}
+	// matchesBothReleases also returns the row when the middleware looks up allowances for
+	// the base release, to prove the opt-in can never supply a baseline via that path.
+	matchesBothReleases := func(releaseString string, variant crtest.ColumnIdentification, testID string) *regressionallowances.IntentionalRegression {
+		if testID == optinTestID && reflect.DeepEqual(variant.Variants, variants) &&
+			(releaseString == "5.1" || releaseString == "5.0") {
+			return optinRow()
+		}
+		return nil
+	}
+
+	reqOpts := reqopts.RequestOptions{
+		SampleRelease: reqopts.Release{Name: "5.1"},
+		BaseRelease:   reqopts.Release{Name: "5.0"},
+		AdvancedOption: reqopts.Advanced{
+			PassRateRequiredNewTests: 95,
+		},
+	}
+	releaseConfigs := []v1.Release{
+		{Release: "5.1", PreviousRelease: "5.0"},
+		{Release: "5.0", PreviousRelease: "4.22"},
+	}
+	optinKey := crtest.Identification{
+		RowIdentification: crtest.RowIdentification{
+			TestName: "opt-in test",
+			TestID:   optinTestID,
+		},
+		ColumnIdentification: crtest.ColumnIdentification{
+			Variants: variants,
+		},
+	}
+	otherKey := crtest.Identification{
+		RowIdentification: crtest.RowIdentification{
+			TestName: "some other test",
+			TestID:   "someOtherTestID",
+		},
+		ColumnIdentification: crtest.ColumnIdentification{
+			Variants: map[string]string{"Platform": "gcp"},
+		},
+	}
+
+	tests := []struct {
+		name             string
+		testKey          crtest.Identification
+		regressionGetter func(releaseString string, variant crtest.ColumnIdentification, testID string) *regressionallowances.IntentionalRegression
+		testStatus       *testdetails.TestComparison
+		expectedStatus   *testdetails.TestComparison
+	}{
+		{
+			name:             "opt-in with zero baseline observations adjusts the required pass rate only",
+			testKey:          optinKey,
+			regressionGetter: matchedGetter,
+			// 40% tolerated pass rate is 55 less than the 95% required for new tests
+			testStatus:     buildTestStatus2(0, 0, 0, "5.0", "5.1", 0, 0, 0),
+			expectedStatus: buildTestStatus2(0, 0, 0, "5.0", "5.1", 0, 0, -55),
+		},
+		{
+			name:             "opt-in with a real basis never adjusts analysis or supplies a baseline",
+			testKey:          optinKey,
+			regressionGetter: matchesBothReleases, // would find a base-regression too if unguarded
+			// base 90/100 passes, sample 85/100: no pity, no pass-rate adjustment, no base swap
+			testStatus:     buildTestStatus2(100, 90, 0, "5.0", "5.1", 5, 0, 0),
+			expectedStatus: buildTestStatus2(100, 90, 0, "5.0", "5.1", 5, 0, 0),
+		},
+		{
+			name:             "unmatched bucket is left untouched",
+			testKey:          otherKey,
+			regressionGetter: matchedGetter,
+			testStatus:       buildTestStatus2(100, 90, 0, "5.0", "5.1", 5, 0, 0),
+			expectedStatus:   buildTestStatus2(100, 90, 0, "5.0", "5.1", 5, 0, 0),
+		},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			rfb := NewRegressionAllowancesMiddleware(reqOpts, releaseConfigs)
+			rfb.regressionGetterFunc = test.regressionGetter
+			err := rfb.PreAnalysis(test.testKey, test.testStatus)
+			assert.NoError(t, err)
+			test.testStatus.Explanations = nil // ignore explanations generated in the test
+			maskFLOPError(&test.expectedStatus.RequiredPassRateAdjustment, &test.testStatus.RequiredPassRateAdjustment)
+			maskFLOPError(&test.expectedStatus.PityAdjustment, &test.testStatus.PityAdjustment)
+			assert.Equal(t, *test.expectedStatus, *test.testStatus)
+		})
+	}
+}

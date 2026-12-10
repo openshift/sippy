@@ -94,6 +94,11 @@ func (r *RegressionAllowances) matchBaseRegression(testID crtest.Identification,
 	if baseRegression == nil {
 		return
 	}
+	if baseRegression.NoPriorBaseline {
+		// An opt-in no-baseline allowance carries no previous counts and can never
+		// supply or adjust a real baseline.
+		return
+	}
 	r.log.Infof("found a base regression for %s", testID.TestName)
 
 	baseStats := testStats.BaseStats
@@ -133,6 +138,11 @@ func (r *RegressionAllowances) adjustAnalysisParameters(testStats *testdetails.T
 					requiredSuccessRate, ir.ReasonToAllowInsteadOfFix, ir.JiraBug))
 		}
 	} else {
+		if ir.NoPriorBaseline {
+			// Opt-in no-baseline allowances apply only to reports with zero baseline
+			// observations; they never adjust the analysis of a report with a real basis.
+			return
+		}
 		// for regressions on existing tests, adjust what Fisher's Exact will consider a pass
 		basisPassPercentage := testStats.BaseStats.PassRate(opts.FlakeAsFailure)
 		regressedPassPercentage := ir.RegressedPassPercentage(opts.FlakeAsFailure)
