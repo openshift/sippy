@@ -60,9 +60,11 @@ produces no tracked results adds nothing to its cell, so a healthy neighbor hide
 
 Only flagged rows are emitted, so a healthy view shows nothing new. Rows go to the component the
 variant registry assigns the job (for a cell, only when all its jobs share it), otherwise to the
-**Test Framework** component (a valid OCPBUGS component). The usual fixes are: move the job to a
-spot-check tier, increase its run rate, map it to a real component with a `componentCapabilityPatterns`
-regex, or fix the job.
+**Test Framework** component (a valid OCPBUGS component). The usual fixes are: fix the job,
+increase its run rate, or move it to a spot-check tier. Separately, a job that exercises a single
+component can be mapped to it with literal job name substrings in `componentCapabilityPatterns`. That
+changes routing only; the pass and failure counts, and so the finding, are unchanged. Generic jobs
+cannot be mapped this way.
 
 Synthetic test IDs:
 

@@ -18,8 +18,10 @@ jobs, taken from the `Component` variant that `componentCapabilityPatterns` in
 `pkg/variantregistry/ocp.go` sets. An `UnexplainedFailures` finding uses its job's component, and an
 `InsufficientRuns` finding uses a component only when every job in the cell has that same one. Anything
 else goes to **Test Framework**, so new job to component mappings route findings without code changes.
-The usual fixes are to move the job to a spot-check tier (see [spot-check-jobs.md](spot-check-jobs.md)),
-run it more often, map it to an owning component, or fix the job.
+The usual fixes are to fix the job, run it more often, or move it to a spot-check tier (see
+[spot-check-jobs.md](spot-check-jobs.md)). Separately, a job that exercises a single component can be
+mapped to it by adding the job name's identifying substrings to `componentCapabilityPatterns`. That
+routes the finding to the owning team but does not clear it. Generic jobs cannot be mapped this way.
 
 Mapping a job to a component while its regression is open keeps the same regression and its triage.
 Regressions are matched on test ID and variants, not component, and the regression tracker updates the

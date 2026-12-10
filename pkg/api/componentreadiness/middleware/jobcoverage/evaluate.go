@@ -16,8 +16,10 @@ import (
 // componentVariant is the job variant the variant registry sets to name a job's owning component.
 const componentVariant = "Component"
 
-// remedy lists the usual ways to resolve a finding, appended to every explanation.
-const remedy = "Move the job to a spot-check tier, run it more often, map it to an owning component, or fix the job."
+// remedy lists the usual ways to resolve a finding, appended to every explanation. Component mapping is
+// kept separate because it only changes who sees the finding, and only suits jobs testing one component.
+const remedy = "Fix the job, run it more often, or move it to a spot-check tier. " +
+	"If the job exercises a single component, map it to that component so its findings route to the owning team."
 
 // Finding is a job or variant combination that looks covered by a view but cannot produce a regression.
 type Finding struct {
