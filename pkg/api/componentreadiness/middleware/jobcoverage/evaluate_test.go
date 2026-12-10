@@ -175,9 +175,9 @@ func TestEvaluate(t *testing.T) {
 		},
 		{
 			name:           "zero minimum failure is treated as one",
-			runs:           jobRuns("broken", awsVariants, unexplainedFailure),
+			runs:           jobRuns("single-run", gcpVariants, unexplainedFailure),
 			minimumFailure: 0,
-			wantKeys:       []string{jobKey("broken", awsVariants)},
+			wantKeys:       []string{jobKey("single-run", gcpVariants)},
 		},
 	}
 	for _, tt := range tests {
