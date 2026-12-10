@@ -36,18 +36,18 @@ type runTally struct {
 	explained   int
 	unexplained int
 	jobs        sets.Set[string]
-	// owners holds each run's owning component from the job's Component variant, "" when unmapped.
-	owners      sets.Set[string]
-	variants    map[string]string
-	lastFailure time.Time
+	// owningComponents holds each run's owning component from the job's Component variant, "" when unmapped.
+	owningComponents sets.Set[string]
+	variants         map[string]string
+	lastFailure      time.Time
 }
 
-// component routes the finding to the owner every run agrees on, so findings follow the variant registry's
+// component routes the finding to the owning component every run agrees on, so findings follow the variant registry's
 // job to component mappings as they grow. Unowned or mixed ownership falls back to the catch-all component.
 func (t *runTally) component() string {
-	if t.owners.Len() == 1 {
-		if owner := sets.List(t.owners)[0]; owner != "" {
-			return owner
+	if t.owningComponents.Len() == 1 {
+		if component := sets.List(t.owningComponents)[0]; component != "" {
+			return component
 		}
 	}
 	return crtest.JobCoverageComponent
@@ -56,7 +56,7 @@ func (t *runTally) component() string {
 func (t *runTally) add(run crstatus.JobCoverageRun) {
 	t.total++
 	t.jobs.Insert(run.ProwJobName)
-	t.owners.Insert(run.JobVariants[componentVariant])
+	t.owningComponents.Insert(run.JobVariants[componentVariant])
 	switch {
 	case run.Passed:
 		t.passes++
@@ -81,7 +81,7 @@ func Evaluate(runs []crstatus.JobCoverageRun, minimumFailure int, dbGroupBy sets
 	tallyFor := func(tallies map[string]*runTally, key string, variants map[string]string) *runTally {
 		t, ok := tallies[key]
 		if !ok {
-			t = &runTally{jobs: sets.New[string](), owners: sets.New[string](), variants: variants}
+			t = &runTally{jobs: sets.New[string](), owningComponents: sets.New[string](), variants: variants}
 			tallies[key] = t
 		}
 		return t
