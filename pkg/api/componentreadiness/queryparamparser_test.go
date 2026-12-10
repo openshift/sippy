@@ -782,6 +782,7 @@ func TestParseComponentReportRequestJobCoverage(t *testing.T) {
 		name        string
 		queryParams [][2]string
 		want        bool
+		wantErr     string
 	}{
 		{name: "view with job coverage enabled", queryParams: [][2]string{{"view", "with-coverage"}}, want: true},
 		{name: "view without job coverage", queryParams: [][2]string{{"view", "without-coverage"}}},
@@ -796,6 +797,16 @@ func TestParseComponentReportRequestJobCoverage(t *testing.T) {
 			queryParams: [][2]string{{"view", "without-coverage"}, coverageTestID},
 			want:        true,
 		},
+		{
+			name:        "job coverage test ID missing its job name",
+			queryParams: [][2]string{{"view", "with-coverage"}, {"testId", "jobcoverage:unexplainedfailures"}},
+			wantErr:     "invalid job coverage test ID",
+		},
+		{
+			name:        "job coverage test ID with an unknown kind",
+			queryParams: [][2]string{{"view", "with-coverage"}, {"testId", "jobcoverage:bogus"}},
+			wantErr:     "invalid job coverage test ID",
+		},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
@@ -807,6 +818,10 @@ func TestParseComponentReportRequestJobCoverage(t *testing.T) {
 			require.NoError(t, err)
 
 			opts, _, err := utils.ParseComponentReportRequest(views, releases, req, allJobVariants, 12*time.Hour, 4*time.Hour)
+			if tc.wantErr != "" {
+				require.ErrorContains(t, err, tc.wantErr)
+				return
+			}
 			require.NoError(t, err)
 			assert.Equal(t, tc.want, opts.JobCoverage)
 		})
