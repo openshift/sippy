@@ -101,3 +101,7 @@ func (p *MixedProvider) QuerySpotCheckTestDetails(ctx context.Context, reqOption
 	start, end time.Time) (map[string][]crstatus.TestDetailsSummary, error) {
 	return p.providerFor(reqOptions).QuerySpotCheckTestDetails(ctx, reqOptions, syntheticTestID, includeVariants, requestedVariants, start, end)
 }
+
+func (p *MixedProvider) QueryJobCoverageRuns(ctx context.Context, reqOptions reqopts.RequestOptions) ([]crstatus.JobCoverageRun, error) {
+	return p.providerFor(reqOptions).QueryJobCoverageRuns(ctx, reqOptions)
+}
