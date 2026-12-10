@@ -8,6 +8,7 @@ import (
 	"os"
 	"os/exec"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -84,13 +85,22 @@ const (
 type PostgresContainer struct {
 	container testcontainers.Container
 	baseDSN   string
+	// terminateOnce makes Terminate idempotent. Startup error paths, signal
+	// handlers, and normal shutdown can all request termination, potentially
+	// concurrently, and the underlying container's Terminate is not safe to call
+	// more than once in parallel.
+	terminateOnce sync.Once
+	terminateErr  error
 }
 
 // StartPostgresContainer launches a Postgres container, creates a template
 // database with the integration schema applied, and returns a handle for
 // creating per-test clones. Call cleanup() (or use the returned container's
-// Terminate) when done.
-func StartPostgresContainer(ctx context.Context) (*PostgresContainer, error) {
+// Terminate) when done. onContainer, when non-nil, is called after the container run returns a
+// non-nil handle and before the template database is created, including when the run failed
+// during start or readiness. The handle is suitable for termination at that point, not for
+// database access.
+func StartPostgresContainer(ctx context.Context, onContainer func(*PostgresContainer)) (*PostgresContainer, error) {
 	pgContainer, err := tcpostgres.Run(ctx,
 		postgresImage,
 		tcpostgres.WithDatabase(postgresDB),
@@ -103,33 +113,62 @@ func StartPostgresContainer(ctx context.Context) (*PostgresContainer, error) {
 		),
 	)
 	if err != nil {
-		return nil, fmt.Errorf("starting postgres container: %w", err)
+		if pgContainer == nil {
+			return nil, fmt.Errorf("starting postgres container: %w", err)
+		}
+		// testcontainers returns the created container alongside start or readiness errors so
+		// the caller can remove it; publish it for interrupt handling before terminating it.
+		container := &PostgresContainer{container: pgContainer}
+		if onContainer != nil {
+			onContainer(container)
+		}
+		startErr := fmt.Errorf("starting postgres container: %w", err)
+		if termErr := terminateContainer(container); termErr != nil {
+			return nil, fmt.Errorf("%w (also failed to terminate container: %v)", startErr, termErr)
+		}
+		return nil, startErr
+	}
+
+	container := &PostgresContainer{container: pgContainer}
+	if onContainer != nil {
+		onContainer(container)
 	}
 
 	connStr, err := pgContainer.ConnectionString(ctx, "sslmode=disable")
 	if err != nil {
-		if termErr := pgContainer.Terminate(ctx); termErr != nil {
+		if termErr := terminateContainer(container); termErr != nil {
 			err = fmt.Errorf("%w (also failed to terminate container: %v)", err, termErr)
 		}
 		return nil, fmt.Errorf("getting connection string: %w", err)
 	}
 
 	if err := createTemplateDB(connStr); err != nil {
-		if termErr := pgContainer.Terminate(ctx); termErr != nil {
+		if termErr := terminateContainer(container); termErr != nil {
 			err = fmt.Errorf("%w (also failed to terminate container: %v)", err, termErr)
 		}
 		return nil, fmt.Errorf("creating template database: %w", err)
 	}
 
-	return &PostgresContainer{
-		container: pgContainer,
-		baseDSN:   connStr,
-	}, nil
+	container.baseDSN = connStr
+	return container, nil
 }
 
-// Terminate stops and removes the container.
+// terminateContainer removes a container using a context independent of the possibly canceled
+// startup context, so an interrupted startup can still clean up.
+func terminateContainer(container *PostgresContainer) error {
+	cleanupCtx, cancel := context.WithTimeout(context.Background(), time.Minute)
+	defer cancel()
+	return container.Terminate(cleanupCtx)
+}
+
+// Terminate stops and removes the container. It is safe to call more than once,
+// including concurrently; only the first call's context is used and the first
+// result is returned to every caller.
 func (pc *PostgresContainer) Terminate(ctx context.Context) error {
-	return pc.container.Terminate(ctx)
+	pc.terminateOnce.Do(func() {
+		pc.terminateErr = pc.container.Terminate(ctx)
+	})
+	return pc.terminateErr
 }
 
 // createTemplateDB creates a fresh database, applies the integration schema,
