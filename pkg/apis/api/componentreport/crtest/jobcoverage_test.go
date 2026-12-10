@@ -37,6 +37,14 @@ func TestParseJobCoverageTestID(t *testing.T) {
 			testID: "jobcoverage:insufficientruns:" + job,
 		},
 		{
+			name:   "insufficient runs with a trailing delimiter",
+			testID: "jobcoverage:insufficientruns:",
+		},
+		{
+			name:   "unexplained failures with a trailing delimiter",
+			testID: "jobcoverage:unexplainedfailures:",
+		},
+		{
 			name:   "unknown kind",
 			testID: "jobcoverage:something",
 		},

@@ -48,10 +48,11 @@ func ParseJobCoverageTestID(testID string) (capability, jobName string, ok bool)
 	if !found {
 		return "", "", false
 	}
-	kind, jobName, _ := strings.Cut(rest, ":")
+	kind, jobName, hasJob := strings.Cut(rest, ":")
 	switch kind {
 	case strings.ToLower(JobCoverageInsufficientRuns):
-		if jobName != "" {
+		// Any job segment, even an empty one, would not match the canonical ID findings are stored under.
+		if hasJob {
 			return "", "", false
 		}
 		return JobCoverageInsufficientRuns, "", true
