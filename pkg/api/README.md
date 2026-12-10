@@ -724,6 +724,14 @@ supplied by the selected data provider.
 Links to this endpoint are published as HATEOAS `test_details:<view>` links on
 regression records. See [Component Readiness Regressions](#component-readiness-regressions).
 
+Each analysis carries a `comparison` naming how its status was decided:
+`fisher_exact` or `pass_rate` (sample compared with basis), `spot_check`
+(see `docs/features/spot-check-jobs.md`), or `job_coverage`. The last two have
+no basis, so `base_stats` is omitted. Job coverage test IDs start with
+`jobcoverage:` and are drilled into like any other test, with the request's
+sample window. A `testId` of that form enables the check even when the view
+does not (see `docs/features/job-coverage.md`).
+
 ## Component Readiness Triages
 
 Endpoint: `GET /api/component_readiness/triages`

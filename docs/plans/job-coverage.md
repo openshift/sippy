@@ -110,3 +110,11 @@ sample window, so historical regression links work.
 7. Docs: `docs/features/job-coverage.md`, `pkg/api/README.md`, config docs.
 8. Roll out on a copy of `5.1-main` with regression tracking off, then enable on the main views with
    Jira automation reviewed for the Test Framework component.
+
+## Status
+
+Steps 1 to 7 are implemented; see `docs/features/job-coverage.md`. Run against production with the
+`5.1-main` view settings (2026-12-10), the check flags 7 `InsufficientRuns` cells and 13
+`UnexplainedFailures` jobs (the view's other variant filters drop some of the 15 jobs found above),
+including the kubevirt example and most serial jobs. The query takes about 1 second. Step 8 (rollout)
+remains.
