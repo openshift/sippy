@@ -96,6 +96,12 @@ func ParseComponentReportRequest(
 	}
 
 	opts.TestIDOptions = parseTestIDOptions(req, releases, opts.BaseRelease, opts.AdvancedOption, opts.VariantOption)
+	// A drill-down on a job coverage finding needs the check even without a view (e.g. historical links).
+	if slices.ContainsFunc(opts.TestIDOptions, func(tid reqopts.TestIdentification) bool {
+		return crtest.IsJobCoverageTestID(tid.TestID)
+	}) {
+		opts.JobCoverage = true
+	}
 
 	opts.IncludeAllTests, err = ParseBoolArg(req, "includeAllTests", false)
 	if err != nil {
@@ -186,6 +192,7 @@ func ViewRequestOptionsAt(now time.Time, view crview.View, releases []v1.Release
 		AdvancedOption: view.AdvancedOptions,
 		TestFilters:    view.TestFilters,
 		CacheOption:    cacheOpts,
+		JobCoverage:    view.JobCoverage.Enabled,
 	}
 	var err error
 	// The basis is a fixed historical window, so it is never rounded.

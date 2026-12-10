@@ -748,3 +748,67 @@ func TestParseComponentReportRequestSpotCheckSamples(t *testing.T) {
 		})
 	}
 }
+
+func TestParseComponentReportRequestJobCoverage(t *testing.T) {
+	releases := []v1.Release{
+		{Release: "4.16", GADate: util.CivilDatePtr(2024, time.June, 27)},
+		{Release: "4.17", GADate: util.CivilDatePtr(2024, time.December, 10)},
+	}
+	allJobVariants := crtest.JobVariants{Variants: map[string][]string{"Architecture": {"amd64"}}}
+	newView := func(name string, enabled bool) crview.View {
+		return crview.View{
+			Name: name,
+			BaseRelease: reqopts.RelativeRelease{
+				Release: reqopts.Release{Name: "4.16"}, RelativeStart: "ga-30d", RelativeEnd: "ga",
+			},
+			SampleRelease: reqopts.RelativeRelease{
+				Release: reqopts.Release{Name: "4.17"}, RelativeStart: "now-7d", RelativeEnd: "now",
+			},
+			JobCoverage: crview.JobCoverage{Enabled: enabled},
+		}
+	}
+	views := []crview.View{newView("with-coverage", true), newView("without-coverage", false)}
+	customDates := [][2]string{
+		{"baseRelease", "4.16"},
+		{"sampleRelease", "4.17"},
+		{"baseStartTime", "2024-05-01T00:00:00Z"},
+		{"baseEndTime", "2024-05-31T23:59:59Z"},
+		{"sampleStartTime", "2024-11-04T00:00:00Z"},
+		{"sampleEndTime", "2024-11-11T00:00:00Z"},
+	}
+	coverageTestID := [2]string{"testId", crtest.JobCoverageUnexplainedFailuresTestID("periodic-ci-some-job")}
+
+	tests := []struct {
+		name        string
+		queryParams [][2]string
+		want        bool
+	}{
+		{name: "view with job coverage enabled", queryParams: [][2]string{{"view", "with-coverage"}}, want: true},
+		{name: "view without job coverage", queryParams: [][2]string{{"view", "without-coverage"}}},
+		{name: "custom report", queryParams: customDates},
+		{
+			name:        "drilldown on a job coverage test without a view",
+			queryParams: append(append([][2]string{}, customDates...), coverageTestID),
+			want:        true,
+		},
+		{
+			name:        "drilldown on a job coverage test in a view without job coverage",
+			queryParams: [][2]string{{"view", "without-coverage"}, coverageTestID},
+			want:        true,
+		},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			params := url.Values{}
+			for _, tuple := range tc.queryParams {
+				params.Add(tuple[0], tuple[1])
+			}
+			req, err := http.NewRequest("GET", "https://example.com/path?"+params.Encode(), nil)
+			require.NoError(t, err)
+
+			opts, _, err := utils.ParseComponentReportRequest(views, releases, req, allJobVariants, 12*time.Hour, 4*time.Hour)
+			require.NoError(t, err)
+			assert.Equal(t, tc.want, opts.JobCoverage)
+		})
+	}
+}

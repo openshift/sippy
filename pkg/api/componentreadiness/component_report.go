@@ -203,6 +203,8 @@ type GeneratorCacheKey struct {
 	DataSource      string `json:",omitempty"`
 	// SpotCheckJobSamples changes which windows and job tiers are queried, so it must distinguish cached results.
 	SpotCheckJobSamples []reqopts.SpotCheckJobSampleOpts `json:"spot_check_job_samples,omitempty"`
+	// JobCoverage adds synthetic findings to the report, so it must distinguish cached results.
+	JobCoverage bool `json:"job_coverage,omitempty"`
 }
 
 // GetCacheKey creates a cache key using the generator properties that we want included for uniqueness in what
@@ -221,6 +223,7 @@ func (c *ComponentReportGenerator) GetCacheKey() GeneratorCacheKey {
 		DataSource:      c.ReqOptions.DataSource,
 
 		SpotCheckJobSamples: normalizeSpotCheckSamples(c.ReqOptions.SpotCheckJobSamples),
+		JobCoverage:         c.ReqOptions.JobCoverage,
 	}
 
 	// TestIDOptions initialization differences caused many cache misses. This hacky bit of code attempts to handle

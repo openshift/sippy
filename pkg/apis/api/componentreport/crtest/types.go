@@ -38,6 +38,8 @@ const (
 	PassRate    Comparison = "pass_rate"
 	FisherExact Comparison = "fisher_exact"
 	SpotCheck   Comparison = "spot_check"
+	// JobCoverage findings have no basis; they are decided from the sample window's job runs alone.
+	JobCoverage Comparison = "job_coverage"
 )
 
 const (
