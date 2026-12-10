@@ -59,6 +59,10 @@ on test and suite, is not `staff_approved_obsolete`, and has a lifecycle in the 
 cell provide enough runs, the cell is still covered. `UnexplainedFailures` is per job because a job that
 produces no tracked results adds nothing to its cell, so a healthy neighbor hides it completely.
 
+Cells and jobs are built from the runs in the window, so a cell or job with zero runs is never
+evaluated and produces no finding, even though it meets the `InsufficientRuns` condition. A silent cell
+is therefore not evidence of coverage.
+
 Only flagged rows are emitted, so a healthy view shows nothing new. Rows go to the component the
 variant registry assigns the job (for a cell, only when all its jobs share it), otherwise to the
 **Test Framework** component (a valid OCPBUGS component). The usual fixes are: fix the job,
