@@ -9,8 +9,11 @@ import (
 	"github.com/stretchr/testify/require"
 	"k8s.io/apimachinery/pkg/util/sets"
 
+	componentreadiness "github.com/openshift/sippy/pkg/api/componentreadiness"
 	"github.com/openshift/sippy/pkg/api/componentreadiness/dataprovider/postgres"
+	crtype "github.com/openshift/sippy/pkg/apis/api/componentreport"
 	"github.com/openshift/sippy/pkg/apis/api/componentreport/crstatus"
+	"github.com/openshift/sippy/pkg/apis/api/componentreport/crtest"
 	"github.com/openshift/sippy/pkg/apis/api/componentreport/reqopts"
 	v1 "github.com/openshift/sippy/pkg/apis/sippyprocessing/v1"
 	"github.com/openshift/sippy/pkg/db"
@@ -210,4 +213,87 @@ func keys[V any](m map[string]V) []string {
 		out = append(out, k)
 	}
 	return out
+}
+
+// TestJobCoverageReportAndDrilldown runs the whole feature through the report generator: a job failing
+// without tracked failures and a cell with too few runs both appear under Test Framework, a healthy job in
+// the broken job's cell does not hide it, and the drill-down agrees with the report.
+func TestJobCoverageReportAndDrilldown(t *testing.T) {
+	s := seedJobCoverage(t)
+	hour := time.Hour
+
+	addBroken := s.job(t, "periodic-ci-broken-deploy", s.vcAWS)
+	for i := range 3 {
+		addBroken(time.Duration(i+1)*hour, v1.JobInternalInfrastructureFailure)
+	}
+	s.job(t, "periodic-ci-healthy-neighbor", s.vcAWS)(hour, v1.JobSucceeded)
+	s.job(t, "periodic-ci-rare", s.vcGCP)(hour, v1.JobTestFailure)
+
+	opts := s.reqOptions("blocking")
+	opts.BaseRelease = reqopts.Release{Name: "4.17", Start: s.now.AddDate(0, 0, -60), End: s.now.AddDate(0, 0, -30)}
+	opts.VariantOption.ColumnGroupBy = sets.New("Platform")
+	opts.AdvancedOption = reqopts.Advanced{MinimumFailure: 3, Confidence: 95}
+	opts.JobCoverage = true
+	provider := postgres.NewPostgresProvider(s.dbc, nil)
+
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+	generator := componentreadiness.NewComponentReportGenerator(provider, opts, s.dbc, nil, "")
+	report, errs := generator.GenerateReport(ctx)
+	require.Empty(t, errs)
+
+	byTestID := map[string]crtype.ReportTestSummary{}
+	for _, row := range report.Rows {
+		for _, col := range row.Columns {
+			for _, test := range col.RegressedTests {
+				byTestID[test.TestID] = test
+			}
+		}
+	}
+	brokenID := crtest.JobCoverageUnexplainedFailuresTestID("periodic-ci-broken-deploy")
+	require.Contains(t, byTestID, brokenID)
+	broken := byTestID[brokenID]
+	assert.Equal(t, crtest.JobCoverageComponent, broken.Component)
+	assert.Equal(t, crtest.ExtremeRegression, broken.ReportStatus)
+	assert.Equal(t, crtest.JobCoverage, broken.Comparison)
+	assert.Nil(t, broken.BaseStats)
+	assert.Equal(t, 3, broken.SampleStats.Total())
+
+	require.Contains(t, byTestID, crtest.JobCoverageInsufficientRunsTestID())
+	rare := byTestID[crtest.JobCoverageInsufficientRunsTestID()]
+	assert.Equal(t, crtest.SignificantRegression, rare.ReportStatus)
+	assert.Equal(t, map[string]string{"Platform": "gcp", "Network": "ovn"}, rare.Variants)
+	assert.Len(t, byTestID, 2, "nothing else is flagged")
+
+	t.Run("disabled view gets no job coverage rows", func(t *testing.T) {
+		disabled := opts
+		disabled.JobCoverage = false
+		disabledGenerator := componentreadiness.NewComponentReportGenerator(provider, disabled, s.dbc, nil, "")
+		report, errs := disabledGenerator.GenerateReport(ctx)
+		require.Empty(t, errs)
+		for _, row := range report.Rows {
+			assert.NotEqual(t, crtest.JobCoverageComponent, row.Component)
+		}
+	})
+
+	t.Run("drill-down agrees with the report", func(t *testing.T) {
+		detailsOpts := opts
+		detailsOpts.TestIDOptions = []reqopts.TestIdentification{{
+			Component:         crtest.JobCoverageComponent,
+			Capability:        crtest.JobCoverageUnexplainedFailures,
+			TestID:            brokenID,
+			RequestedVariants: map[string]string{"Platform": "aws", "Network": "ovn"},
+		}}
+		detailsGenerator := componentreadiness.NewComponentReportGenerator(provider, detailsOpts, s.dbc, nil, "")
+		details, errs := detailsGenerator.GenerateTestDetailsReport(ctx)
+		require.Empty(t, errs)
+		require.Len(t, details.Analyses, 1)
+		analysis := details.Analyses[0]
+		assert.Equal(t, crtest.ExtremeRegression, analysis.ReportStatus)
+		assert.Equal(t, crtest.JobCoverage, analysis.Comparison)
+		assert.Nil(t, analysis.BaseStats)
+		assert.Equal(t, 3, analysis.SampleStats.Total())
+		require.Len(t, analysis.JobStats, 1, "only the broken job, not its healthy neighbor")
+		assert.Len(t, analysis.JobStats[0].SampleJobRunStats, 3)
+	})
 }

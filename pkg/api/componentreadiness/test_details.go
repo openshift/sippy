@@ -241,8 +241,9 @@ func splitTestJobRunStatusesByTestKey(
 		}
 	}
 	for _, testIDOption := range testIDOptions {
-		// Spot-check synthetic tests never appear in junit results; the middleware fills their statuses later.
-		if initializeEmptyStatuses || crtest.IsSpotCheckTestID(testIDOption.TestID) {
+		// Synthetic tests never appear in junit results, and may legitimately have no runs to show.
+		if initializeEmptyStatuses || crtest.IsSpotCheckTestID(testIDOption.TestID) ||
+			crtest.IsJobCoverageTestID(testIDOption.TestID) {
 			key := testDetailsStatusKey(testIDOption, dbGroupBy).Encode()
 			if _, ok := statusesByTestKey[key]; !ok {
 				statusesByTestKey[key] = newStatuses()
@@ -401,6 +402,11 @@ func missingMultiTestStatusKeys(
 
 	missingKeys := make([]string, 0)
 	for _, testIDOption := range testIDOptions {
+		// Job coverage runs come from PostgreSQL directly, so there is no ingestion lag to wait out, and a
+		// finding that has cleared legitimately has no runs.
+		if crtest.IsJobCoverageTestID(testIDOption.TestID) {
+			continue
+		}
 		testKey := testDetailsStatusKey(testIDOption, dbGroupBy).Encode()
 		if !availableKeys.Has(testKey) {
 			missingKeys = append(missingKeys, testKey)
@@ -667,6 +673,14 @@ func (c *ComponentReportGenerator) getJobRunTestStatus(ctx context.Context) (crs
 	}
 	for _, scDetails := range spotCheckDetails {
 		for jobName, summaries := range scDetails {
+			sampleStatus[jobName] = append(sampleStatus[jobName], summaries...)
+		}
+	}
+	if c.jobCoverage != nil {
+		for jobName, summaries := range c.jobCoverage.TestDetails() {
+			if sampleStatus == nil {
+				sampleStatus = make(map[string][]crstatus.TestDetailsSummary)
+			}
 			sampleStatus[jobName] = append(sampleStatus[jobName], summaries...)
 		}
 	}
