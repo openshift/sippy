@@ -216,8 +216,9 @@ func keys[V any](m map[string]V) []string {
 }
 
 // TestJobCoverageReportAndDrilldown runs the whole feature through the report generator: a job failing
-// without tracked failures and a cell with too few runs both appear under Test Framework, a healthy job in
-// the broken job's cell does not hide it, and the drill-down agrees with the report.
+// without tracked failures and a cell with too few runs both appear under Test Framework, a job with an
+// owning component appears under it instead, a healthy job in the broken job's cell does not hide it, and
+// the drill-down agrees with the report.
 func TestJobCoverageReportAndDrilldown(t *testing.T) {
 	s := seedJobCoverage(t)
 	hour := time.Hour
@@ -228,6 +229,13 @@ func TestJobCoverageReportAndDrilldown(t *testing.T) {
 	}
 	s.job(t, "periodic-ci-healthy-neighbor", s.vcAWS)(hour, v1.JobSucceeded)
 	s.job(t, "periodic-ci-rare", s.vcGCP)(hour, v1.JobTestFailure)
+	vcOwned := createVariantCombination(t, s.dbc, []string{
+		"Platform:azure", "Network:ovn", "JobTier:standard", "Component:Installer", "Capability:SovereignInstall",
+	})
+	addOwned := s.job(t, "periodic-ci-owned-install", vcOwned)
+	for i := range 3 {
+		addOwned(time.Duration(i+1)*hour, v1.JobInstallFailure)
+	}
 
 	opts := s.reqOptions("blocking")
 	opts.BaseRelease = reqopts.Release{Name: "4.17", Start: s.now.AddDate(0, 0, -60), End: s.now.AddDate(0, 0, -30)}
@@ -263,7 +271,11 @@ func TestJobCoverageReportAndDrilldown(t *testing.T) {
 	rare := byTestID[crtest.JobCoverageInsufficientRunsTestID()]
 	assert.Equal(t, crtest.SignificantRegression, rare.ReportStatus)
 	assert.Equal(t, map[string]string{"Platform": "gcp", "Network": "ovn"}, rare.Variants)
-	assert.Len(t, byTestID, 2, "nothing else is flagged")
+	ownedID := crtest.JobCoverageUnexplainedFailuresTestID("periodic-ci-owned-install")
+	require.Contains(t, byTestID, ownedID)
+	assert.Equal(t, "Installer", byTestID[ownedID].Component, "routed to the job's owning component")
+	assert.Equal(t, crtest.JobCoverageUnexplainedFailures, byTestID[ownedID].Capability)
+	assert.Len(t, byTestID, 3, "nothing else is flagged")
 
 	t.Run("disabled view gets no job coverage rows", func(t *testing.T) {
 		disabled := opts

@@ -58,7 +58,8 @@ on test and suite, is not `staff_approved_obsolete`, and has a lifecycle in the 
 cell provide enough runs, the cell is still covered. `UnexplainedFailures` is per job because a job that
 produces no tracked results adds nothing to its cell, so a healthy neighbor hides it completely.
 
-Only flagged rows are emitted, so a healthy view shows nothing new. All rows belong to the
+Only flagged rows are emitted, so a healthy view shows nothing new. Rows go to the component the
+variant registry assigns the job (for a cell, only when all its jobs share it), otherwise to the
 **Test Framework** component (a valid OCPBUGS component). The usual fixes are: move the job to a
 spot-check tier, increase its run rate, map it to a real component with a `componentCapabilityPatterns`
 regex, or fix the job.

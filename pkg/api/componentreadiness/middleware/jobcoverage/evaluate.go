@@ -13,6 +13,9 @@ import (
 	"github.com/openshift/sippy/pkg/apis/api/componentreport/reqopts"
 )
 
+// componentVariant is the job variant the variant registry sets to name a job's owning component.
+const componentVariant = "Component"
+
 // remedy lists the usual ways to resolve a finding, appended to every explanation.
 const remedy = "Move the job to a spot-check tier, run it more often, map it to an owning component, or fix the job."
 
@@ -31,13 +34,27 @@ type runTally struct {
 	explained   int
 	unexplained int
 	jobs        sets.Set[string]
+	// owners holds each run's owning component from the job's Component variant, "" when unmapped.
+	owners      sets.Set[string]
 	variants    map[string]string
 	lastFailure time.Time
+}
+
+// component routes the finding to the owner every run agrees on, so findings follow the variant registry's
+// job to component mappings as they grow. Unowned or mixed ownership falls back to the catch-all component.
+func (t *runTally) component() string {
+	if t.owners.Len() == 1 {
+		if owner := sets.List(t.owners)[0]; owner != "" {
+			return owner
+		}
+	}
+	return crtest.JobCoverageComponent
 }
 
 func (t *runTally) add(run crstatus.JobCoverageRun) {
 	t.total++
 	t.jobs.Insert(run.ProwJobName)
+	t.owners.Insert(run.JobVariants[componentVariant])
 	switch {
 	case run.Passed:
 		t.passes++
@@ -62,7 +79,7 @@ func Evaluate(runs []crstatus.JobCoverageRun, minimumFailure int, dbGroupBy sets
 	tallyFor := func(tallies map[string]*runTally, key string, variants map[string]string) *runTally {
 		t, ok := tallies[key]
 		if !ok {
-			t = &runTally{jobs: sets.New[string](), variants: variants}
+			t = &runTally{jobs: sets.New[string](), owners: sets.New[string](), variants: variants}
 			tallies[key] = t
 		}
 		return t
@@ -106,7 +123,7 @@ func addFinding(findings map[string]Finding, testID, capability, jobName string,
 		Status: crstatus.TestStatus{
 			TestID:       testID,
 			TestName:     crtest.JobCoverageTestName(capability, jobName),
-			Component:    crtest.JobCoverageComponent,
+			Component:    tally.component(),
 			Capabilities: []string{capability},
 			Variants:     tally.variants,
 			Count:        crtest.Count{TotalCount: tally.total, SuccessCount: tally.passes},

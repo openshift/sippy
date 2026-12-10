@@ -2,6 +2,7 @@ package jobcoverage
 
 import (
 	"fmt"
+	"maps"
 	"testing"
 	"time"
 
@@ -221,6 +222,67 @@ func TestEvaluateFindingContents(t *testing.T) {
 	assert.Equal(t, []string{crtest.JobCoverageInsufficientRuns}, cell.Status.Capabilities)
 	assert.Equal(t, crtest.Count{TotalCount: 2}, cell.Status.Count)
 	assert.Contains(t, cell.Explanation, "Jobs: rare-a, rare-b.")
+}
+
+func TestEvaluateFindingComponent(t *testing.T) {
+	withOwner := func(variants map[string]string, owner string) map[string]string {
+		owned := maps.Clone(variants)
+		owned[componentVariant] = owner
+		return owned
+	}
+	tests := []struct {
+		name          string
+		runs          []crstatus.JobCoverageRun
+		key           string
+		wantComponent string
+	}{
+		{
+			name:          "unowned job goes to the catch-all component",
+			runs:          jobRuns("broken", awsVariants, repeat(unexplainedFailure, 3)...),
+			key:           jobKey("broken", awsVariants),
+			wantComponent: crtest.JobCoverageComponent,
+		},
+		{
+			name:          "owned job goes to its component",
+			runs:          jobRuns("broken", withOwner(awsVariants, "Installer"), repeat(unexplainedFailure, 3)...),
+			key:           jobKey("broken", awsVariants),
+			wantComponent: "Installer",
+		},
+		{
+			name: "cell whose jobs share an owner goes to it",
+			runs: concat(
+				jobRuns("rare-a", withOwner(gcpVariants, "Etcd"), unexplainedFailure),
+				jobRuns("rare-b", withOwner(gcpVariants, "Etcd"), trackedFailure),
+			),
+			key:           cellKey(gcpVariants),
+			wantComponent: "Etcd",
+		},
+		{
+			name: "cell with mixed owners goes to the catch-all component",
+			runs: concat(
+				jobRuns("rare-a", withOwner(gcpVariants, "Etcd"), unexplainedFailure),
+				jobRuns("rare-b", withOwner(gcpVariants, "Installer"), trackedFailure),
+			),
+			key:           cellKey(gcpVariants),
+			wantComponent: crtest.JobCoverageComponent,
+		},
+		{
+			name: "cell with an unowned job goes to the catch-all component",
+			runs: concat(
+				jobRuns("rare-a", withOwner(gcpVariants, "Etcd"), unexplainedFailure),
+				jobRuns("rare-b", gcpVariants, trackedFailure),
+			),
+			key:           cellKey(gcpVariants),
+			wantComponent: crtest.JobCoverageComponent,
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			finding, ok := Evaluate(tt.runs, 3, testDBGroupBy)[tt.key]
+			require.True(t, ok)
+			assert.Equal(t, tt.wantComponent, finding.Status.Component)
+		})
+	}
 }
 
 func TestMatchesTestFilters(t *testing.T) {

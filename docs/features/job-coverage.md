@@ -13,10 +13,17 @@ ever produce a regression:
   before it uploads junit. The job adds no test results, so other jobs in its cell keep the cell
   green.
 
-Findings appear under the **Test Framework** component, with one capability per kind. The usual
-fixes are to move the job to a spot-check tier (see [spot-check-jobs.md](spot-check-jobs.md)),
-run it more often, map it to an owning component with a `componentCapabilityPatterns` regex in
-`pkg/variantregistry/ocp.go`, or fix the job.
+Each kind of finding has its own capability. A finding is reported under the component that owns its
+jobs, taken from the `Component` variant that `componentCapabilityPatterns` in
+`pkg/variantregistry/ocp.go` sets. An `UnexplainedFailures` finding uses its job's component, and an
+`InsufficientRuns` finding uses a component only when every job in the cell has that same one. Anything
+else goes to **Test Framework**, so new job to component mappings route findings without code changes.
+The usual fixes are to move the job to a spot-check tier (see [spot-check-jobs.md](spot-check-jobs.md)),
+run it more often, map it to an owning component, or fix the job.
+
+Mapping a job to a component while its regression is open keeps the same regression and its triage.
+Regressions are matched on test ID and variants, not component, and the regression tracker updates the
+stored component in place. Sippy does not move the linked Jira bug to the new component.
 
 Job coverage is implemented for PostgreSQL only. The BigQuery data provider returns no runs, so views
 served from BigQuery show no job coverage rows.

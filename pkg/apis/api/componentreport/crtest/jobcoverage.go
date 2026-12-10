@@ -11,8 +11,8 @@ const (
 	// JobCoverageTestIDPrefix starts every synthetic job coverage test ID.
 	JobCoverageTestIDPrefix = "jobcoverage:"
 
-	// JobCoverageComponent owns all job coverage findings. Jobs in a view rarely have an owning
-	// component of their own, so findings go to the team that can route them.
+	// JobCoverageComponent owns job coverage findings whose jobs have no single owning component in the
+	// variant registry, so they go to the team that can route them.
 	JobCoverageComponent = "Test Framework"
 
 	// JobCoverageInsufficientRuns flags a variant combination that ran fewer times than the view's
