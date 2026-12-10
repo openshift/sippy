@@ -82,7 +82,7 @@ A row disappears once the condition clears, and the regression tracker closes it
 
 1. `QueryJobCoverageRuns` (PostgreSQL) returns one row per run in the window: job name, job variants,
    run ID, URL, timestamp, passed, and explained. BigQuery returns nothing, as with spot-check.
-2. A pure evaluator in `pkg/api/componentreadiness/jobcoverage` groups the runs and produces findings
+2. A pure evaluator in `pkg/api/componentreadiness/middleware/jobcoverage` groups the runs and produces findings
    (status, explanation, and a `crstatus.TestStatus`).
 3. Report path: the `jobcoverage` middleware queries during the `Query` phase. The generator merges
    its synthetic statuses into the sample status. The middleware's `Analyze` claims job coverage test
