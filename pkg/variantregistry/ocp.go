@@ -783,11 +783,13 @@ var componentCapabilityPatterns = []componentCapabilityEntry{
 	{[]string{"-gcd-"}, "Installer", "GCPSovereignCloudInstall", "standard"},
 	{[]string{"-iso-no-registry"}, "Installer / Agent based installation", "NoRegistryClusterInstall", "candidate"},
 	// ExternalOIDCAsWebhook is TechPreviewNoUpgrade-only; label TPNU jobs, not default FeatureSet.
-	// After openshift/release#88708, release-5.1 webhook coverage is the
-	// e2e-*-external-oidc-aswebhook-techpreview periodics (name contains techpreview).
-	// Do not label upstream-parity: those jobs are default FeatureSet again.
+	// After openshift/release#88708, webhook coverage is the e2e-*-external-oidc-*-techpreview
+	// periodics (5.1 aswebhook-techpreview; 5.2 still uses the broader *-techpreview names).
+	// Do not label default-FeatureSet upstream-parity jobs.
 	{[]string{"cluster-authentication-operator", "release-5.1-", "external-oidc", "techpreview"}, "apiserver-auth", "ExternalOIDCAsWebhook", "candidate"},
 	{[]string{"hypershift", "release-5.1-", "external-oidc", "techpreview"}, "apiserver-auth", "ExternalOIDCAsWebhook", "candidate"},
+	{[]string{"cluster-authentication-operator", "release-5.2-", "external-oidc", "techpreview"}, "apiserver-auth", "ExternalOIDCAsWebhook", "candidate"},
+	{[]string{"hypershift", "release-5.2-", "external-oidc", "techpreview"}, "apiserver-auth", "ExternalOIDCAsWebhook", "candidate"},
 }
 
 // setComponentAndCapability identifies the component and capability owner for a job.
