@@ -103,10 +103,14 @@ func TestRegressionCacheLoader(t *testing.T) {
 	require.NoError(t, err, "error fetching views from API")
 	require.Greater(t, len(views), 0, "no views returned")
 
-	// Fetch the component report once for use in subtests
+	// Fetch the component report once for use in subtests. The e2e launcher primes this view's
+	// cache before the tests run, so this request normally reads the primed entry.
 	var report componentreport.ComponentReport
 	err = util.SippyGet(fmt.Sprintf("/api/component_readiness?view=%s", views[0].Name), &report)
 	require.NoError(t, err, "error fetching component report")
+	// The seed fixture defines the rows this view produces; an empty report means the seed
+	// data or the view wiring is broken, and the cache comparison below would prove nothing.
+	require.NotEmpty(t, report.Rows, "seeded component report has no rows")
 
 	t.Run("component report served from cache", func(t *testing.T) {
 		start := time.Now()
@@ -118,8 +122,18 @@ func TestRegressionCacheLoader(t *testing.T) {
 		t.Logf("component report request took %s", elapsed)
 		assert.Less(t, elapsed, 10*time.Second,
 			"component report request took too long (%s), may indicate cache primer failure or cache key mismatch", elapsed)
-		assert.Greater(t, len(cachedReport.Rows), 25,
-			"component report does not have the rows we would expect")
+
+		// The request above is expected to be served from the primed cache entry, so a second
+		// plain GET would only read the same entry back and could not detect a stale or
+		// truncated primed report. Force one fresh generation after capturing the cached
+		// report to get an independent reference for the same fixture. The force refresh
+		// overwrites the cached entry, which is harmless because the launcher primes the
+		// cache before each run and later tests re-prime it.
+		var freshReport componentreport.ComponentReport
+		err = util.SippyGet(fmt.Sprintf("/api/component_readiness?view=%s&forceRefresh=true", views[0].Name), &freshReport)
+		require.NoError(t, err, "error generating a fresh component report")
+		assert.ElementsMatch(t, reportRowComponents(freshReport), reportRowComponents(cachedReport),
+			"cached component report rows do not match a report freshly generated from the seeded fixture")
 	})
 
 	t.Run("regressions tracked with job runs", func(t *testing.T) {
@@ -174,4 +188,16 @@ func TestRegressionCacheLoader(t *testing.T) {
 			t.Logf("regression %d: test=%s, job_runs=%d", dbReg.ID, regTest.TestName, len(jobRuns))
 		}
 	})
+}
+
+// reportRowComponents returns a component/capability key for every row in a report.
+// Component readiness produces one row per component and capability, so the keys
+// identify the report's contents without depending on row order or on a row-count
+// assumption that must be maintained alongside the seed fixture.
+func reportRowComponents(report componentreport.ComponentReport) []string {
+	components := make([]string, 0, len(report.Rows))
+	for _, row := range report.Rows {
+		components = append(components, row.Component+"/"+row.Capability)
+	}
+	return components
 }
