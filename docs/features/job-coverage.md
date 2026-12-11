@@ -40,7 +40,8 @@ job_coverage:
 There is nothing else to configure. The check reuses the view's own definition of coverage:
 
 - the jobs matching the view's sample-side `include_variants` (for cross-compare views, the compare
-  variants), in the sample release;
+  variants), in the sample release, narrowed to a single requested test's variants as the status
+  queries are;
 - the view's sample window;
 - the view's `advanced_options.minimum_failure` (treated as at least 1);
 - the view's `test_filters.lifecycles` and `advanced_options.ignore_disruption`, when deciding whether

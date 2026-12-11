@@ -72,7 +72,10 @@ func (p *PostgresProvider) QueryJobCoverageRuns(ctx context.Context, reqOptions 
 		trackedClause += "\n\t\t\t\t\tAND NOT ('Disruption' = ANY(tow.capabilities))"
 	}
 	var variantClause string
-	filterClause, filterArgs := buildVariantFilterClause(mergeCompareVariants(reqOptions, reqOptions.VariantOption.IncludeVariants))
+	// Narrow to a single test's requested variants as the sample status queries do, so a drill-down or
+	// single-test report never picks up findings from other variant combinations.
+	filterClause, filterArgs := buildVariantFilterClause(mergeRequestedVariants(
+		mergeCompareVariants(reqOptions, reqOptions.VariantOption.IncludeVariants), reqOptions))
 	if filterClause != "" {
 		variantClause = "\n\t\t\tAND pj.variant_combination_id IN (SELECT vc.id FROM variant_combinations vc WHERE " + filterClause + ")"
 	}

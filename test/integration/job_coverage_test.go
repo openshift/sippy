@@ -216,6 +216,18 @@ func TestQueryJobCoverageRunsSelectsRuns(t *testing.T) {
 		assert.Len(t, byJob["job-standard"], 2, "the in-window failure and the run with a non-infra label")
 	})
 
+	t.Run("a single test's requested variants narrow the runs", func(t *testing.T) {
+		s.job(t, "job-gcp", s.vcGCP)(day, v1.JobTestFailure)
+		opts := s.reqOptions("blocking")
+		opts.TestIDOptions = []reqopts.TestIdentification{{
+			TestID:            crtest.JobCoverageInsufficientRunsTestID(),
+			RequestedVariants: map[string]string{"Platform": "gcp", "Network": "ovn"},
+		}}
+		runs, err := provider.QueryJobCoverageRuns(context.Background(), opts)
+		require.NoError(t, err)
+		assert.Equal(t, []string{"job-gcp"}, keys(runsByJob(runs)))
+	})
+
 	t.Run("pull request samples are not job coverage questions", func(t *testing.T) {
 		opts := s.reqOptions("blocking")
 		opts.SampleRelease.PullRequestOptions = &reqopts.PullRequest{Org: "openshift", Repo: "origin", PRNumber: "1"}
