@@ -45,7 +45,8 @@ Each run in the window is read from `prow_job_runs` (not from the synthetic
 status queries also exclude, so they count toward neither finding. A run passes when its overall result is `S`.
 A failed run is **explained** when it has a failed test (status 12) that joins `test_ownerships`
 on test and suite, is not `staff_approved_obsolete`, and has a lifecycle in the view's
-`test_filters.lifecycles` (when set). Otherwise it is **unexplained**. This is the same notion of
+`test_filters.lifecycles` (when set), and is not a `Disruption` test when the view ignores disruption.
+Otherwise it is **unexplained**. This is the same notion of
 "a test Component Readiness tracks" that the status queries use.
 
 ### Findings

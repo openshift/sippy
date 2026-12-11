@@ -15,8 +15,9 @@ import (
 
 // jobCoverageRunsQuery selects every completed run in the sample window for jobs matching the view, and
 // whether it failed a test Component Readiness tracks: a failed test (status 12) with a non-obsolete
-// ownership matching its test and suite, as the status queries join it, and an allowed lifecycle. The
-// %s placeholders are the optional variant filter and lifecycle clause. Aborted and still running runs
+// ownership matching its test and suite, as the status queries join it, and an allowed lifecycle. Tests
+// the status queries drop (Disruption tests when disruption is ignored) are not tracked either. The %s
+// placeholders are the optional tracked-test clause and variant filter. Aborted and still running runs
 // say nothing about the job, and runs labeled InfraFailure are excluded as the status queries exclude them.
 // The subquery repeats the release and window as parameters rather than correlating them, so PostgreSQL
 // can prune prow_job_run_tests partitions (about 20x faster on production data).
@@ -61,11 +62,14 @@ func (p *PostgresProvider) QueryJobCoverageRuns(ctx context.Context, reqOptions 
 		return nil, nil
 	}
 
-	var lifecycleClause string
-	var lifecycleArgs []any
+	var trackedClause string
+	var trackedArgs []any
 	if len(reqOptions.Lifecycles) > 0 {
-		lifecycleClause = "\n\t\t\t\t\tAND pjrt.lifecycle = ANY(?)"
-		lifecycleArgs = []any{pq.Array(reqOptions.Lifecycles)}
+		trackedClause += "\n\t\t\t\t\tAND pjrt.lifecycle = ANY(?)"
+		trackedArgs = append(trackedArgs, pq.Array(reqOptions.Lifecycles))
+	}
+	if reqOptions.AdvancedOption.IgnoreDisruption {
+		trackedClause += "\n\t\t\t\t\tAND NOT ('Disruption' = ANY(tow.capabilities))"
 	}
 	var variantClause string
 	filterClause, filterArgs := buildVariantFilterClause(mergeCompareVariants(reqOptions, reqOptions.VariantOption.IncludeVariants))
@@ -74,7 +78,7 @@ func (p *PostgresProvider) QueryJobCoverageRuns(ctx context.Context, reqOptions 
 	}
 
 	args := []any{sample.Name, sample.Start, sample.End}
-	args = append(args, lifecycleArgs...)
+	args = append(args, trackedArgs...)
 	args = append(args, sample.Name, sample.Name, sample.Start, sample.End)
 	args = append(args, filterArgs...)
 
@@ -89,7 +93,7 @@ func (p *PostgresProvider) QueryJobCoverageRuns(ctx context.Context, reqOptions 
 		HasTrackedFailure bool           `gorm:"column:has_tracked_failure"`
 	}
 	var rows []jobCoverageRow
-	sqlQuery := fmt.Sprintf(jobCoverageRunsQuery, lifecycleClause, variantClause)
+	sqlQuery := fmt.Sprintf(jobCoverageRunsQuery, trackedClause, variantClause)
 	if err := query.ScanAll(p.dbc.DB.WithContext(ctx).Raw(sqlQuery, args...), &rows); err != nil {
 		return nil, fmt.Errorf("querying job coverage runs: %w", err)
 	}

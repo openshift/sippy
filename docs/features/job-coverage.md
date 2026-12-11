@@ -43,7 +43,8 @@ There is nothing else to configure. The check reuses the view's own definition o
   variants), in the sample release;
 - the view's sample window;
 - the view's `advanced_options.minimum_failure` (treated as at least 1);
-- the view's `test_filters.lifecycles`, when deciding whether a failed test is tracked.
+- the view's `test_filters.lifecycles` and `advanced_options.ignore_disruption`, when deciding whether
+  a failed test is tracked.
 
 The flag is part of the report cache key (`GeneratorCacheKey`), and the regression cache loader picks
 it up through `ViewRequestOptions`.
@@ -56,8 +57,9 @@ it up through `ViewRequestOptions`.
    overall result `n`. Aborted (`A`) and running (`R`) runs are excluded, as are runs labeled
    `InfraFailure` (the status queries exclude those too). A run passed when its overall result is
    `S`. A failed run has a **tracked failure** when one of its failed tests (status 12) joins
-   `test_ownerships` on test and suite, is not `staff_approved_obsolete`, and has an allowed
-   lifecycle. This is the same notion of a tracked test that the status queries use.
+   `test_ownerships` on test and suite, is not `staff_approved_obsolete`, has an allowed lifecycle,
+   and is not owned by the `Disruption` capability when the view ignores disruption. This is the same
+   notion of a tracked test that the status queries use.
 2. `Evaluate` (`pkg/api/componentreadiness/middleware/jobcoverage/evaluate.go`) groups the runs and
    returns only flagged rows:
 

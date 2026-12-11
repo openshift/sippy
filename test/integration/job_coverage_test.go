@@ -127,6 +127,11 @@ func TestQueryJobCoverageRunsClassifiesFailures(t *testing.T) {
 	run = s.job(t, "job-informing-failure", s.vcAWS)(day, v1.JobTestFailure)
 	s.testResult(t, run, s.ownedTest, statusFail, intutil.WithSuiteID(s.suite.ID), intutil.WithLifecycle("informing"))
 
+	disruptionTest := intutil.CreateTest(t, dbc, "[sig-network] disruption/ingress-to-console connection")
+	createTestOwnership(t, dbc, disruptionTest.ID, &s.suite.ID, "disruption", "Networking", []string{"Disruption"})
+	run = s.job(t, "job-disruption-failure", s.vcAWS)(day, v1.JobTestFailure)
+	s.testResult(t, run, disruptionTest, statusFail, intutil.WithSuiteID(s.suite.ID))
+
 	// An internal infrastructure failure ('n') with no test results at all.
 	s.job(t, "job-no-results", s.vcGCP)(day, v1.JobInternalInfrastructureFailure)
 
@@ -144,6 +149,7 @@ func TestQueryJobCoverageRunsClassifiesFailures(t *testing.T) {
 			"job-obsolete-failure":    {},
 			"job-other-suite-failure": {},
 			"job-informing-failure":   {},
+			"job-disruption-failure":  {tracked: true},
 			"job-no-results":          {},
 		}
 		require.Len(t, byJob, len(want))
@@ -158,6 +164,18 @@ func TestQueryJobCoverageRunsClassifiesFailures(t *testing.T) {
 		assert.Equal(t, "aws", passed.JobVariants["Platform"])
 		assert.Equal(t, "standard", passed.JobVariants["JobTier"])
 		assert.NotEmpty(t, passed.ProwJobRunID)
+	})
+
+	t.Run("disruption tests are not tracked when disruption is ignored", func(t *testing.T) {
+		opts := s.reqOptions("blocking")
+		opts.AdvancedOption.IgnoreDisruption = true
+		runs, err := provider.QueryJobCoverageRuns(context.Background(), opts)
+		require.NoError(t, err)
+		byJob := runsByJob(runs)
+		require.Len(t, byJob["job-disruption-failure"], 1)
+		assert.False(t, byJob["job-disruption-failure"][0].HasTrackedFailure)
+		require.Len(t, byJob["job-tracked-failure"], 1)
+		assert.True(t, byJob["job-tracked-failure"][0].HasTrackedFailure, "other tracked tests still count")
 	})
 
 	t.Run("no lifecycle filter counts any lifecycle", func(t *testing.T) {
