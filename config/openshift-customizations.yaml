@@ -107,6 +107,30 @@ releases:
     regexp:
       # OCM FVT production
       - "^periodic-ci-openshift-online-rosa-e2e-main-ocm-fvt-.*-production-.*"
+  rosa-4.23:
+    synthetic: true
+    regexp:
+      # OCM ocm-fvt matrix for the OCP 4.23 RC stream, added in
+      # openshift/release#90185. Jobs carry the version in the ci-operator
+      # variant segment (-staging-ocp423-), so one pattern covers the HCP,
+      # classic/STS and OSD-GCP suites.
+      - "^periodic-ci-openshift-online-rosa-e2e-main-ocm-fvt-(rosa-hcp|rosa-classic|osd-gcp)-staging-ocp423-.*"
+      # Families that will join this view once their 4.23 jobs exist:
+      # - "^periodic-ci-openshift-release-main-nightly-4\\.23-e2e-rosa-(hcp|sts)-ovn$"
+      # - "^periodic-ci-openshift-online-rosa-e2e-main-periodics-.*-(stable|nightly)-4-23.*"
+      # - "^periodic-ci-openshift-online-rosa-gap-analysis-main-periodics-nightly-4-23$"
+  rosa-5.1:
+    synthetic: true
+    regexp:
+      # OCM ocm-fvt matrix for the OCP 5.1 RC stream, added in
+      # openshift/release#90185 (version in the variant segment: -staging-ocp51-).
+      - "^periodic-ci-openshift-online-rosa-e2e-main-ocm-fvt-(rosa-hcp|rosa-classic|osd-gcp)-staging-ocp51-.*"
+      # ROSA HCP payload conformance against the nightly 5.1 payload.
+      - "^periodic-ci-openshift-release-main-nightly-5\\.1-e2e-rosa-hcp-ovn$"
+      # Families that will join this view once their 5.1 jobs exist:
+      # - "^periodic-ci-openshift-release-main-nightly-5\\.1-e2e-rosa-sts-ovn$"
+      # - "^periodic-ci-openshift-online-rosa-e2e-main-periodics-.*-(stable|nightly)-5-1.*"
+      # - "^periodic-ci-openshift-online-rosa-gap-analysis-main-periodics-nightly-5-1$"
   rrp-integration:
     synthetic: true
     jobs:
