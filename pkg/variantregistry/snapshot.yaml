@@ -350201,6 +350201,29 @@ periodic-ci-openshift-release-main-nightly-5.1-e2e-agent-single-node-ipv6-confor
     Suite: parallel
     Topology: single
     Upgrade: none
+periodic-ci-openshift-release-main-nightly-5.1-e2e-agent-sno-ipv4-customnoupgrade-unified-dns:
+    Aggregation: none
+    Architecture: amd64
+    CGroupMode: v2
+    ContainerRuntime: crun
+    FeatureSet: default
+    Installer: agent
+    JobTier: candidate
+    LayeredProduct: none
+    Network: ovn
+    NetworkAccess: default
+    NetworkStack: ipv4
+    OS: rhcos10
+    Owner: eng
+    Procedure: none
+    Release: "5.1"
+    ReleaseMajor: "5"
+    ReleaseMinor: "1"
+    Scheduler: default
+    SecurityMode: default
+    Suite: unknown
+    Topology: single
+    Upgrade: none
 periodic-ci-openshift-release-main-nightly-5.1-e2e-agent-sno-ipv4-iso-no-registry:
     Aggregation: none
     Architecture: amd64
@@ -358373,6 +358396,29 @@ periodic-ci-openshift-release-main-nightly-5.2-e2e-agent-single-node-ipv6-confor
     Scheduler: default
     SecurityMode: default
     Suite: parallel
+    Topology: single
+    Upgrade: none
+periodic-ci-openshift-release-main-nightly-5.2-e2e-agent-sno-ipv4-customnoupgrade-unified-dns:
+    Aggregation: none
+    Architecture: amd64
+    CGroupMode: v2
+    ContainerRuntime: crun
+    FeatureSet: default
+    Installer: agent
+    JobTier: standard
+    LayeredProduct: none
+    Network: ovn
+    NetworkAccess: default
+    NetworkStack: ipv4
+    OS: rhcos10
+    Owner: eng
+    Procedure: none
+    Release: "5.2"
+    ReleaseMajor: "5"
+    ReleaseMinor: "2"
+    Scheduler: default
+    SecurityMode: default
+    Suite: unknown
     Topology: single
     Upgrade: none
 periodic-ci-openshift-release-main-nightly-5.2-e2e-agent-sno-ipv4-iso-no-registry:
