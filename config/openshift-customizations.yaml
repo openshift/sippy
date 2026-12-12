@@ -131,6 +131,20 @@ releases:
     synthetic: true
     regexp:
       - "^periodic-ci-openshift-openshift-mcp-server-release-1\\.2-.*"
+  mcp-main:
+    synthetic: true
+    jobs:
+      # OpenShift MCP Server mcpchecker core eval periodics on main, one per
+      # model target. Exact names keep rehearsals, release branches and other
+      # main periodics out of this release.
+      periodic-ci-openshift-openshift-mcp-server-main-periodics-mcpchecker-eval-gpt-latest-core: true
+      periodic-ci-openshift-openshift-mcp-server-main-periodics-mcpchecker-eval-gpt-previous-core: true
+      periodic-ci-openshift-openshift-mcp-server-main-periodics-mcpchecker-eval-claude-sonnet-latest-core: true
+      periodic-ci-openshift-openshift-mcp-server-main-periodics-mcpchecker-eval-claude-sonnet-previous-core: true
+      periodic-ci-openshift-openshift-mcp-server-main-periodics-mcpchecker-eval-gemini-flash-latest-core: true
+      periodic-ci-openshift-openshift-mcp-server-main-periodics-mcpchecker-eval-gemini-flash-previous-core: true
+      periodic-ci-openshift-openshift-mcp-server-main-periodics-mcpchecker-eval-gemini-pro-preview-core: true
+      periodic-ci-openshift-openshift-mcp-server-main-periodics-mcpchecker-eval-gemma-core: true
   ocp-hypershift:
     synthetic: true
     regexp:
