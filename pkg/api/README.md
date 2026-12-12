@@ -706,6 +706,26 @@ logic use canonical filter definitions from
 | release*      | String | The OpenShift release to return results from (e.g., 5.0) |
 | feature_gate  | Path   | The feature gate name (in the URL path)                  |
 
+## Disruption Scan
+
+Endpoint: `/api/disruption/scan`
+
+Read-only scan of V5 disruption percentiles against the alert-parity rules, for every release with
+the `disruptionTracking` capability that is in development on the report date. Served only when
+`sippy serve` runs with `--disruption-scan-config` and BigQuery (`501` otherwise); see
+[config/README.md](../../config/README.md#disruption-scan). Computed scans are cached; a cached
+response has `cached: true` and keeps its original `generated_at`.
+
+The response gives an overall `status` (only `no_qualifying_change` asserts that complete, fresh
+data showed nothing), per-release coverage and freshness, ranked qualifying `series` with their
+evidence, the evaluated `config`, and HATEOAS `links` to the current scan and neighboring report
+dates. Field meanings are documented on the `Scan` type in `pkg/disruptionscan/types.go`.
+
+| Option  | Type   | Description |
+|---------|--------|-------------|
+| as_of   | String | Report date to replay (`YYYY-MM-DD`), with no side effects. Future dates return `400`. |
+| release | String | Scan only this release. A release without the `disruptionTracking` capability returns `400`. |
+
 ## Component Readiness Test Details
 
 Endpoint: `GET /api/component_readiness/test_details`

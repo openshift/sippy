@@ -1,5 +1,5 @@
 lockfile_version: '1'
-generated_at: '2026-12-04T16:52:44.876460+00:00'
+generated_at: '2026-12-08T21:17:32.595082+00:00'
 apm_version: 0.10.0
 dependencies: []
 deployments:
@@ -128,7 +128,7 @@ deployments:
   owners:
   - .
   active_owner: .
-  content_hash: sha256:96c5e42c039230f1e4e7f9ba56d04e6f76f23deeecdd858634c440d6029a6a83
+  content_hash: sha256:c95845231bc401af298c3e942acbb843ffa6297298de7b6c83dd5dcbb42a341c
 - kind: project-relative
   target: claude
   value: .claude/rules/dev-commands.md
@@ -785,7 +785,7 @@ deployments:
   owners:
   - .
   active_owner: .
-  content_hash: sha256:2f264175ca83e070fc5bc585feb598f2b4854ebc79efdb9de71f90f04a0ed5d8
+  content_hash: sha256:5d9d37232cb9d8c9dc5a69d51168e346de9899feea0fe5df94c34416794d6104
 - kind: project-relative
   target: cursor
   value: .cursor/rules/dev-commands.mdc
@@ -1396,7 +1396,7 @@ local_deployed_file_hashes:
   .claude/commands/sippy-update-ga-release-views.md: sha256:a20b5939a273c79dbb77bb814b7e3e672116bc14bfc5fd9e3e7c066a8e822cf2
   .claude/commands/sippy-update-job-variant.md: sha256:4888a9409411ea4440c3c3c3e9b8d20ef400432bc74555875837f686520aff92
   .claude/rules/backend.md: sha256:60f9f7f5315eb4c1f9bc84af897529796e38abb343056c2ed6605cb0ddcf3401
-  .claude/rules/config.md: sha256:96c5e42c039230f1e4e7f9ba56d04e6f76f23deeecdd858634c440d6029a6a83
+  .claude/rules/config.md: sha256:c95845231bc401af298c3e942acbb843ffa6297298de7b6c83dd5dcbb42a341c
   .claude/rules/dev-commands.md: sha256:d477adfde5e7c096d507af0c3fcce8009adfb456281819a582b0c96c1cafc22e
   .claude/rules/docs.md: sha256:0025ced9676e2ddc19c1b32e2ff5724fbbfee9e20d1f0976ed5a59ccdbf8285b
   .claude/rules/frontend.md: sha256:28db16aa2c794b6e075e7fb5eaec5f27063da1624c4fad1121b0fd3faa06ba66
@@ -1430,7 +1430,7 @@ local_deployed_file_hashes:
   .cursor/commands/sippy-update-ga-release-views.md: sha256:a20b5939a273c79dbb77bb814b7e3e672116bc14bfc5fd9e3e7c066a8e822cf2
   .cursor/commands/sippy-update-job-variant.md: sha256:4888a9409411ea4440c3c3c3e9b8d20ef400432bc74555875837f686520aff92
   .cursor/rules/backend.mdc: sha256:f64404abf6d9fac0cf9abfa9f8a7920041d29d872193c5141b0ceebfb40d3bbf
-  .cursor/rules/config.mdc: sha256:2f264175ca83e070fc5bc585feb598f2b4854ebc79efdb9de71f90f04a0ed5d8
+  .cursor/rules/config.mdc: sha256:5d9d37232cb9d8c9dc5a69d51168e346de9899feea0fe5df94c34416794d6104
   .cursor/rules/dev-commands.mdc: sha256:eb5b5a72a68cf0a6e56c0abdebdc294afc92da030facaca4759ef9c5ab1af60d
   .cursor/rules/docs.mdc: sha256:5cfb465cf2b81b824db529b792747fc9e7b66c57ff7d6701b070da016ee85a57
   .cursor/rules/frontend.mdc: sha256:6d92ebb3168603d8783912b6269b5021a5055d3ab60e7a7cbfd828adeef403d0

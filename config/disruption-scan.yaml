@@ -1,0 +1,103 @@
+# Disruption scan configuration. Passing it with `sippy serve --disruption-scan-config <file>`
+# enables GET /api/disruption/scan, so pass it only to authenticated deployments. The fields are
+# documented on the Config types in pkg/disruptionscan/config.go.
+#
+# The prev_ga rules on the 3 day lookback mirror the DisruptionRegression* alerts in
+# continuous-release-jobs/config/clusters/dpcr/services/trt-monitoring/prometheus-trt-rules.yaml.
+# Keep them at least as sensitive as those alerts.
+source:
+  table: openshift-ci-data-analysis.ci_data.BackendDisruptionPercentilesByDateWithRelevanceV5
+# Scope filters reproduce the delta views' WHERE clauses, because the alerts read the views and
+# scanning a superset flags series the views exclude on purpose (single-node upgrades, for example).
+# An empty list does not filter that dimension. An upgrade from the release's immediate predecessor
+# is one class, so `minor` also admits a major upgrade from the predecessor (4.22 to 5.0) and joins
+# it to minor prev-GA rows; other major upgrades are never scanned.
+scope:
+  platforms: [aws, azure, gcp, metal, vsphere]
+  architectures: [amd64]
+  networks: [sdn, ovn]
+  topologies: [ha, external]
+  upgrade_types: [minor, micro, none]
+filters:
+  min_relevance: 2
+  exclude_backends:
+    - ".*-network-liveness-.*"
+    - ".*-localhost-.*"
+baselines:
+  prev_ga:
+    lookback_days: 30
+  days_ago:
+    days_ago: 14
+    lookback_days: 14
+    min_job_runs: 10
+history:
+  range_days: 90
+freshness:
+  max_report_age_days: 2
+  min_series_ratio: 0.8
+  history_reports: 14
+rules:
+  - name: prev-ga-3d-p50
+    baseline: prev_ga
+    lookback_days: 3
+    percentile: P50
+    threshold_seconds: 1
+    platform_thresholds:
+      azure: 2
+    hold_reports: 1
+  - name: prev-ga-3d-p75
+    baseline: prev_ga
+    lookback_days: 3
+    percentile: P75
+    threshold_seconds: 3
+    hold_reports: 2
+  - name: prev-ga-3d-p95
+    baseline: prev_ga
+    lookback_days: 3
+    percentile: P95
+    threshold_seconds: 5
+    hold_reports: 3
+  - name: prev-ga-7d-p50
+    baseline: prev_ga
+    lookback_days: 7
+    percentile: P50
+    threshold_seconds: 1
+    platform_thresholds:
+      azure: 2
+    hold_reports: 1
+  - name: prev-ga-7d-p75
+    baseline: prev_ga
+    lookback_days: 7
+    percentile: P75
+    threshold_seconds: 3
+    hold_reports: 2
+  - name: prev-ga-7d-p95
+    baseline: prev_ga
+    lookback_days: 7
+    percentile: P95
+    threshold_seconds: 5
+    hold_reports: 3
+  # 14-days-ago thresholds are placeholders until they are tuned against history.
+  - name: days-ago-3d-p50
+    baseline: days_ago
+    lookback_days: 3
+    percentile: P50
+    threshold_seconds: 1
+    platform_thresholds:
+      azure: 2
+    hold_reports: 1
+    placeholder: true
+  - name: days-ago-3d-p75
+    baseline: days_ago
+    lookback_days: 3
+    percentile: P75
+    threshold_seconds: 3
+    hold_reports: 2
+    placeholder: true
+  - name: days-ago-3d-p95
+    baseline: days_ago
+    lookback_days: 3
+    percentile: P95
+    threshold_seconds: 5
+    hold_reports: 3
+    placeholder: true

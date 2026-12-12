@@ -166,3 +166,13 @@ for the user it serves. When the oauth proxy's `X-Forwarded-User` exactly matche
 principal, Sippy uses the `X-Acting-For` header as the requesting user for attribution and audit
 records, and rejects mutating requests without it (`400`). Other callers' `X-Acting-For` headers are
 ignored. Omitting the flag disables delegation.
+
+## Disruption scan
+
+`sippy serve --disruption-scan-config <file>` serves `GET /api/disruption/scan` with the rules in
+that file when BigQuery is configured. The rules live in [disruption-scan.yaml](disruption-scan.yaml),
+which the image copies to `/config/disruption-scan.yaml`. Set the flag on authenticated deployments
+only: every uncached scan runs BigQuery queries. Without the flag no file is read and the scan is off.
+An unreadable or invalid file stops the server; a valid file without BigQuery logs a warning and
+leaves the scan off. The fields are documented on the `Config` types in
+[pkg/disruptionscan/config.go](../pkg/disruptionscan/config.go).
