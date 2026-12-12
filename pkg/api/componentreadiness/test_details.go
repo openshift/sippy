@@ -241,8 +241,9 @@ func splitTestJobRunStatusesByTestKey(
 		}
 	}
 	for _, testIDOption := range testIDOptions {
-		// Spot-check synthetic tests never appear in junit results; the middleware fills their statuses later.
-		if initializeEmptyStatuses || crtest.IsSpotCheckTestID(testIDOption.TestID) {
+		// Synthetic tests never appear in junit results, and may legitimately have no runs to show.
+		if initializeEmptyStatuses || crtest.IsSpotCheckTestID(testIDOption.TestID) ||
+			crtest.IsJobCoverageTestID(testIDOption.TestID) {
 			key := testDetailsStatusKey(testIDOption, dbGroupBy).Encode()
 			if _, ok := statusesByTestKey[key]; !ok {
 				statusesByTestKey[key] = newStatuses()
@@ -401,6 +402,11 @@ func missingMultiTestStatusKeys(
 
 	missingKeys := make([]string, 0)
 	for _, testIDOption := range testIDOptions {
+		// Job coverage runs come from PostgreSQL directly, so there is no ingestion lag to wait out, and a
+		// finding that has cleared legitimately has no runs.
+		if crtest.IsJobCoverageTestID(testIDOption.TestID) {
+			continue
+		}
 		testKey := testDetailsStatusKey(testIDOption, dbGroupBy).Encode()
 		if !availableKeys.Has(testKey) {
 			missingKeys = append(missingKeys, testKey)
@@ -452,11 +458,11 @@ func (c *ComponentReportGenerator) GenerateDetailsReportForTest(
 	// to a circular dep. This is an unfortunate compromise in the middleware goal I didn't have time to unwind.
 	// For now, the middleware does the querying for test details, and passes the override status out
 	// by adding it to componentJobRunTestReportStatus.BaseOverrideStatus.
-	// Spot-check tests have no basis to override.
+	// Spot-check and job coverage tests have no basis to override.
 	var baseOverrideReport *testdetails.Report
 	if testIDOption.BaseOverrideRelease != "" &&
 		testIDOption.BaseOverrideRelease != c.ReqOptions.BaseRelease.Name &&
-		!crtest.IsSpotCheckTestID(testIDOption.TestID) {
+		!crtest.IsSpotCheckTestID(testIDOption.TestID) && !crtest.IsJobCoverageTestID(testIDOption.TestID) {
 
 		start, end, err := utils.FindStartEndTimesForRelease(timeRanges, testIDOption.BaseOverrideRelease)
 		if err != nil {
@@ -670,6 +676,14 @@ func (c *ComponentReportGenerator) getJobRunTestStatus(ctx context.Context) (crs
 			sampleStatus[jobName] = append(sampleStatus[jobName], summaries...)
 		}
 	}
+	if c.jobCoverage != nil {
+		for jobName, summaries := range c.jobCoverage.TestDetails() {
+			if sampleStatus == nil {
+				sampleStatus = make(map[string][]crstatus.TestDetailsSummary)
+			}
+			sampleStatus[jobName] = append(sampleStatus[jobName], summaries...)
+		}
+	}
 
 	fLog.Infof("total test statuses: %d", len(sampleStatus))
 	var errs []error
@@ -796,6 +810,13 @@ func (c *ComponentReportGenerator) summarizeRecordedTestStats(
 		return report.JobStats[i].SampleJobName+":"+report.JobStats[i].BaseJobName <
 			report.JobStats[j].SampleJobName+":"+report.JobStats[j].BaseJobName
 	})
+
+	// A recovered job coverage finding has no runs to carry its name, so derive it from the ID.
+	if result.TestName == "" {
+		if capability, jobName, ok := crtest.ParseJobCoverageTestID(testKey.TestID); ok {
+			result.TestName = crtest.JobCoverageTestName(capability, jobName)
+		}
+	}
 	return
 }
 

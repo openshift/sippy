@@ -435,6 +435,66 @@ function useHistoricalSample(analysis) {
   }
 }
 
+export const JOB_COVERAGE_JOB =
+  'periodic-ci-openshift-release-main-broken-deploy'
+export const JOB_COVERAGE_TEST_ID = `jobcoverage:unexplainedfailures:${JOB_COVERAGE_JOB}`
+export const JOB_COVERAGE_TEST_NAME = `[job-coverage] ${JOB_COVERAGE_JOB} must pass or fail with tracked tests`
+export const JOB_COVERAGE_COMPONENT = 'Test Framework'
+export const JOB_COVERAGE_CAPABILITY = 'UnexplainedFailures'
+
+// jobCoverageDetailsReport is a job coverage drill-down: the sample's runs are
+// the evidence, and there is no basis to compare with.
+export function jobCoverageDetailsReport() {
+  const failedRun = (id, startTime) => ({
+    job_url: `https://prow.example/view/${id}`,
+    job_run_id: id,
+    start_time: startTime,
+    test_stats: {
+      success_count: 0,
+      failure_count: 1,
+      flake_count: 0,
+      success_rate: 0,
+    },
+    test_failures: 0,
+  })
+  const sampleStats = {
+    ...releaseStats(SAMPLE_RELEASE, 3, 0),
+    flake_count: 0,
+    success_rate: 0,
+  }
+  return {
+    component: JOB_COVERAGE_COMPONENT,
+    capability: JOB_COVERAGE_CAPABILITY,
+    test_id: JOB_COVERAGE_TEST_ID,
+    test_name: JOB_COVERAGE_TEST_NAME,
+    generated_at: GENERATED_AT,
+    analyses: [
+      {
+        status: -500,
+        comparison: 'job_coverage',
+        explanations: [
+          '3 of 3 run(s) failed without failing any test Component Readiness tracks, and none passed.',
+        ],
+        sample_stats: sampleStats,
+        last_failure: lastFailure,
+        job_stats: [
+          {
+            sample_job_name: JOB_COVERAGE_JOB,
+            significant: false,
+            sample_stats: sampleStats,
+            sample_job_run_stats: [
+              failedRun(FAILED_RUN_ID, lastFailure),
+              failedRun('9003', '2026-10-24T00:00:00Z'),
+              failedRun('9004', '2026-10-23T00:00:00Z'),
+            ],
+            base_job_run_stats: [],
+          },
+        ],
+      },
+    ],
+  }
+}
+
 export function cancelledReport() {
   return {
     generated_at: GENERATED_AT,

@@ -2,7 +2,13 @@ import {
   BASE_RELEASE,
   COMPONENT,
   FAILED_RUN_ID,
+  JOB_COVERAGE_CAPABILITY,
+  JOB_COVERAGE_COMPONENT,
+  JOB_COVERAGE_JOB,
+  JOB_COVERAGE_TEST_ID,
+  JOB_COVERAGE_TEST_NAME,
   PREVIOUS_RELEASE,
+  SAMPLE_RELEASE,
   TEST_ID,
 } from '../fixtures/data.js'
 import { createBdd } from 'playwright-bdd'
@@ -18,6 +24,47 @@ Given('test details are empty', async ({ api }) => {
 
 Given('test details fail', async ({ api }) => {
   api.testDetailsMode = 'error'
+})
+
+Given('test details are a job coverage finding', async ({ api }) => {
+  api.testDetailsMode = 'job-coverage'
+})
+
+When('I open the job coverage test details deep link', async ({ page }) => {
+  const params = new URLSearchParams({
+    testId: JOB_COVERAGE_TEST_ID,
+    component: JOB_COVERAGE_COMPONENT,
+    capability: JOB_COVERAGE_CAPABILITY,
+    baseRelease: BASE_RELEASE,
+    sampleRelease: SAMPLE_RELEASE,
+  })
+  await page.goto(`component_readiness/test_details?${params}`)
+})
+
+Then(
+  'the job coverage finding is shown as an extreme regression',
+  async ({ page }) => {
+    await new TestDetailsPage(page).expectTest(JOB_COVERAGE_TEST_NAME)
+    await expect(page.getByAltText(/ExtremeRegression/)).toBeVisible()
+    await expect(
+      page.getByText(
+        /failed without failing any test Component Readiness tracks/
+      )
+    ).toBeVisible()
+  }
+)
+
+Then("the sample window shows the job's failed runs", async ({ page }) => {
+  const sample = page.getByText(/Sample Window Release:/)
+  await expect(sample.getByText('Failures: 3', { exact: true })).toBeVisible()
+  await expect(page.getByText(JOB_COVERAGE_JOB).first()).toBeVisible()
+  await expect(new TestDetailsPage(page).failedRunLink()).toBeVisible()
+})
+
+Then('no basis statistics, columns, or tabs are shown', async ({ page }) => {
+  await expect(page.getByText(/Basis \(historical\) Release:/)).toHaveCount(0)
+  await expect(page.getByText('Basis Job', { exact: true })).toHaveCount(0)
+  await expect(page.getByRole('tab', { name: /Basis/ })).toHaveCount(0)
 })
 
 When('I show only failed runs', async ({ page }) => {

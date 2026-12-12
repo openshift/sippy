@@ -28,6 +28,8 @@ type RequestOptions struct {
 	// Each entry specifies a tier name, time window, and variant filters to select jobs.
 	SpotCheckJobSamples []SpotCheckJobSampleOpts `json:"spot_check_job_samples,omitempty" yaml:"spot_check_job_samples,omitempty"`
 	IncludeAllTests     bool                     `json:"include_all_tests,omitempty"`
+	// JobCoverage enables job coverage findings (see crview.JobCoverage) for the sample window.
+	JobCoverage bool `json:"job_coverage,omitempty" yaml:"job_coverage,omitempty"`
 	// ViewName is the name of the view used for this request, if any.
 	// When generating test details URLs, if a view is present, we include just the view parameter
 	// plus test-specific overrides, rather than expanding all view parameters into the URL.

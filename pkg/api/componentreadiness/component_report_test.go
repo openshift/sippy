@@ -1998,3 +1998,14 @@ func TestGetCacheKeySpotCheckSamples(t *testing.T) {
 		assert.Equal(t, []string{"y", "x"}, variants["JobTier"])
 	})
 }
+
+func TestGetCacheKeyJobCoverage(t *testing.T) {
+	keyFor := func(enabled bool) string {
+		generator := &ComponentReportGenerator{ReqOptions: reqopts.RequestOptions{JobCoverage: enabled}}
+		key, err := json.Marshal(generator.GetCacheKey())
+		assert.NoError(t, err)
+		return string(key)
+	}
+	assert.NotEqual(t, keyFor(true), keyFor(false))
+	assert.Equal(t, keyFor(true), keyFor(true))
+}
