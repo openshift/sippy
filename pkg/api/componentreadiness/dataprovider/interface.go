@@ -80,6 +80,14 @@ type SpotCheckQuerier interface {
 		start, end time.Time) (map[string][]crstatus.TestDetailsSummary, error)
 }
 
+// JobCoverageQuerier fetches the job runs behind job coverage findings: jobs and variant combinations a
+// view appears to cover that cannot produce a regression.
+type JobCoverageQuerier interface {
+	// QueryJobCoverageRuns returns every completed run in the sample window for jobs matching the
+	// request's sample-side variants, and whether each run failed a test Component Readiness tracks.
+	QueryJobCoverageRuns(ctx context.Context, reqOptions reqopts.RequestOptions) ([]crstatus.JobCoverageRun, error)
+}
+
 // DataProvider combines all query capabilities needed by Component Readiness.
 type DataProvider interface {
 	TestStatusQuerier
@@ -87,6 +95,7 @@ type DataProvider interface {
 	MetadataQuerier
 	JobQuerier
 	SpotCheckQuerier
+	JobCoverageQuerier
 
 	// Cache returns the cache implementation for storing/retrieving computed results.
 	Cache() cache.Cache

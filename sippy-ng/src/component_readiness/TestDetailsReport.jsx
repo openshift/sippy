@@ -21,6 +21,7 @@ import {
   getRegressionAPIUrl,
   getStatusAndIcon,
   gotFetchError,
+  hasNoBasis,
   makePageTitle,
   makeRFC3339Time,
   noDataTable,
@@ -406,7 +407,7 @@ export default function TestDetailsReport(props) {
     0,
     accessibilityModeOn
   )
-  const isSpotCheck = data.analyses[0].comparison === 'spot_check'
+  const noBasis = hasNoBasis(data.analyses[0].comparison)
 
   let url
   if (testDetailsApiCall.startsWith('/')) {
@@ -425,8 +426,8 @@ export default function TestDetailsReport(props) {
   let isBaseOverride = false
   let baseReleaseTabLabel = baseRelease + ' Basis'
   let overrideReleaseTabLabel = ''
-  // Spot-check reports have no basis, so they never offer basis override tabs.
-  if (!isSpotCheck && data.analyses.length > 1 && data.analyses[0].base_stats) {
+  // Spot-check and job coverage reports have no basis, so they never offer basis override tabs.
+  if (!noBasis && data.analyses.length > 1 && data.analyses[0].base_stats) {
     isBaseOverride = true
     overrideReleaseTabLabel = baseReleaseTabLabel
     baseReleaseTabLabel = data.analyses[0].base_stats.release + ' Basis'
@@ -664,7 +665,7 @@ View the [test details report|${document.location.href}] for additional context.
             <TableCell>Environment:</TableCell>
             <TableCell>{environment}</TableCell>
           </TableRow>
-          {isBaseOverride && !isSpotCheck && (
+          {isBaseOverride && !noBasis && (
             <TableRow>
               <TableCell>{baseRelease} Override:</TableCell>
               <TableCell>Earlier release had a higher threshold</TableCell>

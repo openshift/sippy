@@ -147,6 +147,18 @@ func TestViewRequestOptionsAt(t *testing.T) {
 		}, got.SpotCheckJobSamples)
 	})
 
+	t.Run("job coverage follows the view", func(t *testing.T) {
+		got, err := ViewRequestOptionsAt(now, view, nil, cacheOpts)
+		require.NoError(t, err)
+		assert.False(t, got.JobCoverage)
+
+		enabled := view
+		enabled.JobCoverage = crview.JobCoverage{Enabled: true}
+		got, err = ViewRequestOptionsAt(now, enabled, nil, cacheOpts)
+		require.NoError(t, err)
+		assert.True(t, got.JobCoverage)
+	})
+
 	t.Run("view without spot-check samples leaves spot-check disabled", func(t *testing.T) {
 		noSpot := view
 		noSpot.SpotCheckJobSamples = nil

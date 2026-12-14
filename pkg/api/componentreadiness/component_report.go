@@ -14,6 +14,7 @@ import (
 
 	"github.com/openshift/sippy/pkg/api/componentreadiness/middleware/alltestspassrate"
 	"github.com/openshift/sippy/pkg/api/componentreadiness/middleware/fisherexact"
+	"github.com/openshift/sippy/pkg/api/componentreadiness/middleware/jobcoverage"
 	"github.com/openshift/sippy/pkg/api/componentreadiness/middleware/linkinjector"
 	"github.com/openshift/sippy/pkg/api/componentreadiness/middleware/newtestpassrate"
 	regressionallowances2 "github.com/openshift/sippy/pkg/api/componentreadiness/middleware/regressionallowances"
@@ -187,8 +188,10 @@ type ComponentReportGenerator struct {
 	dbc                     *db.DB
 	ReqOptions              reqopts.RequestOptions
 	middlewares             middleware.List
-	releaseConfigs          []v1.Release
-	baseURL                 string
+	// jobCoverage is also in middlewares; the generator merges its synthetic results into the sample data.
+	jobCoverage    *jobcoverage.JobCoverage
+	releaseConfigs []v1.Release
+	baseURL        string
 }
 
 type GeneratorCacheKey struct {
@@ -203,6 +206,8 @@ type GeneratorCacheKey struct {
 	DataSource      string `json:",omitempty"`
 	// SpotCheckJobSamples changes which windows and job tiers are queried, so it must distinguish cached results.
 	SpotCheckJobSamples []reqopts.SpotCheckJobSampleOpts `json:"spot_check_job_samples,omitempty"`
+	// JobCoverage adds synthetic findings to the report, so it must distinguish cached results.
+	JobCoverage bool `json:"job_coverage,omitempty"`
 }
 
 // GetCacheKey creates a cache key using the generator properties that we want included for uniqueness in what
@@ -221,6 +226,7 @@ func (c *ComponentReportGenerator) GetCacheKey() GeneratorCacheKey {
 		DataSource:      c.ReqOptions.DataSource,
 
 		SpotCheckJobSamples: normalizeSpotCheckSamples(c.ReqOptions.SpotCheckJobSamples),
+		JobCoverage:         c.ReqOptions.JobCoverage,
 	}
 
 	// TestIDOptions initialization differences caused many cache misses. This hacky bit of code attempts to handle
@@ -324,6 +330,11 @@ func (c *ComponentReportGenerator) initializeMiddleware() {
 	// middlewares that inject synthetic tests must run first so results are in place for other middleware.
 	if len(c.ReqOptions.SpotCheckJobSamples) > 0 {
 		c.middlewares = append(c.middlewares, spotcheckjobs.NewSpotCheckJobsMiddleware(c.ReqOptions))
+	}
+	c.jobCoverage = nil
+	if c.ReqOptions.JobCoverage {
+		c.jobCoverage = jobcoverage.NewJobCoverageMiddleware(c.dataProvider, c.ReqOptions)
+		c.middlewares = append(c.middlewares, c.jobCoverage)
 	}
 
 	// Initialize all our middleware applicable to this request.
@@ -437,6 +448,14 @@ func (c *ComponentReportGenerator) getTestStatus(ctx context.Context) (crstatus.
 	}
 	for _, scResults := range spotCheckResults {
 		maps.Copy(sampleStatus, scResults)
+	}
+	if c.jobCoverage != nil {
+		if findings := c.jobCoverage.SampleStatus(); len(findings) > 0 {
+			if sampleStatus == nil {
+				sampleStatus = make(map[string]crstatus.TestStatus, len(findings))
+			}
+			maps.Copy(sampleStatus, findings)
+		}
 	}
 
 	log.WithField("duration", time.Since(before)).

@@ -18,6 +18,10 @@ type View struct {
 	// used to select which jobs to query. If empty, spot-check analysis is disabled for this view.
 	SpotCheckJobSamples map[string]SpotCheckJobSample `json:"spot_check_job_samples,omitempty" yaml:"spot_check_job_samples,omitempty"`
 
+	// JobCoverage flags jobs the view appears to cover that cannot produce a regression: variant
+	// combinations that run too rarely, and jobs failing without any tracked test failure.
+	JobCoverage JobCoverage `json:"job_coverage" yaml:"job_coverage"`
+
 	Metrics            Metrics            `json:"metrics" yaml:"metrics"`
 	RegressionTracking RegressionTracking `json:"regression_tracking" yaml:"regression_tracking"`
 	AutomateJira       AutomateJira       `json:"automate_jira" yaml:"automate_jira"`
@@ -35,6 +39,10 @@ type RegressionTracking struct {
 type PrimeCache struct {
 	Enabled bool `json:"enabled" yaml:"enabled"`
 }
+type JobCoverage struct {
+	Enabled bool `json:"enabled" yaml:"enabled"`
+}
+
 type AutomateJira struct {
 	Enabled bool `json:"enabled" yaml:"enabled"`
 }

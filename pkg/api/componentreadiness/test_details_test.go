@@ -406,3 +406,16 @@ func TestValidateTestDetailsIdentificationSkipsGroupedVariantsForSpotCheck(t *te
 		reqopts.TestIdentification{TestID: crtest.SpotCheckTestID("spotcheck-30d", "etcd", "scaling")}, dbGroupBy))
 	assert.Error(t, validateTestDetailsIdentification(reqopts.TestIdentification{TestID: "test-id"}, dbGroupBy))
 }
+
+func TestSummarizeRecordedTestStatsNamesJobCoverageWithoutRuns(t *testing.T) {
+	testID := crtest.JobCoverageUnexplainedFailuresTestID("periodic-ci-recovered")
+	testKey := crtest.Identification{RowIdentification: crtest.RowIdentification{TestID: testID}}
+	c := &ComponentReportGenerator{}
+
+	_, _, report, result, _ := c.summarizeRecordedTestStats(
+		map[string][]crstatus.TestDetailsSummary{}, map[string][]crstatus.TestDetailsSummary{}, testKey)
+
+	assert.Empty(t, report.JobStats)
+	assert.Equal(t, crtest.JobCoverageTestName(crtest.JobCoverageUnexplainedFailures, "periodic-ci-recovered"),
+		result.TestName)
+}

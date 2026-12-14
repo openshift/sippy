@@ -35,7 +35,7 @@ export default function CompReadyTestDetailRow(props) {
   const {
     element,
     idx,
-    isSpotCheck,
+    noBasis,
     showOnlyFailures,
     searchJobArtifacts,
     searchJobRunIds,
@@ -197,7 +197,7 @@ export default function CompReadyTestDetailRow(props) {
   return (
     <Fragment>
       <TableRow key={'jobheader-' + idx}>
-        {!isSpotCheck && (
+        {!noBasis && (
           <TableCell
             sx={classes.crColJobName}
             key={'basisJob-' + idx}
@@ -219,7 +219,7 @@ export default function CompReadyTestDetailRow(props) {
         <TableCell
           sx={classes.crColJobName}
           key={'sampleJob-' + idx}
-          colSpan={isSpotCheck ? 2 : 3}
+          colSpan={noBasis ? 2 : 3}
         >
           <Typography sx={classes.crCellName}>
             {element.sample_job_name ? (
@@ -235,18 +235,18 @@ export default function CompReadyTestDetailRow(props) {
         </TableCell>
       </TableRow>
       <TableRow key={idx}>
-        {!isSpotCheck && (
+        {!noBasis && (
           <TableCell style={{ verticalAlign: 'top' }}>
             {element.base_job_name ? infoCell(element.base_stats) : ''}
           </TableCell>
         )}
-        {!isSpotCheck && testJobDetailCell(element, 'base')}
-        {!isSpotCheck && <TableCell></TableCell>}
+        {!noBasis && testJobDetailCell(element, 'base')}
+        {!noBasis && <TableCell></TableCell>}
         <TableCell style={{ verticalAlign: 'top' }}>
           {element.sample_job_name ? infoCell(element.sample_stats) : ''}
         </TableCell>
         {testJobDetailCell(element, 'sample')}
-        {!isSpotCheck && (
+        {!noBasis && (
           <TableCell style={{ verticalAlign: 'top' }}>
             <Typography sx={classes.crCellName}>
               {element.significant ? 'True' : 'False'}
@@ -261,7 +261,7 @@ export default function CompReadyTestDetailRow(props) {
 CompReadyTestDetailRow.propTypes = {
   element: PropTypes.object.isRequired,
   idx: PropTypes.number.isRequired,
-  isSpotCheck: PropTypes.bool,
+  noBasis: PropTypes.bool,
   showOnlyFailures: PropTypes.bool.isRequired,
   searchJobArtifacts: PropTypes.bool.isRequired,
   searchJobRunIds: PropTypes.object.isRequired,

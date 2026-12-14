@@ -99,3 +99,18 @@ type Variant struct {
 	Key   string `bigquery:"key" json:"key"`
 	Value string `bigquery:"value" json:"value"`
 }
+
+// JobCoverageRun is a single job run in a report's sample window, carrying what job coverage analysis
+// needs to decide whether the job or its variant combination can produce a regression.
+type JobCoverageRun struct {
+	ProwJobName  string
+	JobVariants  map[string]string
+	ProwJobRunID string
+	ProwJobURL   string
+	StartTime    time.Time
+	Passed       bool
+	// HasTrackedFailure is true when the run failed at least one test that Component Readiness tracks.
+	// A failed run without one is invisible to test regression analysis.
+	HasTrackedFailure bool
+	TestFailures      int
+}

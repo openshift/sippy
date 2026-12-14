@@ -31,6 +31,13 @@ Feature: Test details report
     When I open the test details deep link
     Then the latest report link opens that report
 
+  Scenario: Job coverage details show the sample runs without a basis
+    Given test details are a job coverage finding
+    When I open the job coverage test details deep link
+    Then the job coverage finding is shown as an extreme regression
+    And the sample window shows the job's failed runs
+    And no basis statistics, columns, or tabs are shown
+
   Scenario: Empty test details are not shown as an assessment
     Given test details are empty
     When I open the test details deep link

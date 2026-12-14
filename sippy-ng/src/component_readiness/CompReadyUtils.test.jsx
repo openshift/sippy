@@ -11,8 +11,10 @@ import {
   getForceCloseRegressionsUrl,
   getTestDetailsLink,
   getTriagesAPIUrl,
+  hasNoBasis,
   parseEnvironmentVariants,
   parseVariantPairs,
+  sampleWindowLabel,
   viewControlDefaults,
 } from './CompReadyUtils'
 
@@ -335,3 +337,17 @@ test('compareViewNames lists main views first, then alphabetically', () => {
     ['5.0-zeta', '4.22-main', '5.0-azure', '5.0-main'].sort(compareViewNames)
   ).toEqual(['4.22-main', '5.0-main', '5.0-azure', '5.0-zeta'])
 })
+
+test.each([
+  ['spot_check', true, 'Spot-Check Window'],
+  ['job_coverage', true, 'Sample Window'],
+  ['fisher_exact', false, 'Sample (being evaluated)'],
+  ['pass_rate', false, 'Sample (being evaluated)'],
+  [undefined, false, 'Sample (being evaluated)'],
+])(
+  'comparison %s has no basis: %s, labeled %s',
+  (comparison, noBasis, label) => {
+    expect(hasNoBasis(comparison)).toBe(noBasis)
+    expect(sampleWindowLabel(comparison)).toBe(label)
+  }
+)

@@ -432,6 +432,13 @@ func (p *BigQueryProvider) QuerySpotCheckTestDetails(_ context.Context, _ reqopt
 	return nil, nil
 }
 
+// --- JobCoverageQuerier ---
+
+// QueryJobCoverageRuns returns nothing: job coverage analysis is implemented for PostgreSQL only.
+func (p *BigQueryProvider) QueryJobCoverageRuns(_ context.Context, _ reqopts.RequestOptions) ([]crstatus.JobCoverageRun, error) {
+	return nil, nil
+}
+
 // --- Helpers ---
 
 func getSingleColumnResultToSlice(ctx context.Context, q *bigquery.Query) ([]string, error) {

@@ -10,6 +10,11 @@ keeps failing turns that component and capability red.
 In the future an automated process may retry monthly jobs to see if we can get
 a pass. For now, most spot check jobs are run weekly.
 
+Jobs in a view's ordinary tiers that run too rarely to regress, or that fail
+without producing tracked test results, are flagged by
+[job coverage](job-coverage.md). Moving them to a spot-check tier is one of the
+usual fixes.
+
 Spot-check analysis is implemented for PostgreSQL only. The BigQuery data
 provider returns no spot-check results, so views served from BigQuery simply
 show no spot-check rows.

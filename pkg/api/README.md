@@ -717,12 +717,22 @@ supplied by the selected data provider.
 
 | Option         | Type   | Description |
 |----------------|--------|-------------|
-| testLifecycles | String (repeated) | Lifecycle values (e.g. `testLifecycles=blocking&testLifecycles=informing`) to restrict both the row filter and the `test_failures` count to matching tests. Applied only to sample data; base details remain unfiltered. When set, `test_failures` is computed as a COUNT(DISTINCT test) of failures in the requested lifecycles rather than the pre-computed total on the job run. Omit to include all lifecycles. |
+| testLifecycles | String (repeated) | Lifecycle values (e.g. `testLifecycles=blocking&testLifecycles=informing`) to restrict both the row filter and the `test_failures` count to matching tests. Applied only to sample data; base details remain unfiltered. When set, `test_failures` is computed as a COUNT(DISTINCT test) of failures in the requested lifecycles rather than the pre-computed total on the job run. Omit to include all lifecycles. Job coverage tests (`jobcoverage:` IDs) are the exception: their runs report the pre-computed total, so failures of untracked tests stay visible, and lifecycles only decide whether a failure counts as tracked. |
 | sampleStartTime, sampleEndTime, baseStartTime, baseEndTime | String (RFC 3339) | Explicit window boundaries; they override the view's defaults. Sample filters use `>= start AND < end`. Boundaries that have already passed are used exactly. Only a boundary on today's UTC date that is at or after the current time is rounded to the cache rounding factor. |
 | regressionId | Number | Present on historical `test_details` links (closed regressions, and views where the regression closed while staying open elsewhere). The API ignores it; the UI uses it to load closure details from `GET /api/component_readiness/regressions/{id}`. |
 
 Links to this endpoint are published as HATEOAS `test_details:<view>` links on
 regression records. See [Component Readiness Regressions](#component-readiness-regressions).
+
+Each analysis carries a `comparison` naming how its status was decided:
+`fisher_exact` (sample compared with basis), `pass_rate` (sample pass rate
+compared with a configured required pass rate), `spot_check` (see
+`docs/features/spot-check-jobs.md`), or `job_coverage`. `spot_check` and
+`job_coverage` never have a basis, and a `pass_rate` analysis for a new test may
+not either, so do not assume `base_stats` is present. Job coverage test IDs start with
+`jobcoverage:` and are drilled into like any other test, with the request's
+sample window. A `testId` of that form enables the check even when the view
+does not (see `docs/features/job-coverage.md`).
 
 ## Component Readiness Triages
 
