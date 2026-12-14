@@ -101106,6 +101106,26 @@ periodic-ci-openshift-online-rosa-e2e-main-periodics-weekly-rosa-cli-hcp-staging
     Suite: unknown
     Topology: external
     Upgrade: none
+periodic-ci-openshift-online-rosa-e2e-main-periodics-weekly-rosa-cli-hcp-staging-proxy:
+    Aggregation: none
+    Architecture: amd64
+    CGroupMode: v2
+    FeatureSet: default
+    Installer: hypershift
+    JobTier: candidate
+    LayeredProduct: none
+    NetworkAccess: proxy
+    NetworkStack: ipv4
+    OS: rhcos10
+    Owner: service-delivery
+    Platform: rosa
+    Procedure: none
+    Release: rosa-stage
+    Scheduler: default
+    SecurityMode: default
+    Suite: unknown
+    Topology: external
+    Upgrade: none
 periodic-ci-openshift-online-rosa-e2e-main-periodics-weekly-rosa-cli-hcp-staging-shared-vpc:
     Aggregation: none
     Architecture: amd64
