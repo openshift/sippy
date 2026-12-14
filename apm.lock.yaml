@@ -1,5 +1,5 @@
 lockfile_version: '1'
-generated_at: '2026-12-04T16:52:44.876460+00:00'
+generated_at: '2026-12-14T15:23:24.523387+00:00'
 apm_version: 0.10.0
 dependencies: []
 deployments:
@@ -353,7 +353,7 @@ deployments:
   owners:
   - .
   active_owner: .
-  content_hash: sha256:a345fce61418412d36ad68641eedda29bbb59daadc01bb2c203ff9624742f82a
+  content_hash: sha256:fa85627eb45ebf5771be4b0bbb9abae3c2bcba4bec31eb1b74a02586c6baeb3c
 - kind: project-relative
   target: claude
   value: .claude/skills/sippy-pre-branch-release-steps
@@ -587,7 +587,7 @@ deployments:
   owners:
   - .
   active_owner: .
-  content_hash: sha256:a345fce61418412d36ad68641eedda29bbb59daadc01bb2c203ff9624742f82a
+  content_hash: sha256:fa85627eb45ebf5771be4b0bbb9abae3c2bcba4bec31eb1b74a02586c6baeb3c
 - kind: project-relative
   target: codex
   value: .agents/skills/sippy-pre-branch-release-steps
@@ -1378,7 +1378,7 @@ local_deployed_file_hashes:
   .agents/skills/sippy-dev-serve/SKILL.md: sha256:b7838a513236ea915a54fc41fe03260b95943e70cf3a6c7c9fbc4232c1162cd4
   .agents/skills/sippy-dev-setup/SKILL.md: sha256:172c4be3c349ebcdf667414ead603f17d14035e76a720d3eeaffd837e2c2ed8a
   .agents/skills/sippy-dev-tests/SKILL.md: sha256:48fad168633dbab1761ee8b1982974f215f41a3f8c9456e5ad0ef68c79e29e57
-  .agents/skills/sippy-generate-release-views/SKILL.md: sha256:a345fce61418412d36ad68641eedda29bbb59daadc01bb2c203ff9624742f82a
+  .agents/skills/sippy-generate-release-views/SKILL.md: sha256:fa85627eb45ebf5771be4b0bbb9abae3c2bcba4bec31eb1b74a02586c6baeb3c
   .agents/skills/sippy-pre-branch-release-steps/SKILL.md: sha256:66d4bbf461a3f9b9e1ab743ef061839cd416734a611a0cc8b7a20d1bb8183c75
   .agents/skills/sippy-update-ga-release-config/SKILL.md: sha256:ee764527f9d8a84d9f8101bb85b764cc8da7119c716c81a9a1ab92c8c8dcd33b
   .agents/skills/sippy-update-ga-release-views/SKILL.md: sha256:8fb3e633d401b21187499a5b4f70354ee07a9097e4e6a4095e1b152d0aa1d834
@@ -1412,7 +1412,7 @@ local_deployed_file_hashes:
   .claude/skills/sippy-dev-serve/SKILL.md: sha256:b7838a513236ea915a54fc41fe03260b95943e70cf3a6c7c9fbc4232c1162cd4
   .claude/skills/sippy-dev-setup/SKILL.md: sha256:172c4be3c349ebcdf667414ead603f17d14035e76a720d3eeaffd837e2c2ed8a
   .claude/skills/sippy-dev-tests/SKILL.md: sha256:48fad168633dbab1761ee8b1982974f215f41a3f8c9456e5ad0ef68c79e29e57
-  .claude/skills/sippy-generate-release-views/SKILL.md: sha256:a345fce61418412d36ad68641eedda29bbb59daadc01bb2c203ff9624742f82a
+  .claude/skills/sippy-generate-release-views/SKILL.md: sha256:fa85627eb45ebf5771be4b0bbb9abae3c2bcba4bec31eb1b74a02586c6baeb3c
   .claude/skills/sippy-pre-branch-release-steps/SKILL.md: sha256:66d4bbf461a3f9b9e1ab743ef061839cd416734a611a0cc8b7a20d1bb8183c75
   .claude/skills/sippy-update-ga-release-config/SKILL.md: sha256:ee764527f9d8a84d9f8101bb85b764cc8da7119c716c81a9a1ab92c8c8dcd33b
   .claude/skills/sippy-update-ga-release-views/SKILL.md: sha256:8fb3e633d401b21187499a5b4f70354ee07a9097e4e6a4095e1b152d0aa1d834

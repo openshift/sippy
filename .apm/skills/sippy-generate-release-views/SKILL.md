@@ -44,11 +44,17 @@ If any arguments are not provided, you will prompt the user interactively.
 
 5. **Verify Output**: Show a diff of the changes made to views.yaml
 
-6. **Run Validation Test**:
-   - Run: `go test -v -run TestProductionViewsConfiguration ./pkg/flags/`
-   - If the test fails, the views.yaml has errors that must be fixed before committing
+6. **Refresh Variant Snapshot**: From the repository root, run `make update-variants` (it also validates views.yaml; fix any reported view errors and rerun)
+   - The variant registry reads each release's `<release>-main` view: when its `variant_options.include_variants` lists `JobTier`, a job in one of those tiers (currently blocking, informing, standard) with any variant value the view excludes becomes `candidate`
+   - Adding, renaming, or removing a `-main` view, or changing its `variant_options.include_variants`, can therefore change `JobTier` values in the snapshot; no other view edits do
+   - Review `git diff pkg/variantregistry/snapshot.yaml`: expect only `<target_release>` jobs moving to `JobTier: candidate`, and show the user any other changes before committing. If it changed, include it in the same PR as the views
 
-7. **Offer to Commit**: Ask the user if they want to commit the changes (warn if on main/master).
+7. **Run Validation Tests**:
+   - Run: `go test -v -run TestProductionViewsConfiguration ./pkg/flags/`
+   - Run: `go test -v -run '^TestVariantsSnapshot$' ./pkg/variantregistry/`
+   - If either test fails, fix the reported problem (usually in views.yaml) and repeat from step 6 so the snapshot matches the final views
+
+8. **Offer to Commit**: Ask the user if they want to commit the changes, including `pkg/variantregistry/snapshot.yaml` if it changed (warn if on main/master).
 
 ## View Update Logic
 
