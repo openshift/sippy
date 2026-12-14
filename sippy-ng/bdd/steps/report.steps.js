@@ -64,9 +64,15 @@ When(
   }
 )
 
-When('I open the loading component readiness report', async ({ page }) => {
+When('I open the loading component readiness report', async ({ api, page }) => {
   await page.goto('component_readiness/main')
   await page.getByTestId('generate-report-top').waitFor()
+  // The controls render before the default view is chosen, and choosing it
+  // resets the sample release. The held report is requested only after
+  // that, so a release picked any earlier would be overwritten.
+  await expect
+    .poll(() => api.reportRequests().length, { timeout: 30_000 })
+    .toBeGreaterThan(0)
 })
 
 When('I search rows for {string}', async ({ page }, text) => {
