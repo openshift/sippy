@@ -3307,7 +3307,7 @@ periodic-ci-RedHatQE-interop-testing-master-ocp-5.2-lpMainline-lp-interop--opp-c
     ContainerRuntime: crun
     FeatureSet: default
     Installer: ipi
-    JobTier: standard
+    JobTier: candidate
     LayeredProduct: lp-interop--opp--lpMainline
     Network: ovn
     NetworkAccess: default
@@ -3331,7 +3331,7 @@ periodic-ci-RedHatQE-interop-testing-master-ocp-5.2-lpMainline-lp-interop--opp-f
     ContainerRuntime: crun
     FeatureSet: default
     Installer: ipi
-    JobTier: standard
+    JobTier: candidate
     LayeredProduct: lp-interop--opp--lpMainline
     Network: ovn
     NetworkAccess: default
@@ -12113,7 +12113,7 @@ periodic-ci-openshift-cluster-api-actuator-pkg-release-5.2-periodics-e2e-opensta
     ContainerRuntime: crun
     FeatureSet: default
     Installer: ipi
-    JobTier: informing
+    JobTier: candidate
     LayeredProduct: none
     Network: ovn
     NetworkAccess: default
@@ -18033,7 +18033,7 @@ periodic-ci-openshift-cluster-authentication-operator-release-5.2-periodics-e2e-
     ContainerRuntime: crun
     FeatureSet: default
     Installer: ipi
-    JobTier: standard
+    JobTier: candidate
     LayeredProduct: none
     Network: ovn
     NetworkAccess: default
@@ -18057,7 +18057,7 @@ periodic-ci-openshift-cluster-authentication-operator-release-5.2-periodics-e2e-
     ContainerRuntime: crun
     FeatureSet: techpreview
     Installer: ipi
-    JobTier: standard
+    JobTier: candidate
     LayeredProduct: none
     Network: ovn
     NetworkAccess: default
@@ -18081,7 +18081,7 @@ periodic-ci-openshift-cluster-authentication-operator-release-5.2-periodics-e2e-
     ContainerRuntime: crun
     FeatureSet: default
     Installer: ipi
-    JobTier: standard
+    JobTier: candidate
     LayeredProduct: none
     Network: ovn
     NetworkAccess: default
@@ -18105,7 +18105,7 @@ periodic-ci-openshift-cluster-authentication-operator-release-5.2-periodics-e2e-
     ContainerRuntime: crun
     FeatureSet: techpreview
     Installer: ipi
-    JobTier: standard
+    JobTier: candidate
     LayeredProduct: none
     Network: ovn
     NetworkAccess: default
@@ -18129,7 +18129,7 @@ periodic-ci-openshift-cluster-authentication-operator-release-5.2-periodics-e2e-
     ContainerRuntime: crun
     FeatureSet: default
     Installer: ipi
-    JobTier: standard
+    JobTier: candidate
     LayeredProduct: none
     Network: ovn
     NetworkAccess: default
@@ -18153,7 +18153,7 @@ periodic-ci-openshift-cluster-authentication-operator-release-5.2-periodics-e2e-
     ContainerRuntime: crun
     FeatureSet: techpreview
     Installer: ipi
-    JobTier: standard
+    JobTier: candidate
     LayeredProduct: none
     Network: ovn
     NetworkAccess: default
@@ -18177,7 +18177,7 @@ periodic-ci-openshift-cluster-authentication-operator-release-5.2-periodics-e2e-
     ContainerRuntime: crun
     FeatureSet: default
     Installer: ipi
-    JobTier: standard
+    JobTier: candidate
     LayeredProduct: none
     Network: ovn
     NetworkAccess: default
@@ -18201,7 +18201,7 @@ periodic-ci-openshift-cluster-authentication-operator-release-5.2-periodics-e2e-
     ContainerRuntime: crun
     FeatureSet: techpreview
     Installer: ipi
-    JobTier: standard
+    JobTier: candidate
     LayeredProduct: none
     Network: ovn
     NetworkAccess: default
@@ -22041,7 +22041,7 @@ periodic-ci-openshift-cluster-control-plane-machine-set-operator-release-5.2-per
     ContainerRuntime: crun
     FeatureSet: default
     Installer: ipi
-    JobTier: informing
+    JobTier: candidate
     LayeredProduct: none
     Network: ovn
     NetworkAccess: default
@@ -22065,7 +22065,7 @@ periodic-ci-openshift-cluster-control-plane-machine-set-operator-release-5.2-per
     ContainerRuntime: crun
     FeatureSet: techpreview
     Installer: ipi
-    JobTier: informing
+    JobTier: candidate
     LayeredProduct: none
     Network: ovn
     NetworkAccess: default
@@ -23532,7 +23532,7 @@ periodic-ci-openshift-cluster-kube-apiserver-operator-release-5.2-periodics-e2e-
     ContainerRuntime: crun
     FeatureSet: default
     Installer: ipi
-    JobTier: informing
+    JobTier: candidate
     LayeredProduct: none
     Network: ovn
     NetworkAccess: default
@@ -23580,7 +23580,7 @@ periodic-ci-openshift-cluster-kube-apiserver-operator-release-5.2-periodics-e2e-
     ContainerRuntime: crun
     FeatureSet: default
     Installer: ipi
-    JobTier: informing
+    JobTier: candidate
     LayeredProduct: none
     Network: ovn
     NetworkAccess: default
@@ -23604,7 +23604,7 @@ periodic-ci-openshift-cluster-kube-apiserver-operator-release-5.2-periodics-e2e-
     ContainerRuntime: crun
     FeatureSet: default
     Installer: ipi
-    JobTier: informing
+    JobTier: candidate
     LayeredProduct: none
     Network: ovn
     NetworkAccess: default
@@ -36725,7 +36725,7 @@ periodic-ci-openshift-eng-ocp-perfscale-main-aws-5.2-nightly-x86-batch-churn-fip
     ContainerRuntime: crun
     FeatureSet: default
     Installer: ipi
-    JobTier: standard
+    JobTier: candidate
     LayeredProduct: none
     Network: ovn
     NetworkAccess: default
@@ -36749,7 +36749,7 @@ periodic-ci-openshift-eng-ocp-perfscale-main-aws-5.2-nightly-x86-control-plane-2
     ContainerRuntime: crun
     FeatureSet: default
     Installer: ipi
-    JobTier: standard
+    JobTier: candidate
     LayeredProduct: none
     Network: ovn
     NetworkAccess: default
@@ -36773,7 +36773,7 @@ periodic-ci-openshift-eng-ocp-perfscale-main-aws-5.2-nightly-x86-control-plane-1
     ContainerRuntime: crun
     FeatureSet: default
     Installer: ipi
-    JobTier: standard
+    JobTier: candidate
     LayeredProduct: none
     Network: ovn
     NetworkAccess: default
@@ -36797,7 +36797,7 @@ periodic-ci-openshift-eng-ocp-perfscale-main-aws-5.2-nightly-x86-control-plane-2
     ContainerRuntime: crun
     FeatureSet: default
     Installer: ipi
-    JobTier: standard
+    JobTier: candidate
     LayeredProduct: none
     Network: ovn
     NetworkAccess: default
@@ -36821,7 +36821,7 @@ periodic-ci-openshift-eng-ocp-perfscale-main-aws-5.2-nightly-x86-control-plane-e
     ContainerRuntime: crun
     FeatureSet: default
     Installer: ipi
-    JobTier: standard
+    JobTier: candidate
     LayeredProduct: none
     Network: ovn
     NetworkAccess: default
@@ -36845,7 +36845,7 @@ periodic-ci-openshift-eng-ocp-perfscale-main-aws-5.2-nightly-x86-control-plane-f
     ContainerRuntime: crun
     FeatureSet: default
     Installer: ipi
-    JobTier: standard
+    JobTier: candidate
     LayeredProduct: none
     Network: ovn
     NetworkAccess: default
@@ -36869,7 +36869,7 @@ periodic-ci-openshift-eng-ocp-perfscale-main-aws-5.2-nightly-x86-control-plane-f
     ContainerRuntime: crun
     FeatureSet: default
     Installer: ipi
-    JobTier: standard
+    JobTier: candidate
     LayeredProduct: none
     Network: ovn
     NetworkAccess: default
@@ -36893,7 +36893,7 @@ periodic-ci-openshift-eng-ocp-perfscale-main-aws-5.2-nightly-x86-control-plane-i
     ContainerRuntime: crun
     FeatureSet: default
     Installer: ipi
-    JobTier: standard
+    JobTier: candidate
     LayeredProduct: none
     Network: ovn
     NetworkAccess: default
@@ -36917,7 +36917,7 @@ periodic-ci-openshift-eng-ocp-perfscale-main-aws-5.2-nightly-x86-cudn-density-si
     ContainerRuntime: crun
     FeatureSet: default
     Installer: ipi
-    JobTier: standard
+    JobTier: candidate
     LayeredProduct: none
     Network: ovn
     NetworkAccess: default
@@ -36941,7 +36941,7 @@ periodic-ci-openshift-eng-ocp-perfscale-main-aws-5.2-nightly-x86-cudn-incrementa
     ContainerRuntime: crun
     FeatureSet: default
     Installer: ipi
-    JobTier: standard
+    JobTier: candidate
     LayeredProduct: none
     Network: ovn
     NetworkAccess: default
@@ -36965,7 +36965,7 @@ periodic-ci-openshift-eng-ocp-perfscale-main-aws-5.2-nightly-x86-data-path-9node
     ContainerRuntime: crun
     FeatureSet: default
     Installer: ipi
-    JobTier: standard
+    JobTier: candidate
     LayeredProduct: none
     Network: ovn
     NetworkAccess: default
@@ -36989,7 +36989,7 @@ periodic-ci-openshift-eng-ocp-perfscale-main-aws-5.2-nightly-x86-data-path-ipsec
     ContainerRuntime: crun
     FeatureSet: default
     Installer: ipi
-    JobTier: standard
+    JobTier: candidate
     LayeredProduct: none
     Network: ovn
     NetworkAccess: default
@@ -37013,7 +37013,7 @@ periodic-ci-openshift-eng-ocp-perfscale-main-aws-5.2-nightly-x86-evpn:
     ContainerRuntime: crun
     FeatureSet: default
     Installer: ipi
-    JobTier: standard
+    JobTier: candidate
     LayeredProduct: none
     Network: ovn
     NetworkAccess: default
@@ -37037,7 +37037,7 @@ periodic-ci-openshift-eng-ocp-perfscale-main-aws-5.2-nightly-x86-netpol-24nodes:
     ContainerRuntime: crun
     FeatureSet: default
     Installer: ipi
-    JobTier: standard
+    JobTier: candidate
     LayeredProduct: none
     Network: ovn
     NetworkAccess: default
@@ -37061,7 +37061,7 @@ periodic-ci-openshift-eng-ocp-perfscale-main-aws-5.2-nightly-x86-payload-control
     ContainerRuntime: crun
     FeatureSet: default
     Installer: ipi
-    JobTier: informing
+    JobTier: candidate
     LayeredProduct: none
     Network: ovn
     NetworkAccess: default
@@ -37085,7 +37085,7 @@ periodic-ci-openshift-eng-ocp-perfscale-main-aws-5.2-nightly-x86-udn-density-l3-
     ContainerRuntime: crun
     FeatureSet: default
     Installer: ipi
-    JobTier: standard
+    JobTier: candidate
     LayeredProduct: none
     Network: ovn
     NetworkAccess: default
@@ -37270,7 +37270,7 @@ periodic-ci-openshift-eng-ocp-perfscale-main-ibm-5.2-nightly-x86-control-plane-2
     ContainerRuntime: crun
     FeatureSet: default
     Installer: ipi
-    JobTier: standard
+    JobTier: candidate
     LayeredProduct: none
     Network: ovn
     NetworkAccess: default
@@ -37293,7 +37293,7 @@ periodic-ci-openshift-eng-ocp-perfscale-main-ibm-5.2-nightly-x86-control-plane-1
     ContainerRuntime: crun
     FeatureSet: default
     Installer: ipi
-    JobTier: standard
+    JobTier: candidate
     LayeredProduct: none
     Network: ovn
     NetworkAccess: default
@@ -37316,7 +37316,7 @@ periodic-ci-openshift-eng-ocp-perfscale-main-ibm-5.2-nightly-x86-control-plane-2
     ContainerRuntime: crun
     FeatureSet: default
     Installer: ipi
-    JobTier: standard
+    JobTier: candidate
     LayeredProduct: none
     Network: ovn
     NetworkAccess: default
@@ -37339,7 +37339,7 @@ periodic-ci-openshift-eng-ocp-perfscale-main-ibm-5.2-nightly-x86-payload-control
     ContainerRuntime: crun
     FeatureSet: default
     Installer: ipi
-    JobTier: standard
+    JobTier: candidate
     LayeredProduct: none
     Network: ovn
     NetworkAccess: default
@@ -37554,7 +37554,7 @@ periodic-ci-openshift-eng-ocp-perfscale-main-rosa-5.2-nightly-x86-build-farm-114
     ContainerRuntime: crun
     FeatureSet: default
     Installer: ipi
-    JobTier: standard
+    JobTier: candidate
     LayeredProduct: none
     Network: ovn
     NetworkAccess: default
@@ -53261,7 +53261,7 @@ periodic-ci-openshift-image-registry-release-5.2-periodics-e2e-aws-sno-image-str
     ContainerRuntime: crun
     FeatureSet: techpreview
     Installer: ipi
-    JobTier: standard
+    JobTier: candidate
     LayeredProduct: none
     Network: ovn
     NetworkAccess: default
@@ -55496,7 +55496,7 @@ periodic-ci-openshift-insights-operator-release-5.2-periodics-e2e-aws-single-nod
     ContainerRuntime: crun
     FeatureSet: default
     Installer: ipi
-    JobTier: standard
+    JobTier: candidate
     LayeredProduct: none
     Network: ovn
     NetworkAccess: default
@@ -55520,7 +55520,7 @@ periodic-ci-openshift-insights-operator-release-5.2-periodics-e2e-aws-single-nod
     ContainerRuntime: crun
     FeatureSet: techpreview
     Installer: ipi
-    JobTier: standard
+    JobTier: candidate
     LayeredProduct: none
     Network: ovn
     NetworkAccess: default
@@ -56980,7 +56980,7 @@ periodic-ci-openshift-kni-eco-ci-cd-main-cnf-ran-ptp-sno-5.2-cnf-ran-ptp-tests:
     ContainerRuntime: crun
     FeatureSet: default
     Installer: ipi
-    JobTier: standard
+    JobTier: candidate
     LayeredProduct: none
     Network: ovn
     NetworkAccess: default
@@ -57164,7 +57164,7 @@ periodic-ci-openshift-kni-eco-ci-cd-main-cnf-ran-sno-day2-worker-5.2-cnf-ran-ztp
     ContainerRuntime: crun
     FeatureSet: default
     Installer: ipi
-    JobTier: standard
+    JobTier: candidate
     LayeredProduct: none
     Network: ovn
     NetworkAccess: default
@@ -57371,7 +57371,7 @@ periodic-ci-openshift-kni-eco-ci-cd-main-cnf-ran-two-sno-5.2-cnf-ran-ztp-tests:
     ContainerRuntime: crun
     FeatureSet: default
     Installer: ipi
-    JobTier: standard
+    JobTier: candidate
     LayeredProduct: none
     Network: ovn
     NetworkAccess: default
@@ -57730,7 +57730,7 @@ periodic-ci-openshift-kni-eco-ci-cd-main-nightly-5.2-telcov10n-metal-single-node
     ContainerRuntime: crun
     FeatureSet: default
     Installer: ipi
-    JobTier: informing
+    JobTier: candidate
     LayeredProduct: none
     Network: ovn
     NetworkAccess: default
@@ -57754,7 +57754,7 @@ periodic-ci-openshift-kni-eco-ci-cd-main-nightly-5.2-telcov10n-metal-single-node
     ContainerRuntime: crun
     FeatureSet: default
     Installer: ipi
-    JobTier: informing
+    JobTier: candidate
     LayeredProduct: none
     Network: ovn
     NetworkAccess: default
@@ -92411,7 +92411,7 @@ periodic-ci-openshift-multiarch-main-nightly-5.2-e2e-agent-ibmz-sno:
     ContainerRuntime: crun
     FeatureSet: default
     Installer: agent
-    JobTier: informing
+    JobTier: candidate
     LayeredProduct: none
     Network: ovn
     NetworkAccess: default
@@ -92434,7 +92434,7 @@ periodic-ci-openshift-multiarch-main-nightly-5.2-e2e-external-ibmz-agent-libvirt
     ContainerRuntime: crun
     FeatureSet: default
     Installer: agent
-    JobTier: informing
+    JobTier: candidate
     LayeredProduct: none
     Network: ovn
     NetworkAccess: default
@@ -92458,7 +92458,7 @@ periodic-ci-openshift-multiarch-main-nightly-5.2-e2e-external-ibmz-upi-libvirt-z
     ContainerRuntime: crun
     FeatureSet: default
     Installer: upi
-    JobTier: informing
+    JobTier: candidate
     LayeredProduct: none
     Network: ovn
     NetworkAccess: default
@@ -92650,7 +92650,7 @@ periodic-ci-openshift-multiarch-main-nightly-5.2-ocp-e2e-aws-ovn-sno-multi-a-a:
     ContainerRuntime: crun
     FeatureSet: default
     Installer: ipi
-    JobTier: informing
+    JobTier: candidate
     LayeredProduct: none
     Network: ovn
     NetworkAccess: default
@@ -93012,7 +93012,7 @@ periodic-ci-openshift-multiarch-main-nightly-5.2-ocp-e2e-ovn-agent-remote-libvir
     ContainerRuntime: crun
     FeatureSet: default
     Installer: agent
-    JobTier: informing
+    JobTier: candidate
     LayeredProduct: none
     Network: ovn
     NetworkAccess: default
@@ -93036,7 +93036,7 @@ periodic-ci-openshift-multiarch-main-nightly-5.2-ocp-e2e-ovn-agent-remote-s2s-li
     ContainerRuntime: crun
     FeatureSet: default
     Installer: agent
-    JobTier: informing
+    JobTier: candidate
     LayeredProduct: none
     Network: ovn
     NetworkAccess: default
@@ -93060,7 +93060,7 @@ periodic-ci-openshift-multiarch-main-nightly-5.2-ocp-e2e-ovn-powervc-multi-p-p:
     ContainerRuntime: crun
     FeatureSet: default
     Installer: ipi
-    JobTier: informing
+    JobTier: candidate
     LayeredProduct: none
     Network: ovn
     NetworkAccess: default
@@ -93083,7 +93083,7 @@ periodic-ci-openshift-multiarch-main-nightly-5.2-ocp-e2e-ovn-powervs-capi-multi-
     ContainerRuntime: crun
     FeatureSet: default
     Installer: ipi
-    JobTier: informing
+    JobTier: candidate
     LayeredProduct: none
     Network: ovn
     NetworkAccess: default
@@ -93106,7 +93106,7 @@ periodic-ci-openshift-multiarch-main-nightly-5.2-ocp-e2e-ovn-remote-libvirt-mult
     ContainerRuntime: crun
     FeatureSet: default
     Installer: ipi
-    JobTier: informing
+    JobTier: candidate
     LayeredProduct: none
     Network: ovn
     NetworkAccess: default
@@ -93130,7 +93130,7 @@ periodic-ci-openshift-multiarch-main-nightly-5.2-ocp-e2e-ovn-remote-libvirt-mult
     ContainerRuntime: crun
     FeatureSet: default
     Installer: ipi
-    JobTier: informing
+    JobTier: candidate
     LayeredProduct: none
     Network: ovn
     NetworkAccess: default
@@ -93154,7 +93154,7 @@ periodic-ci-openshift-multiarch-main-nightly-5.2-ocp-e2e-ovn-remote-libvirt-mult
     ContainerRuntime: crun
     FeatureSet: default
     Installer: ipi
-    JobTier: informing
+    JobTier: candidate
     LayeredProduct: none
     Network: ovn
     NetworkAccess: default
@@ -93178,7 +93178,7 @@ periodic-ci-openshift-multiarch-main-nightly-5.2-ocp-e2e-ovn-remote-libvirt-s390
     ContainerRuntime: crun
     FeatureSet: default
     Installer: ipi
-    JobTier: informing
+    JobTier: candidate
     LayeredProduct: none
     Network: ovn
     NetworkAccess: default
@@ -93202,7 +93202,7 @@ periodic-ci-openshift-multiarch-main-nightly-5.2-ocp-e2e-ovn-remote-s2s-libvirt-
     ContainerRuntime: crun
     FeatureSet: default
     Installer: ipi
-    JobTier: informing
+    JobTier: candidate
     LayeredProduct: none
     Network: ovn
     NetworkAccess: default
@@ -93226,7 +93226,7 @@ periodic-ci-openshift-multiarch-main-nightly-5.2-ocp-e2e-ovn-remote-s2s-libvirt-
     ContainerRuntime: crun
     FeatureSet: default
     Installer: ipi
-    JobTier: informing
+    JobTier: candidate
     LayeredProduct: none
     Network: ovn
     NetworkAccess: default
@@ -93298,7 +93298,7 @@ periodic-ci-openshift-multiarch-main-nightly-5.2-ocp-e2e-ovn-techpreview-remote-
     ContainerRuntime: crun
     FeatureSet: techpreview
     Installer: ipi
-    JobTier: informing
+    JobTier: candidate
     LayeredProduct: none
     Network: ovn
     NetworkAccess: default
@@ -93322,7 +93322,7 @@ periodic-ci-openshift-multiarch-main-nightly-5.2-ocp-e2e-powervs-ovn-multi-p-px:
     ContainerRuntime: crun
     FeatureSet: default
     Installer: ipi
-    JobTier: informing
+    JobTier: candidate
     LayeredProduct: none
     Network: ovn
     NetworkAccess: default
@@ -93369,7 +93369,7 @@ periodic-ci-openshift-multiarch-main-nightly-5.2-ocp-e2e-serial-ovn-remote-libvi
     ContainerRuntime: crun
     FeatureSet: default
     Installer: ipi
-    JobTier: informing
+    JobTier: candidate
     LayeredProduct: none
     Network: ovn
     NetworkAccess: default
@@ -93393,7 +93393,7 @@ periodic-ci-openshift-multiarch-main-nightly-5.2-ocp-e2e-serial-ovn-remote-s2s-l
     ContainerRuntime: crun
     FeatureSet: default
     Installer: ipi
-    JobTier: informing
+    JobTier: candidate
     LayeredProduct: none
     Network: ovn
     NetworkAccess: default
@@ -93417,7 +93417,7 @@ periodic-ci-openshift-multiarch-main-nightly-5.2-ocp-e2e-serial-ovn-techpreview-
     ContainerRuntime: crun
     FeatureSet: techpreview
     Installer: ipi
-    JobTier: informing
+    JobTier: candidate
     LayeredProduct: none
     Network: ovn
     NetworkAccess: default
@@ -93441,7 +93441,7 @@ periodic-ci-openshift-multiarch-main-nightly-5.2-ocp-e2e-serial-ovn-techpreview-
     ContainerRuntime: crun
     FeatureSet: techpreview
     Installer: ipi
-    JobTier: informing
+    JobTier: candidate
     LayeredProduct: none
     Network: ovn
     NetworkAccess: default
@@ -93654,7 +93654,7 @@ periodic-ci-openshift-multiarch-main-nightly-5.2-ocp-fips-ovn-remote-libvirt-mul
     ContainerRuntime: crun
     FeatureSet: default
     Installer: ipi
-    JobTier: informing
+    JobTier: candidate
     LayeredProduct: none
     Network: ovn
     NetworkAccess: default
@@ -93678,7 +93678,7 @@ periodic-ci-openshift-multiarch-main-nightly-5.2-ocp-fips-ovn-remote-s2s-libvirt
     ContainerRuntime: crun
     FeatureSet: default
     Installer: ipi
-    JobTier: informing
+    JobTier: candidate
     LayeredProduct: none
     Network: ovn
     NetworkAccess: default
@@ -93702,7 +93702,7 @@ periodic-ci-openshift-multiarch-main-nightly-5.2-ocp-fips-ovn-techpreview-remote
     ContainerRuntime: crun
     FeatureSet: techpreview
     Installer: ipi
-    JobTier: informing
+    JobTier: candidate
     LayeredProduct: none
     Network: ovn
     NetworkAccess: default
@@ -93750,7 +93750,7 @@ periodic-ci-openshift-multiarch-main-nightly-5.2-ocp-image-ecosystem-ovn-remote-
     ContainerRuntime: crun
     FeatureSet: default
     Installer: ipi
-    JobTier: informing
+    JobTier: candidate
     LayeredProduct: none
     Network: ovn
     NetworkAccess: default
@@ -93774,7 +93774,7 @@ periodic-ci-openshift-multiarch-main-nightly-5.2-ocp-image-ecosystem-ovn-remote-
     ContainerRuntime: crun
     FeatureSet: default
     Installer: ipi
-    JobTier: informing
+    JobTier: candidate
     LayeredProduct: none
     Network: ovn
     NetworkAccess: default
@@ -93960,7 +93960,7 @@ periodic-ci-openshift-multiarch-main-nightly-5.2-upgrade-from-nightly-5.1-ocp-ov
     FromReleaseMajor: "5"
     FromReleaseMinor: "1"
     Installer: ipi
-    JobTier: informing
+    JobTier: candidate
     LayeredProduct: none
     Network: ovn
     NetworkAccess: default
@@ -93987,7 +93987,7 @@ periodic-ci-openshift-multiarch-main-nightly-5.2-upgrade-from-nightly-5.1-ocp-ov
     FromReleaseMajor: "5"
     FromReleaseMinor: "1"
     Installer: ipi
-    JobTier: informing
+    JobTier: candidate
     LayeredProduct: none
     Network: ovn
     NetworkAccess: default
@@ -96317,7 +96317,7 @@ periodic-ci-openshift-oadp-operator-oadp-1.7-5.2-e2e-test-aws-periodic:
     ContainerRuntime: crun
     FeatureSet: default
     Installer: ipi
-    JobTier: standard
+    JobTier: candidate
     LayeredProduct: oadp
     Network: ovn
     NetworkAccess: default
@@ -96341,7 +96341,7 @@ periodic-ci-openshift-oadp-operator-oadp-1.7-5.2-e2e-test-cli-aws-periodic:
     ContainerRuntime: crun
     FeatureSet: default
     Installer: ipi
-    JobTier: standard
+    JobTier: candidate
     LayeredProduct: oadp
     Network: ovn
     NetworkAccess: default
@@ -96365,7 +96365,7 @@ periodic-ci-openshift-oadp-operator-oadp-1.7-5.2-e2e-test-hcp-aws-periodic:
     ContainerRuntime: crun
     FeatureSet: default
     Installer: hypershift
-    JobTier: standard
+    JobTier: candidate
     LayeredProduct: oadp
     Network: ovn
     NetworkAccess: default
@@ -96389,7 +96389,7 @@ periodic-ci-openshift-oadp-operator-oadp-1.7-5.2-virt-kdm-e2e-test-aws-periodic:
     ContainerRuntime: crun
     FeatureSet: default
     Installer: ipi
-    JobTier: standard
+    JobTier: candidate
     LayeredProduct: virt
     Network: ovn
     NetworkAccess: default
@@ -96413,7 +96413,7 @@ periodic-ci-openshift-oadp-operator-oadp-1.7-5.2-virt-nokdm-e2e-test-aws-periodi
     ContainerRuntime: crun
     FeatureSet: default
     Installer: ipi
-    JobTier: standard
+    JobTier: candidate
     LayeredProduct: virt
     Network: ovn
     NetworkAccess: default
@@ -96557,7 +96557,7 @@ periodic-ci-openshift-oadp-operator-oadp-dev-5.2-e2e-test-aws-periodic:
     ContainerRuntime: crun
     FeatureSet: default
     Installer: ipi
-    JobTier: standard
+    JobTier: candidate
     LayeredProduct: oadp
     Network: ovn
     NetworkAccess: default
@@ -96581,7 +96581,7 @@ periodic-ci-openshift-oadp-operator-oadp-dev-5.2-e2e-test-cli-aws-periodic:
     ContainerRuntime: crun
     FeatureSet: default
     Installer: ipi
-    JobTier: standard
+    JobTier: candidate
     LayeredProduct: oadp
     Network: ovn
     NetworkAccess: default
@@ -96605,7 +96605,7 @@ periodic-ci-openshift-oadp-operator-oadp-dev-5.2-e2e-test-hcp-aws-periodic:
     ContainerRuntime: crun
     FeatureSet: default
     Installer: hypershift
-    JobTier: standard
+    JobTier: candidate
     LayeredProduct: oadp
     Network: ovn
     NetworkAccess: default
@@ -96629,7 +96629,7 @@ periodic-ci-openshift-oadp-operator-oadp-dev-5.2-virt-kdm-e2e-test-aws-periodic:
     ContainerRuntime: crun
     FeatureSet: default
     Installer: ipi
-    JobTier: standard
+    JobTier: candidate
     LayeredProduct: virt
     Network: ovn
     NetworkAccess: default
@@ -96653,7 +96653,7 @@ periodic-ci-openshift-oadp-operator-oadp-dev-5.2-virt-nokdm-e2e-test-aws-periodi
     ContainerRuntime: crun
     FeatureSet: default
     Installer: ipi
-    JobTier: standard
+    JobTier: candidate
     LayeredProduct: virt
     Network: ovn
     NetworkAccess: default
@@ -235243,7 +235243,7 @@ periodic-ci-openshift-openshift-tests-private-release-5.2-amd64-nightly-aws-ipi-
     ContainerRuntime: crun
     FeatureSet: default
     Installer: ipi
-    JobTier: standard
+    JobTier: candidate
     LayeredProduct: none
     Network: ovn
     NetworkAccess: default
@@ -236779,7 +236779,7 @@ periodic-ci-openshift-openshift-tests-private-release-5.2-amd64-nightly-aws-rosa
     ContainerRuntime: crun
     FeatureSet: default
     Installer: ipi
-    JobTier: standard
+    JobTier: candidate
     LayeredProduct: none
     Network: ovn
     NetworkAccess: default
@@ -236803,7 +236803,7 @@ periodic-ci-openshift-openshift-tests-private-release-5.2-amd64-nightly-aws-rosa
     ContainerRuntime: crun
     FeatureSet: default
     Installer: hypershift
-    JobTier: standard
+    JobTier: candidate
     LayeredProduct: none
     Network: ovn
     NetworkAccess: default
@@ -236827,7 +236827,7 @@ periodic-ci-openshift-openshift-tests-private-release-5.2-amd64-nightly-aws-rosa
     ContainerRuntime: crun
     FeatureSet: default
     Installer: hypershift
-    JobTier: standard
+    JobTier: candidate
     LayeredProduct: none
     Network: ovn
     NetworkAccess: default
@@ -236851,7 +236851,7 @@ periodic-ci-openshift-openshift-tests-private-release-5.2-amd64-nightly-aws-rosa
     ContainerRuntime: crun
     FeatureSet: default
     Installer: hypershift
-    JobTier: standard
+    JobTier: candidate
     LayeredProduct: none
     Network: ovn
     NetworkAccess: default
@@ -236875,7 +236875,7 @@ periodic-ci-openshift-openshift-tests-private-release-5.2-amd64-nightly-aws-rosa
     ContainerRuntime: crun
     FeatureSet: default
     Installer: hypershift
-    JobTier: standard
+    JobTier: candidate
     LayeredProduct: none
     Network: ovn
     NetworkAccess: default
@@ -236899,7 +236899,7 @@ periodic-ci-openshift-openshift-tests-private-release-5.2-amd64-nightly-aws-rosa
     ContainerRuntime: crun
     FeatureSet: default
     Installer: hypershift
-    JobTier: standard
+    JobTier: candidate
     LayeredProduct: none
     Network: ovn
     NetworkAccess: default
@@ -236923,7 +236923,7 @@ periodic-ci-openshift-openshift-tests-private-release-5.2-amd64-nightly-aws-rosa
     ContainerRuntime: crun
     FeatureSet: default
     Installer: hypershift
-    JobTier: standard
+    JobTier: candidate
     LayeredProduct: none
     Network: ovn
     NetworkAccess: default
@@ -236947,7 +236947,7 @@ periodic-ci-openshift-openshift-tests-private-release-5.2-amd64-nightly-aws-rosa
     ContainerRuntime: crun
     FeatureSet: default
     Installer: hypershift
-    JobTier: standard
+    JobTier: candidate
     LayeredProduct: none
     Network: ovn
     NetworkAccess: proxy
@@ -236971,7 +236971,7 @@ periodic-ci-openshift-openshift-tests-private-release-5.2-amd64-nightly-aws-rosa
     ContainerRuntime: crun
     FeatureSet: default
     Installer: hypershift
-    JobTier: standard
+    JobTier: candidate
     LayeredProduct: none
     Network: ovn
     NetworkAccess: proxy
@@ -236995,7 +236995,7 @@ periodic-ci-openshift-openshift-tests-private-release-5.2-amd64-nightly-aws-rosa
     ContainerRuntime: crun
     FeatureSet: default
     Installer: hypershift
-    JobTier: standard
+    JobTier: candidate
     LayeredProduct: none
     Network: ovn
     NetworkAccess: default
@@ -237019,7 +237019,7 @@ periodic-ci-openshift-openshift-tests-private-release-5.2-amd64-nightly-aws-rosa
     ContainerRuntime: crun
     FeatureSet: default
     Installer: hypershift
-    JobTier: standard
+    JobTier: candidate
     LayeredProduct: none
     Network: ovn
     NetworkAccess: default
@@ -237046,7 +237046,7 @@ periodic-ci-openshift-openshift-tests-private-release-5.2-amd64-nightly-aws-rosa
     FromReleaseMajor: "5"
     FromReleaseMinor: "2"
     Installer: hypershift
-    JobTier: standard
+    JobTier: candidate
     LayeredProduct: none
     Network: ovn
     NetworkAccess: default
@@ -237070,7 +237070,7 @@ periodic-ci-openshift-openshift-tests-private-release-5.2-amd64-nightly-aws-rosa
     ContainerRuntime: crun
     FeatureSet: default
     Installer: hypershift
-    JobTier: standard
+    JobTier: candidate
     LayeredProduct: none
     Network: ovn
     NetworkAccess: default
@@ -237094,7 +237094,7 @@ periodic-ci-openshift-openshift-tests-private-release-5.2-amd64-nightly-aws-rosa
     ContainerRuntime: crun
     FeatureSet: default
     Installer: hypershift
-    JobTier: standard
+    JobTier: candidate
     LayeredProduct: none
     Network: ovn
     NetworkAccess: default
@@ -237118,7 +237118,7 @@ periodic-ci-openshift-openshift-tests-private-release-5.2-amd64-nightly-aws-rosa
     ContainerRuntime: crun
     FeatureSet: default
     Installer: ipi
-    JobTier: standard
+    JobTier: candidate
     LayeredProduct: none
     Network: ovn
     NetworkAccess: default
@@ -237142,7 +237142,7 @@ periodic-ci-openshift-openshift-tests-private-release-5.2-amd64-nightly-aws-rosa
     ContainerRuntime: crun
     FeatureSet: default
     Installer: ipi
-    JobTier: standard
+    JobTier: candidate
     LayeredProduct: none
     Network: ovn
     NetworkAccess: default
@@ -237166,7 +237166,7 @@ periodic-ci-openshift-openshift-tests-private-release-5.2-amd64-nightly-aws-rosa
     ContainerRuntime: crun
     FeatureSet: default
     Installer: ipi
-    JobTier: standard
+    JobTier: candidate
     LayeredProduct: none
     Network: ovn
     NetworkAccess: default
@@ -237190,7 +237190,7 @@ periodic-ci-openshift-openshift-tests-private-release-5.2-amd64-nightly-aws-rosa
     ContainerRuntime: crun
     FeatureSet: default
     Installer: ipi
-    JobTier: standard
+    JobTier: candidate
     LayeredProduct: none
     Network: ovn
     NetworkAccess: default
@@ -242303,7 +242303,7 @@ periodic-ci-openshift-openshift-tests-private-release-5.2-automated-release-aws-
     ContainerRuntime: crun
     FeatureSet: default
     Installer: ipi
-    JobTier: standard
+    JobTier: candidate
     LayeredProduct: none
     Network: ovn
     NetworkAccess: default
@@ -242327,7 +242327,7 @@ periodic-ci-openshift-openshift-tests-private-release-5.2-automated-release-aws-
     ContainerRuntime: crun
     FeatureSet: default
     Installer: ipi
-    JobTier: standard
+    JobTier: candidate
     LayeredProduct: none
     Network: ovn
     NetworkAccess: default
@@ -242351,7 +242351,7 @@ periodic-ci-openshift-openshift-tests-private-release-5.2-automated-release-azur
     ContainerRuntime: crun
     FeatureSet: default
     Installer: ipi
-    JobTier: standard
+    JobTier: candidate
     LayeredProduct: none
     Network: ovn
     NetworkAccess: default
@@ -242375,7 +242375,7 @@ periodic-ci-openshift-openshift-tests-private-release-5.2-automated-release-azur
     ContainerRuntime: crun
     FeatureSet: default
     Installer: upi
-    JobTier: standard
+    JobTier: candidate
     LayeredProduct: none
     Network: ovn
     NetworkAccess: default
@@ -242399,7 +242399,7 @@ periodic-ci-openshift-openshift-tests-private-release-5.2-automated-release-gcp-
     ContainerRuntime: crun
     FeatureSet: default
     Installer: ipi
-    JobTier: standard
+    JobTier: candidate
     LayeredProduct: none
     Network: ovn
     NetworkAccess: default
@@ -271457,7 +271457,7 @@ periodic-ci-openshift-ptp-operator-release-5.2-periodics-e2e-telco5g-ptp:
     ContainerRuntime: crun
     FeatureSet: default
     Installer: ipi
-    JobTier: standard
+    JobTier: candidate
     LayeredProduct: none
     Network: ovn
     NetworkAccess: default
@@ -271480,7 +271480,7 @@ periodic-ci-openshift-ptp-operator-release-5.2-periodics-e2e-telco5g-ptp-upstrea
     ContainerRuntime: crun
     FeatureSet: default
     Installer: ipi
-    JobTier: standard
+    JobTier: candidate
     LayeredProduct: none
     Network: ovn
     NetworkAccess: default
@@ -292047,7 +292047,7 @@ periodic-ci-openshift-release-main-ci-5.2-e2e-aws-upgrade-ovn-single-node:
     FromReleaseMajor: "5"
     FromReleaseMinor: "2"
     Installer: ipi
-    JobTier: blocking
+    JobTier: candidate
     LayeredProduct: none
     Network: ovn
     NetworkAccess: default
@@ -293146,7 +293146,7 @@ periodic-ci-openshift-release-main-ci-5.2-upgrade-from-stable-4.22-from-stable-4
     FromReleaseMajor: "4"
     FromReleaseMinor: "21"
     Installer: ipi
-    JobTier: standard
+    JobTier: candidate
     LayeredProduct: none
     Network: ovn
     NetworkAccess: default
@@ -293173,7 +293173,7 @@ periodic-ci-openshift-release-main-ci-5.2-upgrade-from-stable-4.23-e2e-aws-ovn-u
     FromReleaseMajor: "4"
     FromReleaseMinor: "23"
     Installer: ipi
-    JobTier: informing
+    JobTier: candidate
     LayeredProduct: none
     Network: ovn
     NetworkAccess: default
@@ -293200,7 +293200,7 @@ periodic-ci-openshift-release-main-ci-5.2-upgrade-from-stable-4.23-e2e-azure-ovn
     FromReleaseMajor: "4"
     FromReleaseMinor: "23"
     Installer: ipi
-    JobTier: informing
+    JobTier: candidate
     LayeredProduct: none
     Network: ovn
     NetworkAccess: default
@@ -293227,7 +293227,7 @@ periodic-ci-openshift-release-main-ci-5.2-upgrade-from-stable-4.23-e2e-gcp-ovn-r
     FromReleaseMajor: "4"
     FromReleaseMinor: "23"
     Installer: ipi
-    JobTier: informing
+    JobTier: candidate
     LayeredProduct: none
     Network: ovn
     NetworkAccess: default
@@ -293254,7 +293254,7 @@ periodic-ci-openshift-release-main-ci-5.2-upgrade-from-stable-4.23-e2e-gcp-ovn-u
     FromReleaseMajor: "4"
     FromReleaseMinor: "23"
     Installer: ipi
-    JobTier: informing
+    JobTier: candidate
     LayeredProduct: none
     Network: ovn
     NetworkAccess: default
@@ -293281,7 +293281,7 @@ periodic-ci-openshift-release-main-ci-5.2-upgrade-from-stable-4.23-e2e-vsphere-o
     FromReleaseMajor: "4"
     FromReleaseMinor: "23"
     Installer: ipi
-    JobTier: informing
+    JobTier: candidate
     LayeredProduct: none
     Network: ovn
     NetworkAccess: default
@@ -293524,7 +293524,7 @@ periodic-ci-openshift-release-main-ci-5.2-upgrade-from-stable-5.1-e2e-metal-ovn-
     FromReleaseMajor: "5"
     FromReleaseMinor: "1"
     Installer: ipi
-    JobTier: standard
+    JobTier: candidate
     LayeredProduct: none
     Network: ovn
     NetworkAccess: default
@@ -358997,7 +358997,7 @@ periodic-ci-openshift-release-main-nightly-5.2-aws-ovn-network-flow-matrix-singl
     ContainerRuntime: crun
     FeatureSet: default
     Installer: ipi
-    JobTier: standard
+    JobTier: candidate
     LayeredProduct: none
     Network: ovn
     NetworkAccess: default
@@ -359045,7 +359045,7 @@ periodic-ci-openshift-release-main-nightly-5.2-e2e-agent-compact-fips-conformanc
     ContainerRuntime: crun
     FeatureSet: default
     Installer: agent
-    JobTier: standard
+    JobTier: candidate
     LayeredProduct: none
     Network: ovn
     NetworkAccess: default
@@ -359068,7 +359068,7 @@ periodic-ci-openshift-release-main-nightly-5.2-e2e-agent-compact-fips-install:
     ContainerRuntime: crun
     FeatureSet: default
     Installer: agent
-    JobTier: informing
+    JobTier: candidate
     LayeredProduct: none
     Network: ovn
     NetworkAccess: default
@@ -359143,7 +359143,7 @@ periodic-ci-openshift-release-main-nightly-5.2-e2e-agent-ha-dualstack-conformanc
     ContainerRuntime: crun
     FeatureSet: default
     Installer: agent
-    JobTier: standard
+    JobTier: candidate
     LayeredProduct: none
     Network: ovn
     NetworkAccess: default
@@ -359166,7 +359166,7 @@ periodic-ci-openshift-release-main-nightly-5.2-e2e-agent-ha-dualstack-dhcp-insta
     ContainerRuntime: crun
     FeatureSet: default
     Installer: agent
-    JobTier: informing
+    JobTier: candidate
     LayeredProduct: none
     Network: ovn
     NetworkAccess: default
@@ -359241,7 +359241,7 @@ periodic-ci-openshift-release-main-nightly-5.2-e2e-agent-ovn-two-node-arbiter:
     ContainerRuntime: crun
     FeatureSet: default
     Installer: agent
-    JobTier: standard
+    JobTier: candidate
     LayeredProduct: none
     Network: ovn
     NetworkAccess: default
@@ -359264,7 +359264,7 @@ periodic-ci-openshift-release-main-nightly-5.2-e2e-agent-ovn-two-node-arbiter-du
     ContainerRuntime: crun
     FeatureSet: default
     Installer: agent
-    JobTier: standard
+    JobTier: candidate
     LayeredProduct: none
     Network: ovn
     NetworkAccess: default
@@ -359287,7 +359287,7 @@ periodic-ci-openshift-release-main-nightly-5.2-e2e-agent-ovn-two-node-arbiter-ip
     ContainerRuntime: crun
     FeatureSet: default
     Installer: agent
-    JobTier: standard
+    JobTier: candidate
     LayeredProduct: none
     Network: ovn
     NetworkAccess: default
@@ -359310,7 +359310,7 @@ periodic-ci-openshift-release-main-nightly-5.2-e2e-agent-ovn-two-node-arbiter-no
     ContainerRuntime: crun
     FeatureSet: default
     Installer: agent
-    JobTier: standard
+    JobTier: candidate
     LayeredProduct: none
     Network: ovn
     NetworkAccess: default
@@ -359333,7 +359333,7 @@ periodic-ci-openshift-release-main-nightly-5.2-e2e-agent-ovn-two-node-arbiter-wo
     ContainerRuntime: crun
     FeatureSet: default
     Installer: agent
-    JobTier: standard
+    JobTier: candidate
     LayeredProduct: none
     Network: ovn
     NetworkAccess: default
@@ -359356,7 +359356,7 @@ periodic-ci-openshift-release-main-nightly-5.2-e2e-agent-ovn-two-node-fencing:
     ContainerRuntime: crun
     FeatureSet: default
     Installer: agent
-    JobTier: standard
+    JobTier: candidate
     LayeredProduct: none
     Network: ovn
     NetworkAccess: default
@@ -359379,7 +359379,7 @@ periodic-ci-openshift-release-main-nightly-5.2-e2e-agent-ovn-two-node-fencing-ma
     ContainerRuntime: crun
     FeatureSet: default
     Installer: agent
-    JobTier: standard
+    JobTier: candidate
     LayeredProduct: none
     Network: ovn
     NetworkAccess: default
@@ -359402,7 +359402,7 @@ periodic-ci-openshift-release-main-nightly-5.2-e2e-agent-single-node-ipv6-confor
     ContainerRuntime: crun
     FeatureSet: default
     Installer: agent
-    JobTier: standard
+    JobTier: candidate
     LayeredProduct: none
     Network: ovn
     NetworkAccess: default
@@ -359425,7 +359425,7 @@ periodic-ci-openshift-release-main-nightly-5.2-e2e-agent-sno-ipv4-customnoupgrad
     ContainerRuntime: crun
     FeatureSet: default
     Installer: agent
-    JobTier: standard
+    JobTier: candidate
     LayeredProduct: none
     Network: ovn
     NetworkAccess: default
@@ -360490,7 +360490,7 @@ periodic-ci-openshift-release-main-nightly-5.2-e2e-aws-ovn-single-node:
     ContainerRuntime: crun
     FeatureSet: default
     Installer: ipi
-    JobTier: informing
+    JobTier: candidate
     LayeredProduct: none
     Network: ovn
     NetworkAccess: default
@@ -360514,7 +360514,7 @@ periodic-ci-openshift-release-main-nightly-5.2-e2e-aws-ovn-single-node-4vcpu-32g
     ContainerRuntime: crun
     FeatureSet: default
     Installer: ipi
-    JobTier: standard
+    JobTier: candidate
     LayeredProduct: none
     Network: ovn
     NetworkAccess: default
@@ -360541,7 +360541,7 @@ periodic-ci-openshift-release-main-nightly-5.2-e2e-aws-ovn-single-node-4vcpu-32g
     FromReleaseMajor: "5"
     FromReleaseMinor: "2"
     Installer: ipi
-    JobTier: standard
+    JobTier: candidate
     LayeredProduct: none
     Network: ovn
     NetworkAccess: default
@@ -360565,7 +360565,7 @@ periodic-ci-openshift-release-main-nightly-5.2-e2e-aws-ovn-single-node-csi:
     ContainerRuntime: crun
     FeatureSet: default
     Installer: ipi
-    JobTier: informing
+    JobTier: candidate
     LayeredProduct: none
     Network: ovn
     NetworkAccess: default
@@ -360589,7 +360589,7 @@ periodic-ci-openshift-release-main-nightly-5.2-e2e-aws-ovn-single-node-one-core-
     ContainerRuntime: crun
     FeatureSet: default
     Installer: ipi
-    JobTier: standard
+    JobTier: candidate
     LayeredProduct: none
     Network: ovn
     NetworkAccess: default
@@ -360613,7 +360613,7 @@ periodic-ci-openshift-release-main-nightly-5.2-e2e-aws-ovn-single-node-rhcos9:
     ContainerRuntime: crun
     FeatureSet: default
     Installer: ipi
-    JobTier: standard
+    JobTier: candidate
     LayeredProduct: none
     Network: ovn
     NetworkAccess: default
@@ -360637,7 +360637,7 @@ periodic-ci-openshift-release-main-nightly-5.2-e2e-aws-ovn-single-node-rhcos10-t
     ContainerRuntime: crun
     FeatureSet: techpreview
     Installer: ipi
-    JobTier: standard
+    JobTier: candidate
     LayeredProduct: none
     Network: ovn
     NetworkAccess: default
@@ -360661,7 +360661,7 @@ periodic-ci-openshift-release-main-nightly-5.2-e2e-aws-ovn-single-node-rhcos10-t
     ContainerRuntime: crun
     FeatureSet: techpreview
     Installer: ipi
-    JobTier: standard
+    JobTier: candidate
     LayeredProduct: none
     Network: ovn
     NetworkAccess: default
@@ -360685,7 +360685,7 @@ periodic-ci-openshift-release-main-nightly-5.2-e2e-aws-ovn-single-node-serial:
     ContainerRuntime: crun
     FeatureSet: default
     Installer: ipi
-    JobTier: informing
+    JobTier: candidate
     LayeredProduct: none
     Network: ovn
     NetworkAccess: default
@@ -360709,7 +360709,7 @@ periodic-ci-openshift-release-main-nightly-5.2-e2e-aws-ovn-single-node-techprevi
     ContainerRuntime: crun
     FeatureSet: techpreview
     Installer: ipi
-    JobTier: informing
+    JobTier: candidate
     LayeredProduct: none
     Network: ovn
     NetworkAccess: default
@@ -360733,7 +360733,7 @@ periodic-ci-openshift-release-main-nightly-5.2-e2e-aws-ovn-single-node-techprevi
     ContainerRuntime: crun
     FeatureSet: techpreview
     Installer: ipi
-    JobTier: informing
+    JobTier: candidate
     LayeredProduct: none
     Network: ovn
     NetworkAccess: default
@@ -360757,7 +360757,7 @@ periodic-ci-openshift-release-main-nightly-5.2-e2e-aws-ovn-single-node-workers:
     ContainerRuntime: crun
     FeatureSet: default
     Installer: ipi
-    JobTier: standard
+    JobTier: candidate
     LayeredProduct: none
     Network: ovn
     NetworkAccess: default
@@ -360781,7 +360781,7 @@ periodic-ci-openshift-release-main-nightly-5.2-e2e-aws-ovn-single-node-workers-s
     ContainerRuntime: crun
     FeatureSet: default
     Installer: ipi
-    JobTier: standard
+    JobTier: candidate
     LayeredProduct: none
     Network: ovn
     NetworkAccess: default
@@ -361422,7 +361422,7 @@ periodic-ci-openshift-release-main-nightly-5.2-e2e-external-aws:
     ContainerRuntime: crun
     FeatureSet: default
     Installer: upi
-    JobTier: standard
+    JobTier: candidate
     LayeredProduct: none
     Network: ovn
     NetworkAccess: default
@@ -361446,7 +361446,7 @@ periodic-ci-openshift-release-main-nightly-5.2-e2e-external-aws-ccm:
     ContainerRuntime: crun
     FeatureSet: default
     Installer: upi
-    JobTier: standard
+    JobTier: candidate
     LayeredProduct: none
     Network: ovn
     NetworkAccess: default
@@ -361470,7 +361470,7 @@ periodic-ci-openshift-release-main-nightly-5.2-e2e-external-vsphere-ccm:
     ContainerRuntime: crun
     FeatureSet: default
     Installer: upi
-    JobTier: standard
+    JobTier: candidate
     LayeredProduct: none
     Network: ovn
     NetworkAccess: default
@@ -363528,7 +363528,7 @@ periodic-ci-openshift-release-main-nightly-5.2-e2e-metal-ovn-single-node-customn
     ContainerRuntime: crun
     FeatureSet: default
     Installer: ipi
-    JobTier: standard
+    JobTier: candidate
     LayeredProduct: none
     Network: ovn
     NetworkAccess: default
@@ -363552,7 +363552,7 @@ periodic-ci-openshift-release-main-nightly-5.2-e2e-metal-ovn-single-node-customn
     ContainerRuntime: crun
     FeatureSet: default
     Installer: ipi
-    JobTier: standard
+    JobTier: candidate
     LayeredProduct: none
     Network: ovn
     NetworkAccess: default
@@ -363576,7 +363576,7 @@ periodic-ci-openshift-release-main-nightly-5.2-e2e-metal-ovn-single-node-customn
     ContainerRuntime: crun
     FeatureSet: default
     Installer: ipi
-    JobTier: standard
+    JobTier: candidate
     LayeredProduct: none
     Network: ovn
     NetworkAccess: default
@@ -363600,7 +363600,7 @@ periodic-ci-openshift-release-main-nightly-5.2-e2e-metal-ovn-single-node-live-is
     ContainerRuntime: crun
     FeatureSet: default
     Installer: ipi
-    JobTier: informing
+    JobTier: candidate
     LayeredProduct: none
     Network: ovn
     NetworkAccess: default
@@ -363627,7 +363627,7 @@ periodic-ci-openshift-release-main-nightly-5.2-e2e-metal-ovn-single-node-rt-upgr
     FromReleaseMajor: "5"
     FromReleaseMinor: "2"
     Installer: ipi
-    JobTier: standard
+    JobTier: candidate
     LayeredProduct: none
     Network: ovn
     NetworkAccess: default
@@ -363651,7 +363651,7 @@ periodic-ci-openshift-release-main-nightly-5.2-e2e-metal-ovn-single-node-with-wo
     ContainerRuntime: crun
     FeatureSet: default
     Installer: ipi
-    JobTier: standard
+    JobTier: candidate
     LayeredProduct: none
     Network: ovn
     NetworkAccess: default
@@ -364083,7 +364083,7 @@ periodic-ci-openshift-release-main-nightly-5.2-e2e-metal-ovn-sno-cert-rotation-s
     ContainerRuntime: crun
     FeatureSet: default
     Installer: ipi
-    JobTier: standard
+    JobTier: candidate
     LayeredProduct: none
     Network: ovn
     NetworkAccess: default
@@ -364107,7 +364107,7 @@ periodic-ci-openshift-release-main-nightly-5.2-e2e-metal-ovn-sno-cert-rotation-s
     ContainerRuntime: crun
     FeatureSet: default
     Installer: ipi
-    JobTier: standard
+    JobTier: candidate
     LayeredProduct: none
     Network: ovn
     NetworkAccess: default
@@ -364131,7 +364131,7 @@ periodic-ci-openshift-release-main-nightly-5.2-e2e-metal-ovn-sno-cert-rotation-s
     ContainerRuntime: crun
     FeatureSet: default
     Installer: ipi
-    JobTier: standard
+    JobTier: candidate
     LayeredProduct: none
     Network: ovn
     NetworkAccess: default
@@ -364155,7 +364155,7 @@ periodic-ci-openshift-release-main-nightly-5.2-e2e-metal-ovn-sno-cert-rotation-s
     ContainerRuntime: crun
     FeatureSet: default
     Installer: ipi
-    JobTier: standard
+    JobTier: candidate
     LayeredProduct: none
     Network: ovn
     NetworkAccess: default
@@ -364179,7 +364179,7 @@ periodic-ci-openshift-release-main-nightly-5.2-e2e-metal-ovn-sno-cert-rotation-s
     ContainerRuntime: crun
     FeatureSet: default
     Installer: ipi
-    JobTier: standard
+    JobTier: candidate
     LayeredProduct: none
     Network: ovn
     NetworkAccess: default
@@ -364203,7 +364203,7 @@ periodic-ci-openshift-release-main-nightly-5.2-e2e-metal-ovn-two-node-arbiter:
     ContainerRuntime: crun
     FeatureSet: default
     Installer: ipi
-    JobTier: standard
+    JobTier: candidate
     LayeredProduct: none
     Network: ovn
     NetworkAccess: default
@@ -364227,7 +364227,7 @@ periodic-ci-openshift-release-main-nightly-5.2-e2e-metal-ovn-two-node-arbiter-op
     ContainerRuntime: crun
     FeatureSet: default
     Installer: ipi
-    JobTier: standard
+    JobTier: candidate
     LayeredProduct: none
     Network: ovn
     NetworkAccess: default
@@ -364251,7 +364251,7 @@ periodic-ci-openshift-release-main-nightly-5.2-e2e-metal-ovn-two-node-arbiter-te
     ContainerRuntime: crun
     FeatureSet: techpreview
     Installer: ipi
-    JobTier: standard
+    JobTier: candidate
     LayeredProduct: none
     Network: ovn
     NetworkAccess: default
@@ -364278,7 +364278,7 @@ periodic-ci-openshift-release-main-nightly-5.2-e2e-metal-ovn-two-node-arbiter-up
     FromReleaseMajor: "5"
     FromReleaseMinor: "2"
     Installer: ipi
-    JobTier: standard
+    JobTier: candidate
     LayeredProduct: none
     Network: ovn
     NetworkAccess: default
@@ -364305,7 +364305,7 @@ periodic-ci-openshift-release-main-nightly-5.2-e2e-metal-ovn-two-node-arbiter-up
     FromReleaseMajor: "5"
     FromReleaseMinor: "2"
     Installer: ipi
-    JobTier: standard
+    JobTier: candidate
     LayeredProduct: none
     Network: ovn
     NetworkAccess: default
@@ -364332,7 +364332,7 @@ periodic-ci-openshift-release-main-nightly-5.2-e2e-metal-ovn-two-node-arbiter-up
     FromReleaseMajor: "5"
     FromReleaseMinor: "2"
     Installer: ipi
-    JobTier: standard
+    JobTier: candidate
     LayeredProduct: none
     Network: ovn
     NetworkAccess: default
@@ -364356,7 +364356,7 @@ periodic-ci-openshift-release-main-nightly-5.2-e2e-metal-ovn-two-node-arbiter-wo
     ContainerRuntime: crun
     FeatureSet: default
     Installer: ipi
-    JobTier: standard
+    JobTier: candidate
     LayeredProduct: none
     Network: ovn
     NetworkAccess: default
@@ -364380,7 +364380,7 @@ periodic-ci-openshift-release-main-nightly-5.2-e2e-metal-ovn-two-node-fencing:
     ContainerRuntime: crun
     FeatureSet: default
     Installer: ipi
-    JobTier: standard
+    JobTier: candidate
     LayeredProduct: none
     Network: ovn
     NetworkAccess: default
@@ -364404,7 +364404,7 @@ periodic-ci-openshift-release-main-nightly-5.2-e2e-metal-ovn-two-node-fencing-cn
     ContainerRuntime: crun
     FeatureSet: default
     Installer: ipi
-    JobTier: standard
+    JobTier: candidate
     LayeredProduct: virt
     Network: ovn
     NetworkAccess: default
@@ -364428,7 +364428,7 @@ periodic-ci-openshift-release-main-nightly-5.2-e2e-metal-ovn-two-node-fencing-de
     ContainerRuntime: crun
     FeatureSet: default
     Installer: ipi
-    JobTier: standard
+    JobTier: candidate
     LayeredProduct: none
     Network: ovn
     NetworkAccess: default
@@ -364452,7 +364452,7 @@ periodic-ci-openshift-release-main-nightly-5.2-e2e-metal-ovn-two-node-fencing-de
     ContainerRuntime: crun
     FeatureSet: default
     Installer: ipi
-    JobTier: standard
+    JobTier: candidate
     LayeredProduct: none
     Network: ovn
     NetworkAccess: default
@@ -364476,7 +364476,7 @@ periodic-ci-openshift-release-main-nightly-5.2-e2e-metal-ovn-two-node-fencing-du
     ContainerRuntime: crun
     FeatureSet: default
     Installer: ipi
-    JobTier: standard
+    JobTier: candidate
     LayeredProduct: none
     Network: ovn
     NetworkAccess: default
@@ -364500,7 +364500,7 @@ periodic-ci-openshift-release-main-nightly-5.2-e2e-metal-ovn-two-node-fencing-du
     ContainerRuntime: crun
     FeatureSet: default
     Installer: ipi
-    JobTier: standard
+    JobTier: candidate
     LayeredProduct: none
     Network: ovn
     NetworkAccess: default
@@ -364524,7 +364524,7 @@ periodic-ci-openshift-release-main-nightly-5.2-e2e-metal-ovn-two-node-fencing-du
     ContainerRuntime: crun
     FeatureSet: default
     Installer: ipi
-    JobTier: standard
+    JobTier: candidate
     LayeredProduct: none
     Network: ovn
     NetworkAccess: default
@@ -364548,7 +364548,7 @@ periodic-ci-openshift-release-main-nightly-5.2-e2e-metal-ovn-two-node-fencing-du
     ContainerRuntime: crun
     FeatureSet: default
     Installer: ipi
-    JobTier: standard
+    JobTier: candidate
     LayeredProduct: none
     Network: ovn
     NetworkAccess: default
@@ -364572,7 +364572,7 @@ periodic-ci-openshift-release-main-nightly-5.2-e2e-metal-ovn-two-node-fencing-et
     ContainerRuntime: crun
     FeatureSet: default
     Installer: ipi
-    JobTier: standard
+    JobTier: candidate
     LayeredProduct: none
     Network: ovn
     NetworkAccess: default
@@ -364596,7 +364596,7 @@ periodic-ci-openshift-release-main-nightly-5.2-e2e-metal-ovn-two-node-fencing-ex
     ContainerRuntime: crun
     FeatureSet: default
     Installer: ipi
-    JobTier: standard
+    JobTier: candidate
     LayeredProduct: none
     Network: ovn
     NetworkAccess: default
@@ -364620,7 +364620,7 @@ periodic-ci-openshift-release-main-nightly-5.2-e2e-metal-ovn-two-node-fencing-ip
     ContainerRuntime: crun
     FeatureSet: default
     Installer: ipi
-    JobTier: standard
+    JobTier: candidate
     LayeredProduct: none
     Network: ovn
     NetworkAccess: default
@@ -364644,7 +364644,7 @@ periodic-ci-openshift-release-main-nightly-5.2-e2e-metal-ovn-two-node-fencing-ip
     ContainerRuntime: crun
     FeatureSet: default
     Installer: ipi
-    JobTier: standard
+    JobTier: candidate
     LayeredProduct: none
     Network: ovn
     NetworkAccess: default
@@ -364668,7 +364668,7 @@ periodic-ci-openshift-release-main-nightly-5.2-e2e-metal-ovn-two-node-fencing-ip
     ContainerRuntime: crun
     FeatureSet: default
     Installer: ipi
-    JobTier: standard
+    JobTier: candidate
     LayeredProduct: none
     Network: ovn
     NetworkAccess: default
@@ -364692,7 +364692,7 @@ periodic-ci-openshift-release-main-nightly-5.2-e2e-metal-ovn-two-node-fencing-ip
     ContainerRuntime: crun
     FeatureSet: default
     Installer: ipi
-    JobTier: standard
+    JobTier: candidate
     LayeredProduct: none
     Network: ovn
     NetworkAccess: default
@@ -364716,7 +364716,7 @@ periodic-ci-openshift-release-main-nightly-5.2-e2e-metal-ovn-two-node-fencing-ma
     ContainerRuntime: crun
     FeatureSet: default
     Installer: ipi
-    JobTier: standard
+    JobTier: candidate
     LayeredProduct: none
     Network: ovn
     NetworkAccess: default
@@ -364740,7 +364740,7 @@ periodic-ci-openshift-release-main-nightly-5.2-e2e-metal-ovn-two-node-fencing-re
     ContainerRuntime: crun
     FeatureSet: default
     Installer: ipi
-    JobTier: standard
+    JobTier: candidate
     LayeredProduct: none
     Network: ovn
     NetworkAccess: default
@@ -364764,7 +364764,7 @@ periodic-ci-openshift-release-main-nightly-5.2-e2e-metal-ovn-two-node-fencing-re
     ContainerRuntime: crun
     FeatureSet: default
     Installer: ipi
-    JobTier: standard
+    JobTier: candidate
     LayeredProduct: none
     Network: ovn
     NetworkAccess: default
@@ -364788,7 +364788,7 @@ periodic-ci-openshift-release-main-nightly-5.2-e2e-metal-ovn-two-node-fencing-re
     ContainerRuntime: crun
     FeatureSet: default
     Installer: ipi
-    JobTier: standard
+    JobTier: candidate
     LayeredProduct: none
     Network: ovn
     NetworkAccess: default
@@ -364812,7 +364812,7 @@ periodic-ci-openshift-release-main-nightly-5.2-e2e-metal-ovn-two-node-fencing-re
     ContainerRuntime: crun
     FeatureSet: default
     Installer: ipi
-    JobTier: standard
+    JobTier: candidate
     LayeredProduct: none
     Network: ovn
     NetworkAccess: default
@@ -364836,7 +364836,7 @@ periodic-ci-openshift-release-main-nightly-5.2-e2e-metal-ovn-two-node-fencing-re
     ContainerRuntime: crun
     FeatureSet: default
     Installer: ipi
-    JobTier: standard
+    JobTier: candidate
     LayeredProduct: none
     Network: ovn
     NetworkAccess: default
@@ -364860,7 +364860,7 @@ periodic-ci-openshift-release-main-nightly-5.2-e2e-metal-ovn-two-node-fencing-se
     ContainerRuntime: crun
     FeatureSet: default
     Installer: ipi
-    JobTier: standard
+    JobTier: candidate
     LayeredProduct: none
     Network: ovn
     NetworkAccess: default
@@ -364884,7 +364884,7 @@ periodic-ci-openshift-release-main-nightly-5.2-e2e-metal-ovn-two-node-fencing-se
     ContainerRuntime: crun
     FeatureSet: default
     Installer: ipi
-    JobTier: standard
+    JobTier: candidate
     LayeredProduct: none
     Network: ovn
     NetworkAccess: default
@@ -364908,7 +364908,7 @@ periodic-ci-openshift-release-main-nightly-5.2-e2e-metal-ovn-two-node-fencing-se
     ContainerRuntime: crun
     FeatureSet: default
     Installer: ipi
-    JobTier: standard
+    JobTier: candidate
     LayeredProduct: none
     Network: ovn
     NetworkAccess: default
@@ -364932,7 +364932,7 @@ periodic-ci-openshift-release-main-nightly-5.2-e2e-metal-ovn-two-node-fencing-te
     ContainerRuntime: crun
     FeatureSet: techpreview
     Installer: ipi
-    JobTier: standard
+    JobTier: candidate
     LayeredProduct: none
     Network: ovn
     NetworkAccess: default
@@ -364959,7 +364959,7 @@ periodic-ci-openshift-release-main-nightly-5.2-e2e-metal-ovn-two-node-fencing-up
     FromReleaseMajor: "5"
     FromReleaseMinor: "2"
     Installer: ipi
-    JobTier: standard
+    JobTier: candidate
     LayeredProduct: none
     Network: ovn
     NetworkAccess: default
@@ -364983,7 +364983,7 @@ periodic-ci-openshift-release-main-nightly-5.2-e2e-metal-ovn-two-node-fencing-va
     ContainerRuntime: crun
     FeatureSet: default
     Installer: ipi
-    JobTier: standard
+    JobTier: candidate
     LayeredProduct: none
     Network: ovn
     NetworkAccess: default
@@ -365007,7 +365007,7 @@ periodic-ci-openshift-release-main-nightly-5.2-e2e-metal-two-node-fencing-dualst
     ContainerRuntime: crun
     FeatureSet: default
     Installer: ipi
-    JobTier: standard
+    JobTier: candidate
     LayeredProduct: none
     Network: ovn
     NetworkAccess: default
@@ -365031,7 +365031,7 @@ periodic-ci-openshift-release-main-nightly-5.2-e2e-metal-two-node-fencing-ipv6-c
     ContainerRuntime: crun
     FeatureSet: default
     Installer: ipi
-    JobTier: standard
+    JobTier: candidate
     LayeredProduct: none
     Network: ovn
     NetworkAccess: default
@@ -365055,7 +365055,7 @@ periodic-ci-openshift-release-main-nightly-5.2-e2e-nutanix-ovn:
     ContainerRuntime: crun
     FeatureSet: default
     Installer: ipi
-    JobTier: standard
+    JobTier: candidate
     LayeredProduct: none
     Network: ovn
     NetworkAccess: default
@@ -365150,7 +365150,7 @@ periodic-ci-openshift-release-main-nightly-5.2-e2e-telco5g:
     ContainerRuntime: crun
     FeatureSet: default
     Installer: ipi
-    JobTier: informing
+    JobTier: candidate
     LayeredProduct: none
     Network: ovn
     NetworkAccess: default
@@ -365173,7 +365173,7 @@ periodic-ci-openshift-release-main-nightly-5.2-e2e-telco5g-cnftests:
     ContainerRuntime: crun
     FeatureSet: default
     Installer: ipi
-    JobTier: standard
+    JobTier: candidate
     LayeredProduct: none
     Network: ovn
     NetworkAccess: default
@@ -365196,7 +365196,7 @@ periodic-ci-openshift-release-main-nightly-5.2-e2e-telco5g-hcp-cnftests:
     ContainerRuntime: crun
     FeatureSet: default
     Installer: hypershift
-    JobTier: standard
+    JobTier: candidate
     LayeredProduct: none
     Network: ovn
     NetworkAccess: default
@@ -365219,7 +365219,7 @@ periodic-ci-openshift-release-main-nightly-5.2-e2e-telco5g-mno-ztp-cnftests:
     ContainerRuntime: crun
     FeatureSet: default
     Installer: ipi
-    JobTier: standard
+    JobTier: candidate
     LayeredProduct: none
     Network: ovn
     NetworkAccess: default
@@ -365242,7 +365242,7 @@ periodic-ci-openshift-release-main-nightly-5.2-e2e-telco5g-sno-cnftests:
     ContainerRuntime: crun
     FeatureSet: default
     Installer: ipi
-    JobTier: standard
+    JobTier: candidate
     LayeredProduct: none
     Network: ovn
     NetworkAccess: default
@@ -365265,7 +365265,7 @@ periodic-ci-openshift-release-main-nightly-5.2-e2e-telco5g-sno-ztp-cnftests:
     ContainerRuntime: crun
     FeatureSet: default
     Installer: ipi
-    JobTier: standard
+    JobTier: candidate
     LayeredProduct: none
     Network: ovn
     NetworkAccess: default
@@ -366441,7 +366441,7 @@ periodic-ci-openshift-release-main-nightly-5.2-metal-ovn-single-node-recert-clus
     ContainerRuntime: crun
     FeatureSet: default
     Installer: ipi
-    JobTier: informing
+    JobTier: candidate
     LayeredProduct: none
     Network: ovn
     NetworkAccess: default
@@ -366465,7 +366465,7 @@ periodic-ci-openshift-release-main-nightly-5.2-telco5g-network-flow-matrix-bm:
     ContainerRuntime: crun
     FeatureSet: default
     Installer: ipi
-    JobTier: standard
+    JobTier: candidate
     LayeredProduct: none
     Network: ovn
     NetworkAccess: default
@@ -366488,7 +366488,7 @@ periodic-ci-openshift-release-main-nightly-5.2-telco5g-network-flow-matrix-singl
     ContainerRuntime: crun
     FeatureSet: default
     Installer: ipi
-    JobTier: standard
+    JobTier: candidate
     LayeredProduct: none
     Network: ovn
     NetworkAccess: default
@@ -366537,7 +366537,7 @@ periodic-ci-openshift-release-main-nightly-5.2-upgrade-from-stable-4.21-e2e-aws-
     FromReleaseMajor: "4"
     FromReleaseMinor: "21"
     Installer: ipi
-    JobTier: standard
+    JobTier: candidate
     LayeredProduct: none
     Network: ovn
     NetworkAccess: default
@@ -366564,7 +366564,7 @@ periodic-ci-openshift-release-main-nightly-5.2-upgrade-from-stable-4.23-e2e-aws-
     FromReleaseMajor: "4"
     FromReleaseMinor: "23"
     Installer: ipi
-    JobTier: informing
+    JobTier: candidate
     LayeredProduct: none
     Network: ovn
     NetworkAccess: default
@@ -366591,7 +366591,7 @@ periodic-ci-openshift-release-main-nightly-5.2-upgrade-from-stable-4.23-e2e-meta
     FromReleaseMajor: "4"
     FromReleaseMinor: "23"
     Installer: ipi
-    JobTier: informing
+    JobTier: candidate
     LayeredProduct: none
     Network: ovn
     NetworkAccess: default
@@ -366618,7 +366618,7 @@ periodic-ci-openshift-release-main-nightly-5.2-upgrade-from-stable-4.23-e2e-meta
     FromReleaseMajor: "4"
     FromReleaseMinor: "23"
     Installer: ipi
-    JobTier: informing
+    JobTier: candidate
     LayeredProduct: none
     Network: ovn
     NetworkAccess: default
@@ -366645,7 +366645,7 @@ periodic-ci-openshift-release-main-nightly-5.2-upgrade-from-stable-5.1-e2e-aws-u
     FromReleaseMajor: "5"
     FromReleaseMinor: "1"
     Installer: ipi
-    JobTier: informing
+    JobTier: candidate
     LayeredProduct: none
     Network: ovn
     NetworkAccess: default
@@ -366672,7 +366672,7 @@ periodic-ci-openshift-release-main-nightly-5.2-upgrade-from-stable-5.1-e2e-aws-u
     FromReleaseMajor: "5"
     FromReleaseMinor: "1"
     Installer: ipi
-    JobTier: standard
+    JobTier: candidate
     LayeredProduct: none
     Network: ovn
     NetworkAccess: default
@@ -366699,7 +366699,7 @@ periodic-ci-openshift-release-main-nightly-5.2-upgrade-from-stable-5.1-e2e-aws-u
     FromReleaseMajor: "5"
     FromReleaseMinor: "1"
     Installer: ipi
-    JobTier: standard
+    JobTier: candidate
     LayeredProduct: none
     Network: ovn
     NetworkAccess: default
@@ -366834,7 +366834,7 @@ periodic-ci-openshift-release-main-nightly-5.2-upgrade-from-stable-5.1-e2e-metal
     FromReleaseMajor: "5"
     FromReleaseMinor: "1"
     Installer: ipi
-    JobTier: standard
+    JobTier: candidate
     LayeredProduct: none
     Network: ovn
     NetworkAccess: default
@@ -366861,7 +366861,7 @@ periodic-ci-openshift-release-main-nightly-5.2-upgrade-from-stable-5.1-e2e-metal
     FromReleaseMajor: "5"
     FromReleaseMinor: "1"
     Installer: ipi
-    JobTier: standard
+    JobTier: candidate
     LayeredProduct: none
     Network: ovn
     NetworkAccess: default
@@ -366888,7 +366888,7 @@ periodic-ci-openshift-release-main-nightly-5.2-upgrade-from-stable-5.1-e2e-metal
     FromReleaseMajor: "5"
     FromReleaseMinor: "1"
     Installer: ipi
-    JobTier: standard
+    JobTier: candidate
     LayeredProduct: none
     Network: ovn
     NetworkAccess: default
@@ -366915,7 +366915,7 @@ periodic-ci-openshift-release-main-nightly-5.2-upgrade-from-stable-5.1-e2e-metal
     FromReleaseMajor: "5"
     FromReleaseMinor: "1"
     Installer: ipi
-    JobTier: standard
+    JobTier: candidate
     LayeredProduct: none
     Network: ovn
     NetworkAccess: default
@@ -366942,7 +366942,7 @@ periodic-ci-openshift-release-main-nightly-5.2-upgrade-from-stable-5.1-e2e-metal
     FromReleaseMajor: "5"
     FromReleaseMinor: "1"
     Installer: ipi
-    JobTier: standard
+    JobTier: candidate
     LayeredProduct: none
     Network: ovn
     NetworkAccess: default
@@ -366969,7 +366969,7 @@ periodic-ci-openshift-release-main-nightly-5.2-upgrade-from-stable-5.1-e2e-metal
     FromReleaseMajor: "5"
     FromReleaseMinor: "1"
     Installer: ipi
-    JobTier: standard
+    JobTier: candidate
     LayeredProduct: none
     Network: ovn
     NetworkAccess: default
@@ -371068,7 +371068,7 @@ periodic-ci-openshift-service-mesh-sail-operator-lpinterop-3.5-ocp-5.2-lpGA-lp-o
     ContainerRuntime: crun
     FeatureSet: default
     Installer: ipi
-    JobTier: standard
+    JobTier: candidate
     LayeredProduct: none
     Network: ovn
     NetworkAccess: default
@@ -371092,7 +371092,7 @@ periodic-ci-openshift-service-mesh-sail-operator-lpinterop-3.5-ocp-5.2-lpGA-lp-o
     ContainerRuntime: crun
     FeatureSet: default
     Installer: ipi
-    JobTier: standard
+    JobTier: candidate
     LayeredProduct: lp-ocp-compat--servicemesh--lpGA
     Network: ovn
     NetworkAccess: default
@@ -398488,7 +398488,7 @@ periodic-ci-redhat-chaos-prow-scripts-main-cr-5.2-nightly-krkn-hub-aws:
     ContainerRuntime: crun
     FeatureSet: default
     Installer: ipi
-    JobTier: standard
+    JobTier: candidate
     LayeredProduct: none
     Network: ovn
     NetworkAccess: default
@@ -405976,7 +405976,7 @@ periodic-ci-shiftstack-ci-release-5.2-e2e-openstack-additional-ipv6-network:
     ContainerRuntime: crun
     FeatureSet: default
     Installer: ipi
-    JobTier: informing
+    JobTier: candidate
     LayeredProduct: none
     Network: ovn
     NetworkAccess: default
@@ -406000,7 +406000,7 @@ periodic-ci-shiftstack-ci-release-5.2-e2e-openstack-ccpmso:
     ContainerRuntime: crun
     FeatureSet: default
     Installer: ipi
-    JobTier: informing
+    JobTier: candidate
     LayeredProduct: none
     Network: ovn
     NetworkAccess: default
@@ -406024,7 +406024,7 @@ periodic-ci-shiftstack-ci-release-5.2-e2e-openstack-ccpmso-zone:
     ContainerRuntime: crun
     FeatureSet: default
     Installer: ipi
-    JobTier: informing
+    JobTier: candidate
     LayeredProduct: none
     Network: ovn
     NetworkAccess: default
@@ -406048,7 +406048,7 @@ periodic-ci-shiftstack-ci-release-5.2-e2e-openstack-csi-cinder:
     ContainerRuntime: crun
     FeatureSet: default
     Installer: ipi
-    JobTier: informing
+    JobTier: candidate
     LayeredProduct: none
     Network: ovn
     NetworkAccess: default
@@ -406072,7 +406072,7 @@ periodic-ci-shiftstack-ci-release-5.2-e2e-openstack-csi-manila:
     ContainerRuntime: crun
     FeatureSet: default
     Installer: ipi
-    JobTier: informing
+    JobTier: candidate
     LayeredProduct: none
     Network: ovn
     NetworkAccess: default
@@ -406096,7 +406096,7 @@ periodic-ci-shiftstack-ci-release-5.2-e2e-openstack-dualstack:
     ContainerRuntime: crun
     FeatureSet: default
     Installer: ipi
-    JobTier: informing
+    JobTier: candidate
     LayeredProduct: none
     Network: ovn
     NetworkAccess: default
@@ -406120,7 +406120,7 @@ periodic-ci-shiftstack-ci-release-5.2-e2e-openstack-dualstack-upi:
     ContainerRuntime: crun
     FeatureSet: default
     Installer: upi
-    JobTier: informing
+    JobTier: candidate
     LayeredProduct: none
     Network: ovn
     NetworkAccess: default
@@ -406144,7 +406144,7 @@ periodic-ci-shiftstack-ci-release-5.2-e2e-openstack-dualstack-v6primary:
     ContainerRuntime: crun
     FeatureSet: default
     Installer: ipi
-    JobTier: informing
+    JobTier: candidate
     LayeredProduct: none
     Network: ovn
     NetworkAccess: default
@@ -406168,7 +406168,7 @@ periodic-ci-shiftstack-ci-release-5.2-e2e-openstack-externallb:
     ContainerRuntime: crun
     FeatureSet: default
     Installer: ipi
-    JobTier: informing
+    JobTier: candidate
     LayeredProduct: none
     Network: ovn
     NetworkAccess: default
@@ -406192,7 +406192,7 @@ periodic-ci-shiftstack-ci-release-5.2-e2e-openstack-externallb-techpreview:
     ContainerRuntime: crun
     FeatureSet: techpreview
     Installer: ipi
-    JobTier: informing
+    JobTier: candidate
     LayeredProduct: none
     Network: ovn
     NetworkAccess: default
@@ -406216,7 +406216,7 @@ periodic-ci-shiftstack-ci-release-5.2-e2e-openstack-fips:
     ContainerRuntime: crun
     FeatureSet: default
     Installer: ipi
-    JobTier: informing
+    JobTier: candidate
     LayeredProduct: none
     Network: ovn
     NetworkAccess: default
@@ -406240,7 +406240,7 @@ periodic-ci-shiftstack-ci-release-5.2-e2e-openstack-nfv-intel:
     ContainerRuntime: crun
     FeatureSet: default
     Installer: ipi
-    JobTier: informing
+    JobTier: candidate
     LayeredProduct: none
     Network: ovn
     NetworkAccess: default
@@ -406264,7 +406264,7 @@ periodic-ci-shiftstack-ci-release-5.2-e2e-openstack-nfv-mellanox:
     ContainerRuntime: crun
     FeatureSet: default
     Installer: ipi
-    JobTier: informing
+    JobTier: candidate
     LayeredProduct: none
     Network: ovn
     NetworkAccess: default
@@ -406314,7 +406314,7 @@ periodic-ci-shiftstack-ci-release-5.2-e2e-openstack-ovn-parallel:
     ContainerRuntime: crun
     FeatureSet: default
     Installer: ipi
-    JobTier: informing
+    JobTier: candidate
     LayeredProduct: none
     Network: ovn
     NetworkAccess: default
@@ -406338,7 +406338,7 @@ periodic-ci-shiftstack-ci-release-5.2-e2e-openstack-ovn-password:
     ContainerRuntime: crun
     FeatureSet: default
     Installer: ipi
-    JobTier: informing
+    JobTier: candidate
     LayeredProduct: none
     Network: ovn
     NetworkAccess: default
@@ -406362,7 +406362,7 @@ periodic-ci-shiftstack-ci-release-5.2-e2e-openstack-ovn-serial:
     ContainerRuntime: crun
     FeatureSet: default
     Installer: ipi
-    JobTier: informing
+    JobTier: candidate
     LayeredProduct: none
     Network: ovn
     NetworkAccess: default
@@ -406386,7 +406386,7 @@ periodic-ci-shiftstack-ci-release-5.2-e2e-openstack-proxy:
     ContainerRuntime: crun
     FeatureSet: default
     Installer: ipi
-    JobTier: informing
+    JobTier: candidate
     LayeredProduct: none
     Network: ovn
     NetworkAccess: proxy
@@ -406410,7 +406410,7 @@ periodic-ci-shiftstack-ci-release-5.2-e2e-openstack-singlestackv6:
     ContainerRuntime: crun
     FeatureSet: default
     Installer: ipi
-    JobTier: informing
+    JobTier: candidate
     LayeredProduct: none
     Network: ovn
     NetworkAccess: default
@@ -406434,7 +406434,7 @@ periodic-ci-shiftstack-ci-release-5.2-techpreview-e2e-openstack-ovn-serial-techp
     ContainerRuntime: crun
     FeatureSet: techpreview
     Installer: ipi
-    JobTier: informing
+    JobTier: candidate
     LayeredProduct: none
     Network: ovn
     NetworkAccess: default
@@ -406458,7 +406458,7 @@ periodic-ci-shiftstack-ci-release-5.2-techpreview-e2e-openstack-ovn-techpreview:
     ContainerRuntime: crun
     FeatureSet: techpreview
     Installer: ipi
-    JobTier: informing
+    JobTier: candidate
     LayeredProduct: none
     Network: ovn
     NetworkAccess: default
@@ -406485,7 +406485,7 @@ periodic-ci-shiftstack-ci-release-5.2-upgrade-from-stable-4.22-e2e-openstack-ovn
     FromReleaseMajor: "4"
     FromReleaseMinor: "22"
     Installer: ipi
-    JobTier: informing
+    JobTier: candidate
     LayeredProduct: none
     Network: ovn
     NetworkAccess: default
@@ -406512,7 +406512,7 @@ periodic-ci-shiftstack-ci-release-5.2-upgrade-from-stable-5.1-e2e-openstack-ovn-
     FromReleaseMajor: "5"
     FromReleaseMinor: "1"
     Installer: ipi
-    JobTier: informing
+    JobTier: candidate
     LayeredProduct: none
     Network: ovn
     NetworkAccess: default
@@ -407110,7 +407110,7 @@ periodic-ci-stolostron-policy-collection-main-ocp5.2-upgrade-interop-opp-upgrade
     FromReleaseMajor: "5"
     FromReleaseMinor: "2"
     Installer: ipi
-    JobTier: informing
+    JobTier: candidate
     LayeredProduct: lp-interop--opp--lpMainline
     Network: ovn
     NetworkAccess: default
@@ -407675,7 +407675,7 @@ release-openshift-origin-installer-e2e-aws-upgrade-4.22-to-5.0-to-5.1-to-5.2-ci:
     FromReleaseMajor: "4"
     FromReleaseMinor: "22"
     Installer: ipi
-    JobTier: informing
+    JobTier: candidate
     LayeredProduct: none
     Network: ovn
     NetworkAccess: default
