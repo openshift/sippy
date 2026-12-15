@@ -3,6 +3,7 @@ package disruptionscan
 import (
 	"cmp"
 	"fmt"
+	"math"
 	"sort"
 	"time"
 
@@ -173,6 +174,12 @@ func (ix *rowIndex) delta(rs releaseSeries, d civil.Date, kind BaselineKind, loo
 	if !ok {
 		return Delta{}, PercentileRow{}, false
 	}
+	// Finite rows can still overflow when subtracted. An infinite delta cannot be compared
+	// meaningfully or encoded as JSON, so the series counts as lacking this baseline.
+	diff := cur.Values.minus(base.Values)
+	if !diff.finite() {
+		return Delta{}, PercentileRow{}, false
+	}
 	return Delta{
 		Baseline:     kind,
 		LookbackDays: lookback,
@@ -185,7 +192,7 @@ func (ix *rowIndex) delta(rs releaseSeries, d civil.Date, kind BaselineKind, loo
 			JobRuns:      base.JobRuns,
 			Values:       base.Values,
 		},
-		Delta: cur.Values.minus(base.Values),
+		Delta: diff,
 	}, cur, true
 }
 
@@ -231,11 +238,13 @@ func (ix *rowIndex) evaluateRule(rs releaseSeries, r Rule) ruleOutcome {
 }
 
 // severity is how far past its threshold a match is, so matches on different percentiles compare.
+// A finite delta over a tiny threshold can overflow; the ratio is capped at the largest finite
+// value so the match still ranks first and the scan can be encoded as JSON.
 func severity(m RuleMatch) float64 {
 	if m.ThresholdSeconds <= 0 {
 		return m.DeltaSeconds
 	}
-	return m.DeltaSeconds / m.ThresholdSeconds
+	return min(m.DeltaSeconds/m.ThresholdSeconds, math.MaxFloat64)
 }
 
 // Deltas returns every delta for one baseline on the plan's report date, keyed like the rows of

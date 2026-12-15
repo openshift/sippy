@@ -724,10 +724,12 @@ The response gives an overall `status` (only `no_qualifying_change` asserts that
 data showed nothing), per-release coverage and freshness, ranked qualifying `series` with their
 evidence, the evaluated `config`, and HATEOAS `links` to the current scan and neighboring report
 dates. `no_qualifying_change` means none of the assessable series qualified, not that every series
-had a baseline: series without a baseline row (for example, backends added after the previous GA)
-are counted per baseline and upgrade type in `coverage.baseline_gaps`, and a release is only
-`incomplete` for baselines when no series joins one. Field meanings are documented on the `Scan`
-type in `pkg/disruptionscan/types.go`.
+had a baseline: series without a baseline row (for example, backends added after the previous GA),
+or whose delta against it overflows to infinity, are counted per baseline and upgrade type in
+`coverage.baseline_gaps`, and a release is only `incomplete` for baselines when no series joins
+one. Scanned releases are listed newest first, followed by skipped ones, also newest first. When several releases share the latest GA date, the
+previous GA baseline is the highest version. Field meanings are documented on the `Scan` type in
+`pkg/disruptionscan/types.go`.
 
 | Option  | Type   | Description |
 |---------|--------|-------------|

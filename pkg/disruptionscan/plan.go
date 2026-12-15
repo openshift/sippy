@@ -3,8 +3,10 @@ package disruptionscan
 import (
 	"fmt"
 	"slices"
+	"strings"
 
 	"cloud.google.com/go/civil"
+	"github.com/hashicorp/go-version"
 
 	v1 "github.com/openshift/sippy/pkg/apis/sippy/v1"
 )
@@ -20,8 +22,9 @@ func requestErrorf(format string, args ...any) error {
 	return &RequestError{msg: fmt.Sprintf(format, args...)}
 }
 
-// trackedReleases returns the releases with the disruptionTracking capability, narrowed to one
-// release when the request names it.
+// trackedReleases returns the releases with the disruptionTracking capability, newest first,
+// narrowed to one release when the request names it. The order is canonical so the release load
+// order changes neither the plan nor the scan cache key.
 func trackedReleases(releases []v1.Release, only string) ([]string, error) {
 	var tracked []string
 	for _, r := range releases {
@@ -32,19 +35,42 @@ func trackedReleases(releases []v1.Release, only string) ([]string, error) {
 	if only != "" && len(tracked) == 0 {
 		return nil, requestErrorf("release %q does not have the %s capability", only, v1.DisruptionTrackingCap)
 	}
+	slices.SortFunc(tracked, func(a, b string) int { return compareReleases(b, a) })
 	return tracked, nil
+}
+
+// compareReleases orders release names by version, so choices between releases do not depend on
+// the order BigQuery returns them in. A name that does not parse as a version sorts before one
+// that does, and names that compare equal as versions fall back to a string comparison, so the
+// order is total.
+func compareReleases(a, b string) int {
+	va, errA := version.NewVersion(a)
+	vb, errB := version.NewVersion(b)
+	switch {
+	case errA == nil && errB == nil:
+		if c := va.Compare(vb); c != 0 {
+			return c
+		}
+	case errA == nil:
+		return 1
+	case errB == nil:
+		return -1
+	}
+	return strings.Compare(a, b)
 }
 
 // selectPrevGA reproduces the prev-GA view's baseline choice: the release with the metrics
 // capability and the latest GA date. Only releases GA'd by the report date count, so a replay
-// compares against the baseline that was current on that date.
+// compares against the baseline that was current on that date. Releases sharing the latest GA
+// date resolve to the highest version, so the choice does not depend on load order.
 func selectPrevGA(releases []v1.Release, reportDate civil.Date) *PrevGABaseline {
 	var best *PrevGABaseline
 	for _, r := range releases {
 		if !r.Capabilities[v1.MetricsCap] || r.GADate == nil || r.GADate.After(reportDate) {
 			continue
 		}
-		if best == nil || r.GADate.After(best.GADate) {
+		if best == nil || r.GADate.After(best.GADate) ||
+			(*r.GADate == best.GADate && compareReleases(r.Release, best.Release) > 0) {
 			best = &PrevGABaseline{Release: r.Release, GADate: *r.GADate}
 		}
 	}

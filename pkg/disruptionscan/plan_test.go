@@ -2,6 +2,7 @@ package disruptionscan
 
 import (
 	"errors"
+	"slices"
 	"testing"
 
 	"cloud.google.com/go/civil"
@@ -86,6 +87,100 @@ func TestSelectPrevGA(t *testing.T) {
 			assert.Equal(t, tt.want, selectPrevGA(releases, date(tt.reportDate)))
 		})
 	}
+}
+
+// TestSelectPrevGATieIsOrderIndependent checks that releases sharing a GA date resolve to the
+// same baseline whatever order they load in.
+func TestSelectPrevGATieIsOrderIndependent(t *testing.T) {
+	tests := []struct {
+		name     string
+		releases []v1.Release
+		want     string
+	}{
+		{
+			name: "higher minor wins",
+			releases: []v1.Release{
+				release("4.22", datePtr("2026-10-01"), v1.MetricsCap),
+				release("4.23", datePtr("2026-10-01"), v1.MetricsCap),
+			},
+			want: "4.23",
+		},
+		{
+			name: "versions compare numerically, not as strings",
+			releases: []v1.Release{
+				release("4.9", datePtr("2026-10-01"), v1.MetricsCap),
+				release("4.10", datePtr("2026-10-01"), v1.MetricsCap),
+			},
+			want: "4.10",
+		},
+		{
+			name: "a version beats an unparseable name",
+			releases: []v1.Release{
+				release("4.22", datePtr("2026-10-01"), v1.MetricsCap),
+				release("Presubmits", datePtr("2026-10-01"), v1.MetricsCap),
+			},
+			want: "4.22",
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			reversed := slices.Clone(tt.releases)
+			slices.Reverse(reversed)
+			reportDate := date("2026-12-01")
+			want := &PrevGABaseline{Release: tt.want, GADate: date("2026-10-01")}
+			assert.Equal(t, want, selectPrevGA(tt.releases, reportDate), "forward order")
+			assert.Equal(t, want, selectPrevGA(reversed, reportDate), "reversed order")
+		})
+	}
+}
+
+func TestCompareReleases(t *testing.T) {
+	tests := []struct {
+		a, b string
+		want int
+	}{
+		{"4.10", "4.9", 1},
+		{"5.0", "4.23", 1},
+		{"4.22", "4.22", 0},
+		{"4.22", "4.22.0", -1}, // equal versions fall back to the string order
+		{"Presubmits", "4.22", -1},
+		{"aaa", "bbb", -1},
+	}
+	for _, tt := range tests {
+		t.Run(tt.a+" vs "+tt.b, func(t *testing.T) {
+			assert.Equal(t, tt.want, compareReleases(tt.a, tt.b))
+			assert.Equal(t, -tt.want, compareReleases(tt.b, tt.a), "antisymmetric")
+		})
+	}
+}
+
+// TestPlanIsIndependentOfReleaseOrder checks that the release load order changes neither the
+// tracked releases, which are part of the scan cache key, nor the plan.
+func TestPlanIsIndependentOfReleaseOrder(t *testing.T) {
+	cfg := repoConfig(t)
+	releases := []v1.Release{
+		release("4.9", nil, v1.DisruptionTrackingCap),
+		release("5.0", nil, v1.DisruptionTrackingCap),
+		release("4.22", datePtr("2026-10-01"), v1.MetricsCap),
+		release("4.23", datePtr("2026-10-01"), v1.MetricsCap, v1.DisruptionTrackingCap),
+		release("4.10", nil, v1.DisruptionTrackingCap),
+	}
+	reversed := slices.Clone(releases)
+	slices.Reverse(reversed)
+	dates := ReportDates{Latest: map[string]civil.Date{"5.0": date("2026-12-01")}}
+
+	tracked, err := trackedReleases(releases, "")
+	require.NoError(t, err)
+	trackedReversed, err := trackedReleases(reversed, "")
+	require.NoError(t, err)
+	assert.Equal(t, []string{"5.0", "4.23", "4.10", "4.9"}, tracked, "newest first")
+	assert.Equal(t, tracked, trackedReversed)
+	assert.Equal(t, planningMetadata(releases), planningMetadata(reversed))
+
+	plan := newPlan(cfg, Request{}, releases, tracked, dates)
+	planReversed := newPlan(cfg, Request{}, reversed, trackedReversed, dates)
+	assert.Equal(t, plan, planReversed)
+	assert.Equal(t, &PrevGABaseline{Release: "4.23", GADate: date("2026-10-01")}, plan.PrevGA)
 }
 
 func TestNewPlan(t *testing.T) {

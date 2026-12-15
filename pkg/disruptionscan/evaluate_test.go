@@ -3,6 +3,7 @@ package disruptionscan
 import (
 	"encoding/json"
 	"fmt"
+	"math"
 	"slices"
 	"strings"
 	"testing"
@@ -276,6 +277,105 @@ func TestEvaluateRanksBySeverity(t *testing.T) {
 	for i, s := range scan.Series {
 		assert.Equal(t, i+1, s.Rank)
 	}
+}
+
+// TestEvaluateRejectsOverflowingDeltas checks that finite rows whose difference overflows are
+// treated as a missing baseline rather than producing an infinite delta the response cannot encode.
+func TestEvaluateRejectsOverflowingDeltas(t *testing.T) {
+	quiet := Percentiles{P50: 1, P75: 1, P95: 1}
+	tests := []struct {
+		name            string
+		prevGA, daysAgo Percentiles
+		current         Percentiles
+		overflowed      BaselineKind
+		compared        BaselineKind
+	}{
+		{
+			name:   "prev-GA baseline at -MaxFloat64",
+			prevGA: Percentiles{P50: -math.MaxFloat64, P75: 1, P95: 1}, daysAgo: quiet,
+			current:    Percentiles{P50: math.MaxFloat64, P75: 1, P95: 1},
+			overflowed: BaselinePrevGA, compared: BaselineDaysAgo,
+		},
+		{
+			name:   "days-ago baseline at -MaxFloat64",
+			prevGA: quiet, daysAgo: Percentiles{P50: -math.MaxFloat64, P75: 1, P95: 1},
+			current:    Percentiles{P50: math.MaxFloat64, P75: 1, P95: 1},
+			overflowed: BaselineDaysAgo, compared: BaselinePrevGA,
+		},
+		{
+			name:   "current at -MaxFloat64 overflows downward",
+			prevGA: Percentiles{P50: math.MaxFloat64, P75: 1, P95: 1}, daysAgo: quiet,
+			current:    Percentiles{P50: -math.MaxFloat64, P75: 1, P95: 7},
+			overflowed: BaselinePrevGA, compared: BaselineDaysAgo,
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			f := newFixture(t)
+			rd := date(reportDay)
+			f.add(gaRelease, awsKey, gaDate, 30, 500, tt.prevGA)
+			for back := 0; back < 3; back++ {
+				day := rd.AddDays(-back)
+				f.add(trackedRelease, awsKey, daysAgoDate(f.cfg, day), 14, 100, tt.daysAgo)
+				for _, lb := range []int{3, 7} {
+					f.add(trackedRelease, awsKey, day, lb, 100, tt.current)
+				}
+			}
+
+			assert.Empty(t, Deltas(f.cfg, f.plan(true), Input{Rows: f.rows}, tt.overflowed))
+			scan := f.evaluate()
+			_, err := json.Marshal(scan)
+			require.NoError(t, err, "the scan must encode as JSON")
+
+			require.Len(t, scan.Series, 1, "the other baseline still matches")
+			for _, m := range scan.Series[0].Matches {
+				assert.Equal(t, tt.compared, m.Baseline, "rule %s", m.Rule)
+			}
+			for _, d := range scan.Series[0].Deltas {
+				assert.Equal(t, tt.compared, d.Baseline)
+			}
+			rel := scan.Releases[0]
+			assert.Equal(t, []BaselineGap{{Baseline: tt.overflowed, UpgradeType: "none", Series: 1, RelevantSeries: 1}}, rel.Coverage.BaselineGaps)
+			assert.Equal(t, FreshnessIncomplete, rel.Freshness.State, "no series joins the overflowed baseline")
+		})
+	}
+}
+
+func TestSeverity(t *testing.T) {
+	tests := []struct {
+		name  string
+		match RuleMatch
+		want  float64
+	}{
+		{"ratio to the threshold", RuleMatch{DeltaSeconds: 3, ThresholdSeconds: 2}, 1.5},
+		{"zero threshold uses the delta", RuleMatch{DeltaSeconds: 3}, 3},
+		{"overflow is capped", RuleMatch{DeltaSeconds: 1e10, ThresholdSeconds: 1e-300}, math.MaxFloat64},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			assert.Equal(t, tt.want, severity(tt.match))
+		})
+	}
+}
+
+// TestEvaluateSeverityOverflowEncodes checks that a finite delta past a tiny threshold still
+// qualifies, ranks first, and encodes as JSON.
+func TestEvaluateSeverityOverflowEncodes(t *testing.T) {
+	gcpKey := withPlatform(awsKey, "gcp")
+	f := newFixture(t).
+		series(awsKey, 100, map[int]Percentiles{0: {P50: 1e10, P75: 1, P95: 1}}).
+		series(gcpKey, 100, map[int]Percentiles{0: {P50: 4, P75: 1, P95: 1}})
+	for i := range f.cfg.Rules {
+		if f.cfg.Rules[i].Name == "days-ago-3d-p50" {
+			f.cfg.Rules[i].ThresholdSeconds = 1e-300
+		}
+	}
+	scan := f.evaluate()
+	_, err := json.Marshal(scan)
+	require.NoError(t, err)
+	require.Len(t, scan.Series, 2)
+	assert.Equal(t, "aws", scan.Series[0].Platform)
+	assert.Equal(t, math.MaxFloat64, scan.Series[0].Severity)
 }
 
 func TestEvaluateBaselineSelection(t *testing.T) {

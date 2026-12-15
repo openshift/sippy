@@ -2,6 +2,7 @@ package sippyserver
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"net/http"
@@ -100,5 +101,13 @@ func (s *Server) jsonDisruptionScan(w http.ResponseWriter, req *http.Request) {
 		return
 	}
 	scan.Links = disruptionScanLinks(scanReq, scan, civil.DateOf(time.Now().UTC()))
-	api.RespondWithJSON(http.StatusOK, w, scan)
+	// Encoding before the status is written lets an unencodable scan return a 500 rather than a
+	// truncated 200.
+	body, err := json.Marshal(scan)
+	if err != nil {
+		log.WithError(err).Error("error encoding disruption scan")
+		failureResponse(w, http.StatusInternalServerError, "error encoding disruption scan")
+		return
+	}
+	api.RespondWithJSON(http.StatusOK, w, string(body))
 }

@@ -255,7 +255,7 @@ type Coverage struct {
 }
 
 // BaselineGap counts scanned series of one upgrade type, outside the excluded backends, that no rule
-// on a baseline can compare.
+// on a baseline can compare: the baseline row is missing, or its delta overflows to infinity.
 type BaselineGap struct {
 	Baseline    BaselineKind `json:"baseline"`
 	UpgradeType string       `json:"upgrade_type"`

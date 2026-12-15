@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"math"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -144,6 +145,11 @@ func TestJSONDisruptionScan(t *testing.T) {
 			"data source failure", scanRunnerFunc(func(context.Context, disruptionscan.Request) (disruptionscan.Scan, error) {
 				return disruptionscan.Scan{}, errors.New("bigquery exploded with secret details")
 			}), "", http.StatusInternalServerError, "error running disruption scan",
+		},
+		{
+			"unencodable scan is a 500, not a truncated 200", scanRunnerFunc(func(context.Context, disruptionscan.Request) (disruptionscan.Scan, error) {
+				return disruptionscan.Scan{Series: []disruptionscan.Series{{Severity: math.Inf(1)}}}, nil
+			}), "", http.StatusInternalServerError, "error encoding disruption scan",
 		},
 	}
 	for _, tt := range tests {
