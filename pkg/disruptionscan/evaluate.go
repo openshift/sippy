@@ -68,7 +68,7 @@ func newRowIndex(cfg Config, plan Plan, in Input) *rowIndex {
 			if byDate[row.ReportDate] == nil {
 				byDate[row.ReportDate] = map[int]PercentileRow{}
 			}
-			byDate[row.ReportDate][row.LookbackDays] = preferred(byDate[row.ReportDate], row.LookbackDays, row)
+			byDate[row.ReportDate][row.LookbackDays] = preferred(byDate[row.ReportDate], row.LookbackDays, row, roleCurrent)
 		}
 		if b := (PrevGABaseline{Release: row.Release, GADate: row.ReportDate}); prevGAs.Has(b) &&
 			row.LookbackDays == cfg.Baselines.PrevGA.LookbackDays {
@@ -78,7 +78,7 @@ func newRowIndex(cfg Config, plan Plan, in Input) *rowIndex {
 				ix.prevGA[b] = byKey
 			}
 			ck := classKey(row.Key)
-			byKey[ck] = preferred(byKey, ck, row)
+			byKey[ck] = preferred(byKey, ck, row, roleBaseline)
 		}
 		if tracked.Has(row.Release) && row.LookbackDays == ago.LookbackDays && row.JobRuns >= ago.MinJobRuns &&
 			inWindow(row.ReportDate, agoStart, agoEnd) {
@@ -87,7 +87,7 @@ func newRowIndex(cfg Config, plan Plan, in Input) *rowIndex {
 				byDate = map[civil.Date]PercentileRow{}
 				ix.daysAgo[rs] = byDate
 			}
-			byDate[row.ReportDate] = preferred(byDate, row.ReportDate, row)
+			byDate[row.ReportDate] = preferred(byDate, row.ReportDate, row, roleBaseline)
 		}
 	}
 	for _, r := range in.Ranges {
@@ -100,26 +100,42 @@ func inWindow(d, start, end civil.Date) bool {
 	return !d.Before(start) && !d.After(end)
 }
 
+// rowRole is the side of a delta a row is on. It decides which duplicate wins a percentile tie.
+type rowRole int
+
+const (
+	// roleCurrent rows keep the larger percentiles, which make a delta larger.
+	roleCurrent rowRole = iota
+	// roleBaseline rows keep the smaller percentiles, which make a delta larger.
+	roleBaseline
+)
+
 // preferred chooses between duplicate rows for one key. BigQuery returns rows unordered, so the
 // choice must depend only on the rows themselves: more job runs wins, then the rest of the row
 // breaks ties.
-func preferred[K comparable](m map[K]PercentileRow, k K, row PercentileRow) PercentileRow {
-	if existing, ok := m[k]; ok && compareDuplicates(existing, row) >= 0 {
+func preferred[K comparable](m map[K]PercentileRow, k K, row PercentileRow, role rowRole) PercentileRow {
+	if existing, ok := m[k]; ok && compareDuplicates(existing, row, role) >= 0 {
 		return existing
 	}
 	return row
 }
 
 // compareDuplicates totally orders rows that share a key. Ties beyond job runs and relevance go to
-// the larger percentiles, the conservative choice for a regression scan.
-func compareDuplicates(a, b PercentileRow) int {
-	return cmp.Or(
-		cmp.Compare(a.JobRuns, b.JobRuns),
-		cmp.Compare(a.Relevance, b.Relevance),
+// the percentiles that make a delta larger for the row's role, the conservative choice for a
+// regression scan: picking the larger baseline could hide a regression.
+func compareDuplicates(a, b PercentileRow, role rowRole) int {
+	if c := cmp.Or(cmp.Compare(a.JobRuns, b.JobRuns), cmp.Compare(a.Relevance, b.Relevance)); c != 0 {
+		return c
+	}
+	c := cmp.Or(
 		cmp.Compare(a.Values.P50, b.Values.P50),
 		cmp.Compare(a.Values.P75, b.Values.P75),
 		cmp.Compare(a.Values.P95, b.Values.P95),
 	)
+	if role == roleBaseline {
+		return -c
+	}
+	return c
 }
 
 // delta compares a series' current row on date d at a lookback with the chosen baseline.
