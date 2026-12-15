@@ -4984,6 +4984,150 @@ periodic-ci-medik8s-storage-based-remediation-medik8s-5.9-5.1-e2e-system-tests-s
     Suite: unknown
     Topology: ha
     Upgrade: none
+periodic-ci-medik8s-workload-availability-operator-main-5.0-install-wao-far-daily-aws:
+    Aggregation: none
+    Architecture: amd64
+    CGroupMode: v2
+    ContainerRuntime: crun
+    FeatureSet: default
+    Installer: ipi
+    JobTier: standard
+    LayeredProduct: none
+    Network: ovn
+    NetworkAccess: default
+    NetworkStack: ipv4
+    OS: rhcos10
+    Owner: eng
+    Platform: aws
+    Procedure: none
+    Release: "5.0"
+    ReleaseMajor: "5"
+    ReleaseMinor: "0"
+    Scheduler: default
+    SecurityMode: default
+    Suite: unknown
+    Topology: ha
+    Upgrade: none
+periodic-ci-medik8s-workload-availability-operator-main-5.0-install-wao-mdr-daily-aws:
+    Aggregation: none
+    Architecture: amd64
+    CGroupMode: v2
+    ContainerRuntime: crun
+    FeatureSet: default
+    Installer: ipi
+    JobTier: standard
+    LayeredProduct: none
+    Network: ovn
+    NetworkAccess: default
+    NetworkStack: ipv4
+    OS: rhcos10
+    Owner: eng
+    Platform: aws
+    Procedure: none
+    Release: "5.0"
+    ReleaseMajor: "5"
+    ReleaseMinor: "0"
+    Scheduler: default
+    SecurityMode: default
+    Suite: unknown
+    Topology: ha
+    Upgrade: none
+periodic-ci-medik8s-workload-availability-operator-main-5.0-install-wao-nhc-daily-aws:
+    Aggregation: none
+    Architecture: amd64
+    CGroupMode: v2
+    ContainerRuntime: crun
+    FeatureSet: default
+    Installer: ipi
+    JobTier: standard
+    LayeredProduct: none
+    Network: ovn
+    NetworkAccess: default
+    NetworkStack: ipv4
+    OS: rhcos10
+    Owner: eng
+    Platform: aws
+    Procedure: none
+    Release: "5.0"
+    ReleaseMajor: "5"
+    ReleaseMinor: "0"
+    Scheduler: default
+    SecurityMode: default
+    Suite: unknown
+    Topology: ha
+    Upgrade: none
+periodic-ci-medik8s-workload-availability-operator-main-5.0-install-wao-nmo-daily-aws:
+    Aggregation: none
+    Architecture: amd64
+    CGroupMode: v2
+    ContainerRuntime: crun
+    FeatureSet: default
+    Installer: ipi
+    JobTier: standard
+    LayeredProduct: none
+    Network: ovn
+    NetworkAccess: default
+    NetworkStack: ipv4
+    OS: rhcos10
+    Owner: eng
+    Platform: aws
+    Procedure: none
+    Release: "5.0"
+    ReleaseMajor: "5"
+    ReleaseMinor: "0"
+    Scheduler: default
+    SecurityMode: default
+    Suite: unknown
+    Topology: ha
+    Upgrade: none
+periodic-ci-medik8s-workload-availability-operator-main-5.0-install-wao-sbr-daily-aws:
+    Aggregation: none
+    Architecture: amd64
+    CGroupMode: v2
+    ContainerRuntime: crun
+    FeatureSet: default
+    Installer: ipi
+    JobTier: standard
+    LayeredProduct: none
+    Network: ovn
+    NetworkAccess: default
+    NetworkStack: ipv4
+    OS: rhcos10
+    Owner: eng
+    Platform: aws
+    Procedure: none
+    Release: "5.0"
+    ReleaseMajor: "5"
+    ReleaseMinor: "0"
+    Scheduler: default
+    SecurityMode: default
+    Suite: unknown
+    Topology: ha
+    Upgrade: none
+periodic-ci-medik8s-workload-availability-operator-main-5.0-install-wao-snr-daily-aws:
+    Aggregation: none
+    Architecture: amd64
+    CGroupMode: v2
+    ContainerRuntime: crun
+    FeatureSet: default
+    Installer: ipi
+    JobTier: standard
+    LayeredProduct: none
+    Network: ovn
+    NetworkAccess: default
+    NetworkStack: ipv4
+    OS: rhcos10
+    Owner: eng
+    Platform: aws
+    Procedure: none
+    Release: "5.0"
+    ReleaseMajor: "5"
+    ReleaseMinor: "0"
+    Scheduler: default
+    SecurityMode: default
+    Suite: unknown
+    Topology: ha
+    Upgrade: none
 periodic-ci-medik8s-workload-availability-operator-medik8s-5.9-5.1-install-wao-far-daily-aws:
     Aggregation: none
     Architecture: amd64
@@ -5123,150 +5267,6 @@ periodic-ci-medik8s-workload-availability-operator-medik8s-5.9-5.1-install-wao-s
     Release: "5.9"
     ReleaseMajor: "5"
     ReleaseMinor: "9"
-    Scheduler: default
-    SecurityMode: default
-    Suite: unknown
-    Topology: ha
-    Upgrade: none
-periodic-ci-medik8s-workload-availability-operator-wao-5.0-install-wao-far-daily-aws:
-    Aggregation: none
-    Architecture: amd64
-    CGroupMode: v2
-    ContainerRuntime: crun
-    FeatureSet: default
-    Installer: ipi
-    JobTier: standard
-    LayeredProduct: none
-    Network: ovn
-    NetworkAccess: default
-    NetworkStack: ipv4
-    OS: rhcos10
-    Owner: eng
-    Platform: aws
-    Procedure: none
-    Release: "5.0"
-    ReleaseMajor: "5"
-    ReleaseMinor: "0"
-    Scheduler: default
-    SecurityMode: default
-    Suite: unknown
-    Topology: ha
-    Upgrade: none
-periodic-ci-medik8s-workload-availability-operator-wao-5.0-install-wao-mdr-daily-aws:
-    Aggregation: none
-    Architecture: amd64
-    CGroupMode: v2
-    ContainerRuntime: crun
-    FeatureSet: default
-    Installer: ipi
-    JobTier: standard
-    LayeredProduct: none
-    Network: ovn
-    NetworkAccess: default
-    NetworkStack: ipv4
-    OS: rhcos10
-    Owner: eng
-    Platform: aws
-    Procedure: none
-    Release: "5.0"
-    ReleaseMajor: "5"
-    ReleaseMinor: "0"
-    Scheduler: default
-    SecurityMode: default
-    Suite: unknown
-    Topology: ha
-    Upgrade: none
-periodic-ci-medik8s-workload-availability-operator-wao-5.0-install-wao-nhc-daily-aws:
-    Aggregation: none
-    Architecture: amd64
-    CGroupMode: v2
-    ContainerRuntime: crun
-    FeatureSet: default
-    Installer: ipi
-    JobTier: standard
-    LayeredProduct: none
-    Network: ovn
-    NetworkAccess: default
-    NetworkStack: ipv4
-    OS: rhcos10
-    Owner: eng
-    Platform: aws
-    Procedure: none
-    Release: "5.0"
-    ReleaseMajor: "5"
-    ReleaseMinor: "0"
-    Scheduler: default
-    SecurityMode: default
-    Suite: unknown
-    Topology: ha
-    Upgrade: none
-periodic-ci-medik8s-workload-availability-operator-wao-5.0-install-wao-nmo-daily-aws:
-    Aggregation: none
-    Architecture: amd64
-    CGroupMode: v2
-    ContainerRuntime: crun
-    FeatureSet: default
-    Installer: ipi
-    JobTier: standard
-    LayeredProduct: none
-    Network: ovn
-    NetworkAccess: default
-    NetworkStack: ipv4
-    OS: rhcos10
-    Owner: eng
-    Platform: aws
-    Procedure: none
-    Release: "5.0"
-    ReleaseMajor: "5"
-    ReleaseMinor: "0"
-    Scheduler: default
-    SecurityMode: default
-    Suite: unknown
-    Topology: ha
-    Upgrade: none
-periodic-ci-medik8s-workload-availability-operator-wao-5.0-install-wao-sbr-daily-aws:
-    Aggregation: none
-    Architecture: amd64
-    CGroupMode: v2
-    ContainerRuntime: crun
-    FeatureSet: default
-    Installer: ipi
-    JobTier: standard
-    LayeredProduct: none
-    Network: ovn
-    NetworkAccess: default
-    NetworkStack: ipv4
-    OS: rhcos10
-    Owner: eng
-    Platform: aws
-    Procedure: none
-    Release: "5.0"
-    ReleaseMajor: "5"
-    ReleaseMinor: "0"
-    Scheduler: default
-    SecurityMode: default
-    Suite: unknown
-    Topology: ha
-    Upgrade: none
-periodic-ci-medik8s-workload-availability-operator-wao-5.0-install-wao-snr-daily-aws:
-    Aggregation: none
-    Architecture: amd64
-    CGroupMode: v2
-    ContainerRuntime: crun
-    FeatureSet: default
-    Installer: ipi
-    JobTier: standard
-    LayeredProduct: none
-    Network: ovn
-    NetworkAccess: default
-    NetworkStack: ipv4
-    OS: rhcos10
-    Owner: eng
-    Platform: aws
-    Procedure: none
-    Release: "5.0"
-    ReleaseMajor: "5"
-    ReleaseMinor: "0"
     Scheduler: default
     SecurityMode: default
     Suite: unknown
@@ -6231,6 +6231,29 @@ periodic-ci-openshift-assisted-image-service-backplane-5.0-mirror-nightly-image:
     Suite: unknown
     Topology: ha
     Upgrade: none
+periodic-ci-openshift-assisted-image-service-backplane-5.1-mirror-nightly-image:
+    Aggregation: none
+    Architecture: amd64
+    CGroupMode: v2
+    ContainerRuntime: crun
+    FeatureSet: default
+    Installer: assisted
+    JobTier: candidate
+    LayeredProduct: none
+    Network: ovn
+    NetworkAccess: default
+    NetworkStack: ipv4
+    OS: rhcos10
+    Owner: eng
+    Procedure: none
+    Release: "5.1"
+    ReleaseMajor: "5"
+    ReleaseMinor: "1"
+    Scheduler: default
+    SecurityMode: default
+    Suite: unknown
+    Topology: ha
+    Upgrade: none
 periodic-ci-openshift-assisted-image-service-main-edge-mirror-nightly-image:
     Aggregation: none
     Architecture: amd64
@@ -6244,29 +6267,6 @@ periodic-ci-openshift-assisted-image-service-main-edge-mirror-nightly-image:
     OS: rhcos10
     Owner: eng
     Procedure: none
-    Scheduler: default
-    SecurityMode: default
-    Suite: unknown
-    Topology: ha
-    Upgrade: none
-periodic-ci-openshift-assisted-image-service-release-ocm-2.11-mirror-nightly-image:
-    Aggregation: none
-    Architecture: amd64
-    CGroupMode: v2
-    ContainerRuntime: runc
-    FeatureSet: default
-    Installer: assisted
-    JobTier: candidate
-    LayeredProduct: none
-    Network: sdn
-    NetworkAccess: default
-    NetworkStack: ipv4
-    OS: unknown
-    Owner: eng
-    Procedure: none
-    Release: "2.11"
-    ReleaseMajor: "2"
-    ReleaseMinor: "11"
     Scheduler: default
     SecurityMode: default
     Suite: unknown
@@ -6456,6 +6456,52 @@ periodic-ci-openshift-assisted-installer-agent-backplane-5.0-subsystem-test-peri
     Suite: unknown
     Topology: ha
     Upgrade: none
+periodic-ci-openshift-assisted-installer-agent-backplane-5.1-mirror-nightly-image:
+    Aggregation: none
+    Architecture: amd64
+    CGroupMode: v2
+    ContainerRuntime: crun
+    FeatureSet: default
+    Installer: assisted
+    JobTier: candidate
+    LayeredProduct: none
+    Network: ovn
+    NetworkAccess: default
+    NetworkStack: ipv4
+    OS: rhcos10
+    Owner: eng
+    Procedure: none
+    Release: "5.1"
+    ReleaseMajor: "5"
+    ReleaseMinor: "1"
+    Scheduler: default
+    SecurityMode: default
+    Suite: unknown
+    Topology: ha
+    Upgrade: none
+periodic-ci-openshift-assisted-installer-agent-backplane-5.1-subsystem-test-periodic:
+    Aggregation: none
+    Architecture: amd64
+    CGroupMode: v2
+    ContainerRuntime: crun
+    FeatureSet: default
+    Installer: assisted
+    JobTier: candidate
+    LayeredProduct: none
+    Network: ovn
+    NetworkAccess: default
+    NetworkStack: ipv4
+    OS: rhcos10
+    Owner: eng
+    Procedure: none
+    Release: "5.1"
+    ReleaseMajor: "5"
+    ReleaseMinor: "1"
+    Scheduler: default
+    SecurityMode: default
+    Suite: unknown
+    Topology: ha
+    Upgrade: none
 periodic-ci-openshift-assisted-installer-agent-master-edge-mirror-nightly-image:
     Aggregation: none
     Architecture: amd64
@@ -6492,53 +6538,7 @@ periodic-ci-openshift-assisted-installer-agent-master-edge-subsystem-test-period
     Suite: unknown
     Topology: ha
     Upgrade: none
-periodic-ci-openshift-assisted-installer-agent-release-ocm-2.11-mirror-nightly-image:
-    Aggregation: none
-    Architecture: amd64
-    CGroupMode: v2
-    ContainerRuntime: runc
-    FeatureSet: default
-    Installer: assisted
-    JobTier: candidate
-    LayeredProduct: none
-    Network: sdn
-    NetworkAccess: default
-    NetworkStack: ipv4
-    OS: unknown
-    Owner: eng
-    Procedure: none
-    Release: "2.11"
-    ReleaseMajor: "2"
-    ReleaseMinor: "11"
-    Scheduler: default
-    SecurityMode: default
-    Suite: unknown
-    Topology: ha
-    Upgrade: none
 periodic-ci-openshift-assisted-installer-agent-release-ocm-2.12-mirror-nightly-image:
-    Aggregation: none
-    Architecture: amd64
-    CGroupMode: v2
-    ContainerRuntime: runc
-    FeatureSet: default
-    Installer: assisted
-    JobTier: candidate
-    LayeredProduct: none
-    Network: sdn
-    NetworkAccess: default
-    NetworkStack: ipv4
-    OS: unknown
-    Owner: eng
-    Procedure: none
-    Release: "2.12"
-    ReleaseMajor: "2"
-    ReleaseMinor: "12"
-    Scheduler: default
-    SecurityMode: default
-    Suite: unknown
-    Topology: ha
-    Upgrade: none
-periodic-ci-openshift-assisted-installer-agent-release-ocm-2.12-subsystem-test-periodic:
     Aggregation: none
     Architecture: amd64
     CGroupMode: v2
@@ -6584,53 +6584,7 @@ periodic-ci-openshift-assisted-installer-agent-release-ocm-2.13-mirror-nightly-i
     Suite: unknown
     Topology: ha
     Upgrade: none
-periodic-ci-openshift-assisted-installer-agent-release-ocm-2.13-subsystem-test-periodic:
-    Aggregation: none
-    Architecture: amd64
-    CGroupMode: v2
-    ContainerRuntime: runc
-    FeatureSet: default
-    Installer: assisted
-    JobTier: candidate
-    LayeredProduct: none
-    Network: sdn
-    NetworkAccess: default
-    NetworkStack: ipv4
-    OS: unknown
-    Owner: eng
-    Procedure: none
-    Release: "2.13"
-    ReleaseMajor: "2"
-    ReleaseMinor: "13"
-    Scheduler: default
-    SecurityMode: default
-    Suite: unknown
-    Topology: ha
-    Upgrade: none
 periodic-ci-openshift-assisted-installer-agent-release-ocm-2.14-mirror-nightly-image:
-    Aggregation: none
-    Architecture: amd64
-    CGroupMode: v2
-    ContainerRuntime: runc
-    FeatureSet: default
-    Installer: assisted
-    JobTier: candidate
-    LayeredProduct: none
-    Network: sdn
-    NetworkAccess: default
-    NetworkStack: ipv4
-    OS: unknown
-    Owner: eng
-    Procedure: none
-    Release: "2.14"
-    ReleaseMajor: "2"
-    ReleaseMinor: "14"
-    Scheduler: default
-    SecurityMode: default
-    Suite: unknown
-    Topology: ha
-    Upgrade: none
-periodic-ci-openshift-assisted-installer-agent-release-ocm-2.14-subsystem-test-periodic:
     Aggregation: none
     Architecture: amd64
     CGroupMode: v2
@@ -6676,53 +6630,7 @@ periodic-ci-openshift-assisted-installer-agent-release-ocm-2.15-mirror-nightly-i
     Suite: unknown
     Topology: ha
     Upgrade: none
-periodic-ci-openshift-assisted-installer-agent-release-ocm-2.15-subsystem-test-periodic:
-    Aggregation: none
-    Architecture: amd64
-    CGroupMode: v2
-    ContainerRuntime: runc
-    FeatureSet: default
-    Installer: assisted
-    JobTier: candidate
-    LayeredProduct: none
-    Network: sdn
-    NetworkAccess: default
-    NetworkStack: ipv4
-    OS: unknown
-    Owner: eng
-    Procedure: none
-    Release: "2.15"
-    ReleaseMajor: "2"
-    ReleaseMinor: "15"
-    Scheduler: default
-    SecurityMode: default
-    Suite: unknown
-    Topology: ha
-    Upgrade: none
 periodic-ci-openshift-assisted-installer-agent-release-ocm-2.16-mirror-nightly-image:
-    Aggregation: none
-    Architecture: amd64
-    CGroupMode: v2
-    ContainerRuntime: runc
-    FeatureSet: default
-    Installer: assisted
-    JobTier: candidate
-    LayeredProduct: none
-    Network: sdn
-    NetworkAccess: default
-    NetworkStack: ipv4
-    OS: unknown
-    Owner: eng
-    Procedure: none
-    Release: "2.16"
-    ReleaseMajor: "2"
-    ReleaseMinor: "16"
-    Scheduler: default
-    SecurityMode: default
-    Suite: unknown
-    Topology: ha
-    Upgrade: none
-periodic-ci-openshift-assisted-installer-agent-release-ocm-2.16-subsystem-test-periodic:
     Aggregation: none
     Architecture: amd64
     CGroupMode: v2
@@ -6837,6 +6745,52 @@ periodic-ci-openshift-assisted-installer-backplane-5.0-mirror-nightly-image-cont
     Suite: unknown
     Topology: ha
     Upgrade: none
+periodic-ci-openshift-assisted-installer-backplane-5.1-mirror-nightly-image:
+    Aggregation: none
+    Architecture: amd64
+    CGroupMode: v2
+    ContainerRuntime: crun
+    FeatureSet: default
+    Installer: assisted
+    JobTier: candidate
+    LayeredProduct: none
+    Network: ovn
+    NetworkAccess: default
+    NetworkStack: ipv4
+    OS: rhcos10
+    Owner: eng
+    Procedure: none
+    Release: "5.1"
+    ReleaseMajor: "5"
+    ReleaseMinor: "1"
+    Scheduler: default
+    SecurityMode: default
+    Suite: unknown
+    Topology: ha
+    Upgrade: none
+periodic-ci-openshift-assisted-installer-backplane-5.1-mirror-nightly-image-controller:
+    Aggregation: none
+    Architecture: amd64
+    CGroupMode: v2
+    ContainerRuntime: crun
+    FeatureSet: default
+    Installer: assisted
+    JobTier: candidate
+    LayeredProduct: none
+    Network: ovn
+    NetworkAccess: default
+    NetworkStack: ipv4
+    OS: rhcos10
+    Owner: eng
+    Procedure: none
+    Release: "5.1"
+    ReleaseMajor: "5"
+    ReleaseMinor: "1"
+    Scheduler: default
+    SecurityMode: default
+    Suite: unknown
+    Topology: ha
+    Upgrade: none
 periodic-ci-openshift-assisted-installer-master-edge-mirror-nightly-image:
     Aggregation: none
     Architecture: amd64
@@ -6868,52 +6822,6 @@ periodic-ci-openshift-assisted-installer-master-edge-mirror-nightly-image-contro
     OS: rhcos10
     Owner: eng
     Procedure: none
-    Scheduler: default
-    SecurityMode: default
-    Suite: unknown
-    Topology: ha
-    Upgrade: none
-periodic-ci-openshift-assisted-installer-release-ocm-2.11-mirror-nightly-image:
-    Aggregation: none
-    Architecture: amd64
-    CGroupMode: v2
-    ContainerRuntime: runc
-    FeatureSet: default
-    Installer: assisted
-    JobTier: candidate
-    LayeredProduct: none
-    Network: sdn
-    NetworkAccess: default
-    NetworkStack: ipv4
-    OS: unknown
-    Owner: eng
-    Procedure: none
-    Release: "2.11"
-    ReleaseMajor: "2"
-    ReleaseMinor: "11"
-    Scheduler: default
-    SecurityMode: default
-    Suite: unknown
-    Topology: ha
-    Upgrade: none
-periodic-ci-openshift-assisted-installer-release-ocm-2.11-mirror-nightly-image-controller:
-    Aggregation: none
-    Architecture: amd64
-    CGroupMode: v2
-    ContainerRuntime: runc
-    FeatureSet: default
-    Installer: assisted
-    JobTier: candidate
-    LayeredProduct: none
-    Network: sdn
-    NetworkAccess: default
-    NetworkStack: ipv4
-    OS: unknown
-    Owner: eng
-    Procedure: none
-    Release: "2.11"
-    ReleaseMajor: "2"
-    ReleaseMinor: "11"
     Scheduler: default
     SecurityMode: default
     Suite: unknown
@@ -7496,6 +7404,307 @@ periodic-ci-openshift-assisted-service-backplane-5.0-subsystem-kubeapi-aws-perio
     Suite: unknown
     Topology: ha
     Upgrade: none
+periodic-ci-openshift-assisted-service-backplane-5.1-e2e-ai-operator-disconnected-capi-periodic:
+    Aggregation: none
+    Architecture: amd64
+    CGroupMode: v2
+    ContainerRuntime: crun
+    FeatureSet: default
+    Installer: assisted
+    JobTier: candidate
+    LayeredProduct: none
+    Network: ovn
+    NetworkAccess: default
+    NetworkStack: ipv4
+    OS: rhcos10
+    Owner: eng
+    Procedure: none
+    Release: "5.1"
+    ReleaseMajor: "5"
+    ReleaseMinor: "1"
+    Scheduler: default
+    SecurityMode: default
+    Suite: unknown
+    Topology: ha
+    Upgrade: none
+periodic-ci-openshift-assisted-service-backplane-5.1-e2e-ai-operator-ztp-3masters-periodic:
+    Aggregation: none
+    Architecture: amd64
+    CGroupMode: v2
+    ContainerRuntime: crun
+    FeatureSet: default
+    Installer: assisted
+    JobTier: candidate
+    LayeredProduct: none
+    Network: ovn
+    NetworkAccess: default
+    NetworkStack: ipv4
+    OS: rhcos10
+    Owner: eng
+    Procedure: none
+    Release: "5.1"
+    ReleaseMajor: "5"
+    ReleaseMinor: "1"
+    Scheduler: default
+    SecurityMode: default
+    Suite: unknown
+    Topology: ha
+    Upgrade: none
+periodic-ci-openshift-assisted-service-backplane-5.1-e2e-ai-operator-ztp-capi-periodic:
+    Aggregation: none
+    Architecture: amd64
+    CGroupMode: v2
+    ContainerRuntime: crun
+    FeatureSet: default
+    Installer: assisted
+    JobTier: candidate
+    LayeredProduct: none
+    Network: ovn
+    NetworkAccess: default
+    NetworkStack: ipv4
+    OS: rhcos10
+    Owner: eng
+    Procedure: none
+    Release: "5.1"
+    ReleaseMajor: "5"
+    ReleaseMinor: "1"
+    Scheduler: default
+    SecurityMode: default
+    Suite: unknown
+    Topology: ha
+    Upgrade: none
+periodic-ci-openshift-assisted-service-backplane-5.1-e2e-ai-operator-ztp-disconnected-periodic:
+    Aggregation: none
+    Architecture: amd64
+    CGroupMode: v2
+    ContainerRuntime: crun
+    FeatureSet: default
+    Installer: assisted
+    JobTier: candidate
+    LayeredProduct: none
+    Network: ovn
+    NetworkAccess: default
+    NetworkStack: ipv4
+    OS: rhcos10
+    Owner: eng
+    Procedure: none
+    Release: "5.1"
+    ReleaseMajor: "5"
+    ReleaseMinor: "1"
+    Scheduler: default
+    SecurityMode: default
+    Suite: unknown
+    Topology: ha
+    Upgrade: none
+periodic-ci-openshift-assisted-service-backplane-5.1-e2e-ai-operator-ztp-node-labels-periodic:
+    Aggregation: none
+    Architecture: amd64
+    CGroupMode: v2
+    ContainerRuntime: crun
+    FeatureSet: default
+    Installer: assisted
+    JobTier: candidate
+    LayeredProduct: none
+    Network: ovn
+    NetworkAccess: default
+    NetworkStack: ipv4
+    OS: rhcos10
+    Owner: eng
+    Procedure: none
+    Release: "5.1"
+    ReleaseMajor: "5"
+    ReleaseMinor: "1"
+    Scheduler: default
+    SecurityMode: default
+    Suite: unknown
+    Topology: ha
+    Upgrade: none
+periodic-ci-openshift-assisted-service-backplane-5.1-e2e-ai-operator-ztp-periodic:
+    Aggregation: none
+    Architecture: amd64
+    CGroupMode: v2
+    ContainerRuntime: crun
+    FeatureSet: default
+    Installer: assisted
+    JobTier: candidate
+    LayeredProduct: none
+    Network: ovn
+    NetworkAccess: default
+    NetworkStack: ipv4
+    OS: rhcos10
+    Owner: eng
+    Procedure: none
+    Release: "5.1"
+    ReleaseMajor: "5"
+    ReleaseMinor: "1"
+    Scheduler: default
+    SecurityMode: default
+    Suite: unknown
+    Topology: ha
+    Upgrade: none
+periodic-ci-openshift-assisted-service-backplane-5.1-e2e-ai-operator-ztp-remove-node-periodic:
+    Aggregation: none
+    Architecture: amd64
+    CGroupMode: v2
+    ContainerRuntime: crun
+    FeatureSet: default
+    Installer: assisted
+    JobTier: candidate
+    LayeredProduct: none
+    Network: ovn
+    NetworkAccess: default
+    NetworkStack: ipv4
+    OS: rhcos10
+    Owner: eng
+    Procedure: none
+    Release: "5.1"
+    ReleaseMajor: "5"
+    ReleaseMinor: "1"
+    Scheduler: default
+    SecurityMode: default
+    Suite: unknown
+    Topology: ha
+    Upgrade: none
+periodic-ci-openshift-assisted-service-backplane-5.1-e2e-ai-operator-ztp-sno-day2-workers-late-binding-periodic:
+    Aggregation: none
+    Architecture: amd64
+    CGroupMode: v2
+    ContainerRuntime: crun
+    FeatureSet: default
+    Installer: assisted
+    JobTier: candidate
+    LayeredProduct: none
+    Network: ovn
+    NetworkAccess: default
+    NetworkStack: ipv4
+    OS: rhcos10
+    Owner: eng
+    Procedure: none
+    Release: "5.1"
+    ReleaseMajor: "5"
+    ReleaseMinor: "1"
+    Scheduler: default
+    SecurityMode: default
+    Suite: unknown
+    Topology: single
+    Upgrade: none
+periodic-ci-openshift-assisted-service-backplane-5.1-e2e-ai-operator-ztp-sno-day2-workers-periodic:
+    Aggregation: none
+    Architecture: amd64
+    CGroupMode: v2
+    ContainerRuntime: crun
+    FeatureSet: default
+    Installer: assisted
+    JobTier: candidate
+    LayeredProduct: none
+    Network: ovn
+    NetworkAccess: default
+    NetworkStack: ipv4
+    OS: rhcos10
+    Owner: eng
+    Procedure: none
+    Release: "5.1"
+    ReleaseMajor: "5"
+    ReleaseMinor: "1"
+    Scheduler: default
+    SecurityMode: default
+    Suite: unknown
+    Topology: single
+    Upgrade: none
+periodic-ci-openshift-assisted-service-backplane-5.1-mirror-nightly-image:
+    Aggregation: none
+    Architecture: amd64
+    CGroupMode: v2
+    ContainerRuntime: crun
+    FeatureSet: default
+    Installer: assisted
+    JobTier: candidate
+    LayeredProduct: none
+    Network: ovn
+    NetworkAccess: default
+    NetworkStack: ipv4
+    OS: rhcos10
+    Owner: eng
+    Procedure: none
+    Release: "5.1"
+    ReleaseMajor: "5"
+    ReleaseMinor: "1"
+    Scheduler: default
+    SecurityMode: default
+    Suite: unknown
+    Topology: ha
+    Upgrade: none
+periodic-ci-openshift-assisted-service-backplane-5.1-mirror-nightly-image-el8:
+    Aggregation: none
+    Architecture: amd64
+    CGroupMode: v2
+    ContainerRuntime: crun
+    FeatureSet: default
+    Installer: assisted
+    JobTier: candidate
+    LayeredProduct: none
+    Network: ovn
+    NetworkAccess: default
+    NetworkStack: ipv4
+    OS: rhcos10
+    Owner: eng
+    Procedure: none
+    Release: "5.1"
+    ReleaseMajor: "5"
+    ReleaseMinor: "1"
+    Scheduler: default
+    SecurityMode: default
+    Suite: unknown
+    Topology: ha
+    Upgrade: none
+periodic-ci-openshift-assisted-service-backplane-5.1-subsystem-aws-periodic:
+    Aggregation: none
+    Architecture: amd64
+    CGroupMode: v2
+    ContainerRuntime: crun
+    FeatureSet: default
+    Installer: assisted
+    JobTier: candidate
+    LayeredProduct: none
+    Network: ovn
+    NetworkAccess: default
+    NetworkStack: ipv4
+    OS: rhcos10
+    Owner: eng
+    Platform: aws
+    Procedure: none
+    Release: "5.1"
+    ReleaseMajor: "5"
+    ReleaseMinor: "1"
+    Scheduler: default
+    SecurityMode: default
+    Suite: unknown
+    Topology: ha
+    Upgrade: none
+periodic-ci-openshift-assisted-service-backplane-5.1-subsystem-kubeapi-aws-periodic:
+    Aggregation: none
+    Architecture: amd64
+    CGroupMode: v2
+    ContainerRuntime: crun
+    FeatureSet: default
+    Installer: assisted
+    JobTier: candidate
+    LayeredProduct: none
+    Network: ovn
+    NetworkAccess: default
+    NetworkStack: ipv4
+    OS: rhcos10
+    Owner: eng
+    Platform: aws
+    Procedure: none
+    Release: "5.1"
+    ReleaseMajor: "5"
+    ReleaseMinor: "1"
+    Scheduler: default
+    SecurityMode: default
+    Suite: unknown
+    Topology: ha
+    Upgrade: none
 periodic-ci-openshift-assisted-service-master-edge-e2e-ai-operator-disconnected-capi-periodic:
     Aggregation: none
     Architecture: amd64
@@ -7751,259 +7960,6 @@ periodic-ci-openshift-assisted-service-master-edge-subsystem-kubeapi-aws-periodi
     Suite: unknown
     Topology: ha
     Upgrade: none
-periodic-ci-openshift-assisted-service-release-ocm-2.11-mirror-nightly-image:
-    Aggregation: none
-    Architecture: amd64
-    CGroupMode: v2
-    ContainerRuntime: runc
-    FeatureSet: default
-    Installer: assisted
-    JobTier: candidate
-    LayeredProduct: none
-    Network: sdn
-    NetworkAccess: default
-    NetworkStack: ipv4
-    OS: unknown
-    Owner: eng
-    Procedure: none
-    Release: "2.11"
-    ReleaseMajor: "2"
-    ReleaseMinor: "11"
-    Scheduler: default
-    SecurityMode: default
-    Suite: unknown
-    Topology: ha
-    Upgrade: none
-periodic-ci-openshift-assisted-service-release-ocm-2.11-mirror-nightly-image-el8:
-    Aggregation: none
-    Architecture: amd64
-    CGroupMode: v2
-    ContainerRuntime: runc
-    FeatureSet: default
-    Installer: assisted
-    JobTier: candidate
-    LayeredProduct: none
-    Network: sdn
-    NetworkAccess: default
-    NetworkStack: ipv4
-    OS: unknown
-    Owner: eng
-    Procedure: none
-    Release: "2.11"
-    ReleaseMajor: "2"
-    ReleaseMinor: "11"
-    Scheduler: default
-    SecurityMode: default
-    Suite: unknown
-    Topology: ha
-    Upgrade: none
-periodic-ci-openshift-assisted-service-release-ocm-2.12-e2e-ai-operator-disconnected-capi-periodic:
-    Aggregation: none
-    Architecture: amd64
-    CGroupMode: v2
-    ContainerRuntime: runc
-    FeatureSet: default
-    Installer: assisted
-    JobTier: candidate
-    LayeredProduct: none
-    Network: sdn
-    NetworkAccess: default
-    NetworkStack: ipv4
-    OS: unknown
-    Owner: eng
-    Procedure: none
-    Release: "2.12"
-    ReleaseMajor: "2"
-    ReleaseMinor: "12"
-    Scheduler: default
-    SecurityMode: default
-    Suite: unknown
-    Topology: ha
-    Upgrade: none
-periodic-ci-openshift-assisted-service-release-ocm-2.12-e2e-ai-operator-ztp-3masters-periodic:
-    Aggregation: none
-    Architecture: amd64
-    CGroupMode: v2
-    ContainerRuntime: runc
-    FeatureSet: default
-    Installer: assisted
-    JobTier: candidate
-    LayeredProduct: none
-    Network: sdn
-    NetworkAccess: default
-    NetworkStack: ipv4
-    OS: unknown
-    Owner: eng
-    Procedure: none
-    Release: "2.12"
-    ReleaseMajor: "2"
-    ReleaseMinor: "12"
-    Scheduler: default
-    SecurityMode: default
-    Suite: unknown
-    Topology: ha
-    Upgrade: none
-periodic-ci-openshift-assisted-service-release-ocm-2.12-e2e-ai-operator-ztp-capi-periodic:
-    Aggregation: none
-    Architecture: amd64
-    CGroupMode: v2
-    ContainerRuntime: runc
-    FeatureSet: default
-    Installer: assisted
-    JobTier: candidate
-    LayeredProduct: none
-    Network: sdn
-    NetworkAccess: default
-    NetworkStack: ipv4
-    OS: unknown
-    Owner: eng
-    Procedure: none
-    Release: "2.12"
-    ReleaseMajor: "2"
-    ReleaseMinor: "12"
-    Scheduler: default
-    SecurityMode: default
-    Suite: unknown
-    Topology: ha
-    Upgrade: none
-periodic-ci-openshift-assisted-service-release-ocm-2.12-e2e-ai-operator-ztp-disconnected-periodic:
-    Aggregation: none
-    Architecture: amd64
-    CGroupMode: v2
-    ContainerRuntime: runc
-    FeatureSet: default
-    Installer: assisted
-    JobTier: candidate
-    LayeredProduct: none
-    Network: sdn
-    NetworkAccess: default
-    NetworkStack: ipv4
-    OS: unknown
-    Owner: eng
-    Procedure: none
-    Release: "2.12"
-    ReleaseMajor: "2"
-    ReleaseMinor: "12"
-    Scheduler: default
-    SecurityMode: default
-    Suite: unknown
-    Topology: ha
-    Upgrade: none
-periodic-ci-openshift-assisted-service-release-ocm-2.12-e2e-ai-operator-ztp-node-labels-periodic:
-    Aggregation: none
-    Architecture: amd64
-    CGroupMode: v2
-    ContainerRuntime: runc
-    FeatureSet: default
-    Installer: assisted
-    JobTier: candidate
-    LayeredProduct: none
-    Network: sdn
-    NetworkAccess: default
-    NetworkStack: ipv4
-    OS: unknown
-    Owner: eng
-    Procedure: none
-    Release: "2.12"
-    ReleaseMajor: "2"
-    ReleaseMinor: "12"
-    Scheduler: default
-    SecurityMode: default
-    Suite: unknown
-    Topology: ha
-    Upgrade: none
-periodic-ci-openshift-assisted-service-release-ocm-2.12-e2e-ai-operator-ztp-periodic:
-    Aggregation: none
-    Architecture: amd64
-    CGroupMode: v2
-    ContainerRuntime: runc
-    FeatureSet: default
-    Installer: assisted
-    JobTier: candidate
-    LayeredProduct: none
-    Network: sdn
-    NetworkAccess: default
-    NetworkStack: ipv4
-    OS: unknown
-    Owner: eng
-    Procedure: none
-    Release: "2.12"
-    ReleaseMajor: "2"
-    ReleaseMinor: "12"
-    Scheduler: default
-    SecurityMode: default
-    Suite: unknown
-    Topology: ha
-    Upgrade: none
-periodic-ci-openshift-assisted-service-release-ocm-2.12-e2e-ai-operator-ztp-remove-node-periodic:
-    Aggregation: none
-    Architecture: amd64
-    CGroupMode: v2
-    ContainerRuntime: runc
-    FeatureSet: default
-    Installer: assisted
-    JobTier: candidate
-    LayeredProduct: none
-    Network: sdn
-    NetworkAccess: default
-    NetworkStack: ipv4
-    OS: unknown
-    Owner: eng
-    Procedure: none
-    Release: "2.12"
-    ReleaseMajor: "2"
-    ReleaseMinor: "12"
-    Scheduler: default
-    SecurityMode: default
-    Suite: unknown
-    Topology: ha
-    Upgrade: none
-periodic-ci-openshift-assisted-service-release-ocm-2.12-e2e-ai-operator-ztp-sno-day2-workers-late-binding-periodic:
-    Aggregation: none
-    Architecture: amd64
-    CGroupMode: v2
-    ContainerRuntime: runc
-    FeatureSet: default
-    Installer: assisted
-    JobTier: candidate
-    LayeredProduct: none
-    Network: sdn
-    NetworkAccess: default
-    NetworkStack: ipv4
-    OS: unknown
-    Owner: eng
-    Procedure: none
-    Release: "2.12"
-    ReleaseMajor: "2"
-    ReleaseMinor: "12"
-    Scheduler: default
-    SecurityMode: default
-    Suite: unknown
-    Topology: single
-    Upgrade: none
-periodic-ci-openshift-assisted-service-release-ocm-2.12-e2e-ai-operator-ztp-sno-day2-workers-periodic:
-    Aggregation: none
-    Architecture: amd64
-    CGroupMode: v2
-    ContainerRuntime: runc
-    FeatureSet: default
-    Installer: assisted
-    JobTier: candidate
-    LayeredProduct: none
-    Network: sdn
-    NetworkAccess: default
-    NetworkStack: ipv4
-    OS: unknown
-    Owner: eng
-    Procedure: none
-    Release: "2.12"
-    ReleaseMajor: "2"
-    ReleaseMinor: "12"
-    Scheduler: default
-    SecurityMode: default
-    Suite: unknown
-    Topology: single
-    Upgrade: none
 periodic-ci-openshift-assisted-service-release-ocm-2.12-mirror-nightly-image:
     Aggregation: none
     Architecture: amd64
@@ -8049,261 +8005,6 @@ periodic-ci-openshift-assisted-service-release-ocm-2.12-mirror-nightly-image-el8
     SecurityMode: default
     Suite: unknown
     Topology: ha
-    Upgrade: none
-periodic-ci-openshift-assisted-service-release-ocm-2.12-subsystem-aws-periodic:
-    Aggregation: none
-    Architecture: amd64
-    CGroupMode: v2
-    ContainerRuntime: runc
-    FeatureSet: default
-    Installer: assisted
-    JobTier: candidate
-    LayeredProduct: none
-    Network: sdn
-    NetworkAccess: default
-    NetworkStack: ipv4
-    OS: unknown
-    Owner: eng
-    Platform: aws
-    Procedure: none
-    Release: "2.12"
-    ReleaseMajor: "2"
-    ReleaseMinor: "12"
-    Scheduler: default
-    SecurityMode: default
-    Suite: unknown
-    Topology: ha
-    Upgrade: none
-periodic-ci-openshift-assisted-service-release-ocm-2.12-subsystem-kubeapi-aws-periodic:
-    Aggregation: none
-    Architecture: amd64
-    CGroupMode: v2
-    ContainerRuntime: runc
-    FeatureSet: default
-    Installer: assisted
-    JobTier: candidate
-    LayeredProduct: none
-    Network: sdn
-    NetworkAccess: default
-    NetworkStack: ipv4
-    OS: unknown
-    Owner: eng
-    Platform: aws
-    Procedure: none
-    Release: "2.12"
-    ReleaseMajor: "2"
-    ReleaseMinor: "12"
-    Scheduler: default
-    SecurityMode: default
-    Suite: unknown
-    Topology: ha
-    Upgrade: none
-periodic-ci-openshift-assisted-service-release-ocm-2.13-e2e-ai-operator-disconnected-capi-periodic:
-    Aggregation: none
-    Architecture: amd64
-    CGroupMode: v2
-    ContainerRuntime: runc
-    FeatureSet: default
-    Installer: assisted
-    JobTier: candidate
-    LayeredProduct: none
-    Network: sdn
-    NetworkAccess: default
-    NetworkStack: ipv4
-    OS: unknown
-    Owner: eng
-    Procedure: none
-    Release: "2.13"
-    ReleaseMajor: "2"
-    ReleaseMinor: "13"
-    Scheduler: default
-    SecurityMode: default
-    Suite: unknown
-    Topology: ha
-    Upgrade: none
-periodic-ci-openshift-assisted-service-release-ocm-2.13-e2e-ai-operator-ztp-3masters-periodic:
-    Aggregation: none
-    Architecture: amd64
-    CGroupMode: v2
-    ContainerRuntime: runc
-    FeatureSet: default
-    Installer: assisted
-    JobTier: candidate
-    LayeredProduct: none
-    Network: sdn
-    NetworkAccess: default
-    NetworkStack: ipv4
-    OS: unknown
-    Owner: eng
-    Procedure: none
-    Release: "2.13"
-    ReleaseMajor: "2"
-    ReleaseMinor: "13"
-    Scheduler: default
-    SecurityMode: default
-    Suite: unknown
-    Topology: ha
-    Upgrade: none
-periodic-ci-openshift-assisted-service-release-ocm-2.13-e2e-ai-operator-ztp-capi-periodic:
-    Aggregation: none
-    Architecture: amd64
-    CGroupMode: v2
-    ContainerRuntime: runc
-    FeatureSet: default
-    Installer: assisted
-    JobTier: candidate
-    LayeredProduct: none
-    Network: sdn
-    NetworkAccess: default
-    NetworkStack: ipv4
-    OS: unknown
-    Owner: eng
-    Procedure: none
-    Release: "2.13"
-    ReleaseMajor: "2"
-    ReleaseMinor: "13"
-    Scheduler: default
-    SecurityMode: default
-    Suite: unknown
-    Topology: ha
-    Upgrade: none
-periodic-ci-openshift-assisted-service-release-ocm-2.13-e2e-ai-operator-ztp-disconnected-periodic:
-    Aggregation: none
-    Architecture: amd64
-    CGroupMode: v2
-    ContainerRuntime: runc
-    FeatureSet: default
-    Installer: assisted
-    JobTier: candidate
-    LayeredProduct: none
-    Network: sdn
-    NetworkAccess: default
-    NetworkStack: ipv4
-    OS: unknown
-    Owner: eng
-    Procedure: none
-    Release: "2.13"
-    ReleaseMajor: "2"
-    ReleaseMinor: "13"
-    Scheduler: default
-    SecurityMode: default
-    Suite: unknown
-    Topology: ha
-    Upgrade: none
-periodic-ci-openshift-assisted-service-release-ocm-2.13-e2e-ai-operator-ztp-node-labels-periodic:
-    Aggregation: none
-    Architecture: amd64
-    CGroupMode: v2
-    ContainerRuntime: runc
-    FeatureSet: default
-    Installer: assisted
-    JobTier: candidate
-    LayeredProduct: none
-    Network: sdn
-    NetworkAccess: default
-    NetworkStack: ipv4
-    OS: unknown
-    Owner: eng
-    Procedure: none
-    Release: "2.13"
-    ReleaseMajor: "2"
-    ReleaseMinor: "13"
-    Scheduler: default
-    SecurityMode: default
-    Suite: unknown
-    Topology: ha
-    Upgrade: none
-periodic-ci-openshift-assisted-service-release-ocm-2.13-e2e-ai-operator-ztp-periodic:
-    Aggregation: none
-    Architecture: amd64
-    CGroupMode: v2
-    ContainerRuntime: runc
-    FeatureSet: default
-    Installer: assisted
-    JobTier: candidate
-    LayeredProduct: none
-    Network: sdn
-    NetworkAccess: default
-    NetworkStack: ipv4
-    OS: unknown
-    Owner: eng
-    Procedure: none
-    Release: "2.13"
-    ReleaseMajor: "2"
-    ReleaseMinor: "13"
-    Scheduler: default
-    SecurityMode: default
-    Suite: unknown
-    Topology: ha
-    Upgrade: none
-periodic-ci-openshift-assisted-service-release-ocm-2.13-e2e-ai-operator-ztp-remove-node-periodic:
-    Aggregation: none
-    Architecture: amd64
-    CGroupMode: v2
-    ContainerRuntime: runc
-    FeatureSet: default
-    Installer: assisted
-    JobTier: candidate
-    LayeredProduct: none
-    Network: sdn
-    NetworkAccess: default
-    NetworkStack: ipv4
-    OS: unknown
-    Owner: eng
-    Procedure: none
-    Release: "2.13"
-    ReleaseMajor: "2"
-    ReleaseMinor: "13"
-    Scheduler: default
-    SecurityMode: default
-    Suite: unknown
-    Topology: ha
-    Upgrade: none
-periodic-ci-openshift-assisted-service-release-ocm-2.13-e2e-ai-operator-ztp-sno-day2-workers-late-binding-periodic:
-    Aggregation: none
-    Architecture: amd64
-    CGroupMode: v2
-    ContainerRuntime: runc
-    FeatureSet: default
-    Installer: assisted
-    JobTier: candidate
-    LayeredProduct: none
-    Network: sdn
-    NetworkAccess: default
-    NetworkStack: ipv4
-    OS: unknown
-    Owner: eng
-    Procedure: none
-    Release: "2.13"
-    ReleaseMajor: "2"
-    ReleaseMinor: "13"
-    Scheduler: default
-    SecurityMode: default
-    Suite: unknown
-    Topology: single
-    Upgrade: none
-periodic-ci-openshift-assisted-service-release-ocm-2.13-e2e-ai-operator-ztp-sno-day2-workers-periodic:
-    Aggregation: none
-    Architecture: amd64
-    CGroupMode: v2
-    ContainerRuntime: runc
-    FeatureSet: default
-    Installer: assisted
-    JobTier: candidate
-    LayeredProduct: none
-    Network: sdn
-    NetworkAccess: default
-    NetworkStack: ipv4
-    OS: unknown
-    Owner: eng
-    Procedure: none
-    Release: "2.13"
-    ReleaseMajor: "2"
-    ReleaseMinor: "13"
-    Scheduler: default
-    SecurityMode: default
-    Suite: unknown
-    Topology: single
     Upgrade: none
 periodic-ci-openshift-assisted-service-release-ocm-2.13-mirror-nightly-image:
     Aggregation: none
@@ -8351,261 +8052,6 @@ periodic-ci-openshift-assisted-service-release-ocm-2.13-mirror-nightly-image-el8
     Suite: unknown
     Topology: ha
     Upgrade: none
-periodic-ci-openshift-assisted-service-release-ocm-2.13-subsystem-aws-periodic:
-    Aggregation: none
-    Architecture: amd64
-    CGroupMode: v2
-    ContainerRuntime: runc
-    FeatureSet: default
-    Installer: assisted
-    JobTier: candidate
-    LayeredProduct: none
-    Network: sdn
-    NetworkAccess: default
-    NetworkStack: ipv4
-    OS: unknown
-    Owner: eng
-    Platform: aws
-    Procedure: none
-    Release: "2.13"
-    ReleaseMajor: "2"
-    ReleaseMinor: "13"
-    Scheduler: default
-    SecurityMode: default
-    Suite: unknown
-    Topology: ha
-    Upgrade: none
-periodic-ci-openshift-assisted-service-release-ocm-2.13-subsystem-kubeapi-aws-periodic:
-    Aggregation: none
-    Architecture: amd64
-    CGroupMode: v2
-    ContainerRuntime: runc
-    FeatureSet: default
-    Installer: assisted
-    JobTier: candidate
-    LayeredProduct: none
-    Network: sdn
-    NetworkAccess: default
-    NetworkStack: ipv4
-    OS: unknown
-    Owner: eng
-    Platform: aws
-    Procedure: none
-    Release: "2.13"
-    ReleaseMajor: "2"
-    ReleaseMinor: "13"
-    Scheduler: default
-    SecurityMode: default
-    Suite: unknown
-    Topology: ha
-    Upgrade: none
-periodic-ci-openshift-assisted-service-release-ocm-2.14-e2e-ai-operator-disconnected-capi-periodic:
-    Aggregation: none
-    Architecture: amd64
-    CGroupMode: v2
-    ContainerRuntime: runc
-    FeatureSet: default
-    Installer: assisted
-    JobTier: candidate
-    LayeredProduct: none
-    Network: sdn
-    NetworkAccess: default
-    NetworkStack: ipv4
-    OS: unknown
-    Owner: eng
-    Procedure: none
-    Release: "2.14"
-    ReleaseMajor: "2"
-    ReleaseMinor: "14"
-    Scheduler: default
-    SecurityMode: default
-    Suite: unknown
-    Topology: ha
-    Upgrade: none
-periodic-ci-openshift-assisted-service-release-ocm-2.14-e2e-ai-operator-ztp-3masters-periodic:
-    Aggregation: none
-    Architecture: amd64
-    CGroupMode: v2
-    ContainerRuntime: runc
-    FeatureSet: default
-    Installer: assisted
-    JobTier: candidate
-    LayeredProduct: none
-    Network: sdn
-    NetworkAccess: default
-    NetworkStack: ipv4
-    OS: unknown
-    Owner: eng
-    Procedure: none
-    Release: "2.14"
-    ReleaseMajor: "2"
-    ReleaseMinor: "14"
-    Scheduler: default
-    SecurityMode: default
-    Suite: unknown
-    Topology: ha
-    Upgrade: none
-periodic-ci-openshift-assisted-service-release-ocm-2.14-e2e-ai-operator-ztp-capi-periodic:
-    Aggregation: none
-    Architecture: amd64
-    CGroupMode: v2
-    ContainerRuntime: runc
-    FeatureSet: default
-    Installer: assisted
-    JobTier: candidate
-    LayeredProduct: none
-    Network: sdn
-    NetworkAccess: default
-    NetworkStack: ipv4
-    OS: unknown
-    Owner: eng
-    Procedure: none
-    Release: "2.14"
-    ReleaseMajor: "2"
-    ReleaseMinor: "14"
-    Scheduler: default
-    SecurityMode: default
-    Suite: unknown
-    Topology: ha
-    Upgrade: none
-periodic-ci-openshift-assisted-service-release-ocm-2.14-e2e-ai-operator-ztp-disconnected-periodic:
-    Aggregation: none
-    Architecture: amd64
-    CGroupMode: v2
-    ContainerRuntime: runc
-    FeatureSet: default
-    Installer: assisted
-    JobTier: candidate
-    LayeredProduct: none
-    Network: sdn
-    NetworkAccess: default
-    NetworkStack: ipv4
-    OS: unknown
-    Owner: eng
-    Procedure: none
-    Release: "2.14"
-    ReleaseMajor: "2"
-    ReleaseMinor: "14"
-    Scheduler: default
-    SecurityMode: default
-    Suite: unknown
-    Topology: ha
-    Upgrade: none
-periodic-ci-openshift-assisted-service-release-ocm-2.14-e2e-ai-operator-ztp-node-labels-periodic:
-    Aggregation: none
-    Architecture: amd64
-    CGroupMode: v2
-    ContainerRuntime: runc
-    FeatureSet: default
-    Installer: assisted
-    JobTier: candidate
-    LayeredProduct: none
-    Network: sdn
-    NetworkAccess: default
-    NetworkStack: ipv4
-    OS: unknown
-    Owner: eng
-    Procedure: none
-    Release: "2.14"
-    ReleaseMajor: "2"
-    ReleaseMinor: "14"
-    Scheduler: default
-    SecurityMode: default
-    Suite: unknown
-    Topology: ha
-    Upgrade: none
-periodic-ci-openshift-assisted-service-release-ocm-2.14-e2e-ai-operator-ztp-periodic:
-    Aggregation: none
-    Architecture: amd64
-    CGroupMode: v2
-    ContainerRuntime: runc
-    FeatureSet: default
-    Installer: assisted
-    JobTier: candidate
-    LayeredProduct: none
-    Network: sdn
-    NetworkAccess: default
-    NetworkStack: ipv4
-    OS: unknown
-    Owner: eng
-    Procedure: none
-    Release: "2.14"
-    ReleaseMajor: "2"
-    ReleaseMinor: "14"
-    Scheduler: default
-    SecurityMode: default
-    Suite: unknown
-    Topology: ha
-    Upgrade: none
-periodic-ci-openshift-assisted-service-release-ocm-2.14-e2e-ai-operator-ztp-remove-node-periodic:
-    Aggregation: none
-    Architecture: amd64
-    CGroupMode: v2
-    ContainerRuntime: runc
-    FeatureSet: default
-    Installer: assisted
-    JobTier: candidate
-    LayeredProduct: none
-    Network: sdn
-    NetworkAccess: default
-    NetworkStack: ipv4
-    OS: unknown
-    Owner: eng
-    Procedure: none
-    Release: "2.14"
-    ReleaseMajor: "2"
-    ReleaseMinor: "14"
-    Scheduler: default
-    SecurityMode: default
-    Suite: unknown
-    Topology: ha
-    Upgrade: none
-periodic-ci-openshift-assisted-service-release-ocm-2.14-e2e-ai-operator-ztp-sno-day2-workers-late-binding-periodic:
-    Aggregation: none
-    Architecture: amd64
-    CGroupMode: v2
-    ContainerRuntime: runc
-    FeatureSet: default
-    Installer: assisted
-    JobTier: candidate
-    LayeredProduct: none
-    Network: sdn
-    NetworkAccess: default
-    NetworkStack: ipv4
-    OS: unknown
-    Owner: eng
-    Procedure: none
-    Release: "2.14"
-    ReleaseMajor: "2"
-    ReleaseMinor: "14"
-    Scheduler: default
-    SecurityMode: default
-    Suite: unknown
-    Topology: single
-    Upgrade: none
-periodic-ci-openshift-assisted-service-release-ocm-2.14-e2e-ai-operator-ztp-sno-day2-workers-periodic:
-    Aggregation: none
-    Architecture: amd64
-    CGroupMode: v2
-    ContainerRuntime: runc
-    FeatureSet: default
-    Installer: assisted
-    JobTier: candidate
-    LayeredProduct: none
-    Network: sdn
-    NetworkAccess: default
-    NetworkStack: ipv4
-    OS: unknown
-    Owner: eng
-    Procedure: none
-    Release: "2.14"
-    ReleaseMajor: "2"
-    ReleaseMinor: "14"
-    Scheduler: default
-    SecurityMode: default
-    Suite: unknown
-    Topology: single
-    Upgrade: none
 periodic-ci-openshift-assisted-service-release-ocm-2.14-mirror-nightly-image:
     Aggregation: none
     Architecture: amd64
@@ -8651,261 +8097,6 @@ periodic-ci-openshift-assisted-service-release-ocm-2.14-mirror-nightly-image-el8
     SecurityMode: default
     Suite: unknown
     Topology: ha
-    Upgrade: none
-periodic-ci-openshift-assisted-service-release-ocm-2.14-subsystem-aws-periodic:
-    Aggregation: none
-    Architecture: amd64
-    CGroupMode: v2
-    ContainerRuntime: runc
-    FeatureSet: default
-    Installer: assisted
-    JobTier: candidate
-    LayeredProduct: none
-    Network: sdn
-    NetworkAccess: default
-    NetworkStack: ipv4
-    OS: unknown
-    Owner: eng
-    Platform: aws
-    Procedure: none
-    Release: "2.14"
-    ReleaseMajor: "2"
-    ReleaseMinor: "14"
-    Scheduler: default
-    SecurityMode: default
-    Suite: unknown
-    Topology: ha
-    Upgrade: none
-periodic-ci-openshift-assisted-service-release-ocm-2.14-subsystem-kubeapi-aws-periodic:
-    Aggregation: none
-    Architecture: amd64
-    CGroupMode: v2
-    ContainerRuntime: runc
-    FeatureSet: default
-    Installer: assisted
-    JobTier: candidate
-    LayeredProduct: none
-    Network: sdn
-    NetworkAccess: default
-    NetworkStack: ipv4
-    OS: unknown
-    Owner: eng
-    Platform: aws
-    Procedure: none
-    Release: "2.14"
-    ReleaseMajor: "2"
-    ReleaseMinor: "14"
-    Scheduler: default
-    SecurityMode: default
-    Suite: unknown
-    Topology: ha
-    Upgrade: none
-periodic-ci-openshift-assisted-service-release-ocm-2.15-e2e-ai-operator-disconnected-capi-periodic:
-    Aggregation: none
-    Architecture: amd64
-    CGroupMode: v2
-    ContainerRuntime: runc
-    FeatureSet: default
-    Installer: assisted
-    JobTier: candidate
-    LayeredProduct: none
-    Network: sdn
-    NetworkAccess: default
-    NetworkStack: ipv4
-    OS: unknown
-    Owner: eng
-    Procedure: none
-    Release: "2.15"
-    ReleaseMajor: "2"
-    ReleaseMinor: "15"
-    Scheduler: default
-    SecurityMode: default
-    Suite: unknown
-    Topology: ha
-    Upgrade: none
-periodic-ci-openshift-assisted-service-release-ocm-2.15-e2e-ai-operator-ztp-3masters-periodic:
-    Aggregation: none
-    Architecture: amd64
-    CGroupMode: v2
-    ContainerRuntime: runc
-    FeatureSet: default
-    Installer: assisted
-    JobTier: candidate
-    LayeredProduct: none
-    Network: sdn
-    NetworkAccess: default
-    NetworkStack: ipv4
-    OS: unknown
-    Owner: eng
-    Procedure: none
-    Release: "2.15"
-    ReleaseMajor: "2"
-    ReleaseMinor: "15"
-    Scheduler: default
-    SecurityMode: default
-    Suite: unknown
-    Topology: ha
-    Upgrade: none
-periodic-ci-openshift-assisted-service-release-ocm-2.15-e2e-ai-operator-ztp-capi-periodic:
-    Aggregation: none
-    Architecture: amd64
-    CGroupMode: v2
-    ContainerRuntime: runc
-    FeatureSet: default
-    Installer: assisted
-    JobTier: candidate
-    LayeredProduct: none
-    Network: sdn
-    NetworkAccess: default
-    NetworkStack: ipv4
-    OS: unknown
-    Owner: eng
-    Procedure: none
-    Release: "2.15"
-    ReleaseMajor: "2"
-    ReleaseMinor: "15"
-    Scheduler: default
-    SecurityMode: default
-    Suite: unknown
-    Topology: ha
-    Upgrade: none
-periodic-ci-openshift-assisted-service-release-ocm-2.15-e2e-ai-operator-ztp-disconnected-periodic:
-    Aggregation: none
-    Architecture: amd64
-    CGroupMode: v2
-    ContainerRuntime: runc
-    FeatureSet: default
-    Installer: assisted
-    JobTier: candidate
-    LayeredProduct: none
-    Network: sdn
-    NetworkAccess: default
-    NetworkStack: ipv4
-    OS: unknown
-    Owner: eng
-    Procedure: none
-    Release: "2.15"
-    ReleaseMajor: "2"
-    ReleaseMinor: "15"
-    Scheduler: default
-    SecurityMode: default
-    Suite: unknown
-    Topology: ha
-    Upgrade: none
-periodic-ci-openshift-assisted-service-release-ocm-2.15-e2e-ai-operator-ztp-node-labels-periodic:
-    Aggregation: none
-    Architecture: amd64
-    CGroupMode: v2
-    ContainerRuntime: runc
-    FeatureSet: default
-    Installer: assisted
-    JobTier: candidate
-    LayeredProduct: none
-    Network: sdn
-    NetworkAccess: default
-    NetworkStack: ipv4
-    OS: unknown
-    Owner: eng
-    Procedure: none
-    Release: "2.15"
-    ReleaseMajor: "2"
-    ReleaseMinor: "15"
-    Scheduler: default
-    SecurityMode: default
-    Suite: unknown
-    Topology: ha
-    Upgrade: none
-periodic-ci-openshift-assisted-service-release-ocm-2.15-e2e-ai-operator-ztp-periodic:
-    Aggregation: none
-    Architecture: amd64
-    CGroupMode: v2
-    ContainerRuntime: runc
-    FeatureSet: default
-    Installer: assisted
-    JobTier: candidate
-    LayeredProduct: none
-    Network: sdn
-    NetworkAccess: default
-    NetworkStack: ipv4
-    OS: unknown
-    Owner: eng
-    Procedure: none
-    Release: "2.15"
-    ReleaseMajor: "2"
-    ReleaseMinor: "15"
-    Scheduler: default
-    SecurityMode: default
-    Suite: unknown
-    Topology: ha
-    Upgrade: none
-periodic-ci-openshift-assisted-service-release-ocm-2.15-e2e-ai-operator-ztp-remove-node-periodic:
-    Aggregation: none
-    Architecture: amd64
-    CGroupMode: v2
-    ContainerRuntime: runc
-    FeatureSet: default
-    Installer: assisted
-    JobTier: candidate
-    LayeredProduct: none
-    Network: sdn
-    NetworkAccess: default
-    NetworkStack: ipv4
-    OS: unknown
-    Owner: eng
-    Procedure: none
-    Release: "2.15"
-    ReleaseMajor: "2"
-    ReleaseMinor: "15"
-    Scheduler: default
-    SecurityMode: default
-    Suite: unknown
-    Topology: ha
-    Upgrade: none
-periodic-ci-openshift-assisted-service-release-ocm-2.15-e2e-ai-operator-ztp-sno-day2-workers-late-binding-periodic:
-    Aggregation: none
-    Architecture: amd64
-    CGroupMode: v2
-    ContainerRuntime: runc
-    FeatureSet: default
-    Installer: assisted
-    JobTier: candidate
-    LayeredProduct: none
-    Network: sdn
-    NetworkAccess: default
-    NetworkStack: ipv4
-    OS: unknown
-    Owner: eng
-    Procedure: none
-    Release: "2.15"
-    ReleaseMajor: "2"
-    ReleaseMinor: "15"
-    Scheduler: default
-    SecurityMode: default
-    Suite: unknown
-    Topology: single
-    Upgrade: none
-periodic-ci-openshift-assisted-service-release-ocm-2.15-e2e-ai-operator-ztp-sno-day2-workers-periodic:
-    Aggregation: none
-    Architecture: amd64
-    CGroupMode: v2
-    ContainerRuntime: runc
-    FeatureSet: default
-    Installer: assisted
-    JobTier: candidate
-    LayeredProduct: none
-    Network: sdn
-    NetworkAccess: default
-    NetworkStack: ipv4
-    OS: unknown
-    Owner: eng
-    Procedure: none
-    Release: "2.15"
-    ReleaseMajor: "2"
-    ReleaseMinor: "15"
-    Scheduler: default
-    SecurityMode: default
-    Suite: unknown
-    Topology: single
     Upgrade: none
 periodic-ci-openshift-assisted-service-release-ocm-2.15-mirror-nightly-image:
     Aggregation: none
@@ -8953,261 +8144,6 @@ periodic-ci-openshift-assisted-service-release-ocm-2.15-mirror-nightly-image-el8
     Suite: unknown
     Topology: ha
     Upgrade: none
-periodic-ci-openshift-assisted-service-release-ocm-2.15-subsystem-aws-periodic:
-    Aggregation: none
-    Architecture: amd64
-    CGroupMode: v2
-    ContainerRuntime: runc
-    FeatureSet: default
-    Installer: assisted
-    JobTier: candidate
-    LayeredProduct: none
-    Network: sdn
-    NetworkAccess: default
-    NetworkStack: ipv4
-    OS: unknown
-    Owner: eng
-    Platform: aws
-    Procedure: none
-    Release: "2.15"
-    ReleaseMajor: "2"
-    ReleaseMinor: "15"
-    Scheduler: default
-    SecurityMode: default
-    Suite: unknown
-    Topology: ha
-    Upgrade: none
-periodic-ci-openshift-assisted-service-release-ocm-2.15-subsystem-kubeapi-aws-periodic:
-    Aggregation: none
-    Architecture: amd64
-    CGroupMode: v2
-    ContainerRuntime: runc
-    FeatureSet: default
-    Installer: assisted
-    JobTier: candidate
-    LayeredProduct: none
-    Network: sdn
-    NetworkAccess: default
-    NetworkStack: ipv4
-    OS: unknown
-    Owner: eng
-    Platform: aws
-    Procedure: none
-    Release: "2.15"
-    ReleaseMajor: "2"
-    ReleaseMinor: "15"
-    Scheduler: default
-    SecurityMode: default
-    Suite: unknown
-    Topology: ha
-    Upgrade: none
-periodic-ci-openshift-assisted-service-release-ocm-2.16-e2e-ai-operator-disconnected-capi-periodic:
-    Aggregation: none
-    Architecture: amd64
-    CGroupMode: v2
-    ContainerRuntime: runc
-    FeatureSet: default
-    Installer: assisted
-    JobTier: candidate
-    LayeredProduct: none
-    Network: sdn
-    NetworkAccess: default
-    NetworkStack: ipv4
-    OS: unknown
-    Owner: eng
-    Procedure: none
-    Release: "2.16"
-    ReleaseMajor: "2"
-    ReleaseMinor: "16"
-    Scheduler: default
-    SecurityMode: default
-    Suite: unknown
-    Topology: ha
-    Upgrade: none
-periodic-ci-openshift-assisted-service-release-ocm-2.16-e2e-ai-operator-ztp-3masters-periodic:
-    Aggregation: none
-    Architecture: amd64
-    CGroupMode: v2
-    ContainerRuntime: runc
-    FeatureSet: default
-    Installer: assisted
-    JobTier: candidate
-    LayeredProduct: none
-    Network: sdn
-    NetworkAccess: default
-    NetworkStack: ipv4
-    OS: unknown
-    Owner: eng
-    Procedure: none
-    Release: "2.16"
-    ReleaseMajor: "2"
-    ReleaseMinor: "16"
-    Scheduler: default
-    SecurityMode: default
-    Suite: unknown
-    Topology: ha
-    Upgrade: none
-periodic-ci-openshift-assisted-service-release-ocm-2.16-e2e-ai-operator-ztp-capi-periodic:
-    Aggregation: none
-    Architecture: amd64
-    CGroupMode: v2
-    ContainerRuntime: runc
-    FeatureSet: default
-    Installer: assisted
-    JobTier: candidate
-    LayeredProduct: none
-    Network: sdn
-    NetworkAccess: default
-    NetworkStack: ipv4
-    OS: unknown
-    Owner: eng
-    Procedure: none
-    Release: "2.16"
-    ReleaseMajor: "2"
-    ReleaseMinor: "16"
-    Scheduler: default
-    SecurityMode: default
-    Suite: unknown
-    Topology: ha
-    Upgrade: none
-periodic-ci-openshift-assisted-service-release-ocm-2.16-e2e-ai-operator-ztp-disconnected-periodic:
-    Aggregation: none
-    Architecture: amd64
-    CGroupMode: v2
-    ContainerRuntime: runc
-    FeatureSet: default
-    Installer: assisted
-    JobTier: candidate
-    LayeredProduct: none
-    Network: sdn
-    NetworkAccess: default
-    NetworkStack: ipv4
-    OS: unknown
-    Owner: eng
-    Procedure: none
-    Release: "2.16"
-    ReleaseMajor: "2"
-    ReleaseMinor: "16"
-    Scheduler: default
-    SecurityMode: default
-    Suite: unknown
-    Topology: ha
-    Upgrade: none
-periodic-ci-openshift-assisted-service-release-ocm-2.16-e2e-ai-operator-ztp-node-labels-periodic:
-    Aggregation: none
-    Architecture: amd64
-    CGroupMode: v2
-    ContainerRuntime: runc
-    FeatureSet: default
-    Installer: assisted
-    JobTier: candidate
-    LayeredProduct: none
-    Network: sdn
-    NetworkAccess: default
-    NetworkStack: ipv4
-    OS: unknown
-    Owner: eng
-    Procedure: none
-    Release: "2.16"
-    ReleaseMajor: "2"
-    ReleaseMinor: "16"
-    Scheduler: default
-    SecurityMode: default
-    Suite: unknown
-    Topology: ha
-    Upgrade: none
-periodic-ci-openshift-assisted-service-release-ocm-2.16-e2e-ai-operator-ztp-periodic:
-    Aggregation: none
-    Architecture: amd64
-    CGroupMode: v2
-    ContainerRuntime: runc
-    FeatureSet: default
-    Installer: assisted
-    JobTier: candidate
-    LayeredProduct: none
-    Network: sdn
-    NetworkAccess: default
-    NetworkStack: ipv4
-    OS: unknown
-    Owner: eng
-    Procedure: none
-    Release: "2.16"
-    ReleaseMajor: "2"
-    ReleaseMinor: "16"
-    Scheduler: default
-    SecurityMode: default
-    Suite: unknown
-    Topology: ha
-    Upgrade: none
-periodic-ci-openshift-assisted-service-release-ocm-2.16-e2e-ai-operator-ztp-remove-node-periodic:
-    Aggregation: none
-    Architecture: amd64
-    CGroupMode: v2
-    ContainerRuntime: runc
-    FeatureSet: default
-    Installer: assisted
-    JobTier: candidate
-    LayeredProduct: none
-    Network: sdn
-    NetworkAccess: default
-    NetworkStack: ipv4
-    OS: unknown
-    Owner: eng
-    Procedure: none
-    Release: "2.16"
-    ReleaseMajor: "2"
-    ReleaseMinor: "16"
-    Scheduler: default
-    SecurityMode: default
-    Suite: unknown
-    Topology: ha
-    Upgrade: none
-periodic-ci-openshift-assisted-service-release-ocm-2.16-e2e-ai-operator-ztp-sno-day2-workers-late-binding-periodic:
-    Aggregation: none
-    Architecture: amd64
-    CGroupMode: v2
-    ContainerRuntime: runc
-    FeatureSet: default
-    Installer: assisted
-    JobTier: candidate
-    LayeredProduct: none
-    Network: sdn
-    NetworkAccess: default
-    NetworkStack: ipv4
-    OS: unknown
-    Owner: eng
-    Procedure: none
-    Release: "2.16"
-    ReleaseMajor: "2"
-    ReleaseMinor: "16"
-    Scheduler: default
-    SecurityMode: default
-    Suite: unknown
-    Topology: single
-    Upgrade: none
-periodic-ci-openshift-assisted-service-release-ocm-2.16-e2e-ai-operator-ztp-sno-day2-workers-periodic:
-    Aggregation: none
-    Architecture: amd64
-    CGroupMode: v2
-    ContainerRuntime: runc
-    FeatureSet: default
-    Installer: assisted
-    JobTier: candidate
-    LayeredProduct: none
-    Network: sdn
-    NetworkAccess: default
-    NetworkStack: ipv4
-    OS: unknown
-    Owner: eng
-    Procedure: none
-    Release: "2.16"
-    ReleaseMajor: "2"
-    ReleaseMinor: "16"
-    Scheduler: default
-    SecurityMode: default
-    Suite: unknown
-    Topology: single
-    Upgrade: none
 periodic-ci-openshift-assisted-service-release-ocm-2.16-mirror-nightly-image:
     Aggregation: none
     Architecture: amd64
@@ -9245,54 +8181,6 @@ periodic-ci-openshift-assisted-service-release-ocm-2.16-mirror-nightly-image-el8
     NetworkStack: ipv4
     OS: unknown
     Owner: eng
-    Procedure: none
-    Release: "2.16"
-    ReleaseMajor: "2"
-    ReleaseMinor: "16"
-    Scheduler: default
-    SecurityMode: default
-    Suite: unknown
-    Topology: ha
-    Upgrade: none
-periodic-ci-openshift-assisted-service-release-ocm-2.16-subsystem-aws-periodic:
-    Aggregation: none
-    Architecture: amd64
-    CGroupMode: v2
-    ContainerRuntime: runc
-    FeatureSet: default
-    Installer: assisted
-    JobTier: candidate
-    LayeredProduct: none
-    Network: sdn
-    NetworkAccess: default
-    NetworkStack: ipv4
-    OS: unknown
-    Owner: eng
-    Platform: aws
-    Procedure: none
-    Release: "2.16"
-    ReleaseMajor: "2"
-    ReleaseMinor: "16"
-    Scheduler: default
-    SecurityMode: default
-    Suite: unknown
-    Topology: ha
-    Upgrade: none
-periodic-ci-openshift-assisted-service-release-ocm-2.16-subsystem-kubeapi-aws-periodic:
-    Aggregation: none
-    Architecture: amd64
-    CGroupMode: v2
-    ContainerRuntime: runc
-    FeatureSet: default
-    Installer: assisted
-    JobTier: candidate
-    LayeredProduct: none
-    Network: sdn
-    NetworkAccess: default
-    NetworkStack: ipv4
-    OS: unknown
-    Owner: eng
-    Platform: aws
     Procedure: none
     Release: "2.16"
     ReleaseMajor: "2"
@@ -9622,6 +8510,30 @@ periodic-ci-openshift-assisted-test-infra-backplane-5.0-e2e-metal-assisted-ha-ku
     Release: "5.0"
     ReleaseMajor: "5"
     ReleaseMinor: "0"
+    Scheduler: default
+    SecurityMode: default
+    Suite: unknown
+    Topology: ha
+    Upgrade: none
+periodic-ci-openshift-assisted-test-infra-backplane-5.1-e2e-metal-assisted-ha-kube-api-5-1-periodic:
+    Aggregation: none
+    Architecture: amd64
+    CGroupMode: v2
+    ContainerRuntime: crun
+    FeatureSet: default
+    Installer: assisted
+    JobTier: candidate
+    LayeredProduct: none
+    Network: ovn
+    NetworkAccess: default
+    NetworkStack: ipv4
+    OS: rhcos10
+    Owner: eng
+    Platform: metal
+    Procedure: none
+    Release: "5.1"
+    ReleaseMajor: "5"
+    ReleaseMinor: "1"
     Scheduler: default
     SecurityMode: default
     Suite: unknown
@@ -10268,174 +9180,6 @@ periodic-ci-openshift-assisted-test-infra-master-e2e-vsphere-assisted-umlb-5-1-p
     Owner: eng
     Platform: vsphere
     Procedure: none
-    Scheduler: default
-    SecurityMode: default
-    Suite: unknown
-    Topology: ha
-    Upgrade: none
-periodic-ci-openshift-assisted-test-infra-release-ocm-2.12-e2e-metal-assisted-ha-kube-api-ipv4-4-17-periodic:
-    Aggregation: none
-    Architecture: amd64
-    CGroupMode: v2
-    ContainerRuntime: runc
-    FeatureSet: default
-    Installer: assisted
-    JobTier: candidate
-    LayeredProduct: none
-    Network: sdn
-    NetworkAccess: default
-    NetworkStack: ipv4
-    OS: unknown
-    Owner: eng
-    Platform: metal
-    Procedure: none
-    Release: "2.12"
-    ReleaseMajor: "2"
-    ReleaseMinor: "12"
-    Scheduler: default
-    SecurityMode: default
-    Suite: unknown
-    Topology: ha
-    Upgrade: none
-periodic-ci-openshift-assisted-test-infra-release-ocm-2.12-e2e-metal-assisted-ha-kube-api-ipv6-4-17-periodic:
-    Aggregation: none
-    Architecture: amd64
-    CGroupMode: v2
-    ContainerRuntime: runc
-    FeatureSet: default
-    Installer: assisted
-    JobTier: candidate
-    LayeredProduct: none
-    Network: sdn
-    NetworkAccess: default
-    NetworkStack: ipv6
-    OS: unknown
-    Owner: eng
-    Platform: metal
-    Procedure: none
-    Release: "2.12"
-    ReleaseMajor: "2"
-    ReleaseMinor: "12"
-    Scheduler: default
-    SecurityMode: default
-    Suite: unknown
-    Topology: ha
-    Upgrade: none
-periodic-ci-openshift-assisted-test-infra-release-ocm-2.13-e2e-metal-assisted-ha-kube-api-ipv4-4-18-periodic:
-    Aggregation: none
-    Architecture: amd64
-    CGroupMode: v2
-    ContainerRuntime: runc
-    FeatureSet: default
-    Installer: assisted
-    JobTier: candidate
-    LayeredProduct: none
-    Network: sdn
-    NetworkAccess: default
-    NetworkStack: ipv4
-    OS: unknown
-    Owner: eng
-    Platform: metal
-    Procedure: none
-    Release: "2.13"
-    ReleaseMajor: "2"
-    ReleaseMinor: "13"
-    Scheduler: default
-    SecurityMode: default
-    Suite: unknown
-    Topology: ha
-    Upgrade: none
-periodic-ci-openshift-assisted-test-infra-release-ocm-2.13-e2e-metal-assisted-ha-kube-api-ipv6-4-17-periodic:
-    Aggregation: none
-    Architecture: amd64
-    CGroupMode: v2
-    ContainerRuntime: runc
-    FeatureSet: default
-    Installer: assisted
-    JobTier: candidate
-    LayeredProduct: none
-    Network: sdn
-    NetworkAccess: default
-    NetworkStack: ipv6
-    OS: unknown
-    Owner: eng
-    Platform: metal
-    Procedure: none
-    Release: "2.13"
-    ReleaseMajor: "2"
-    ReleaseMinor: "13"
-    Scheduler: default
-    SecurityMode: default
-    Suite: unknown
-    Topology: ha
-    Upgrade: none
-periodic-ci-openshift-assisted-test-infra-release-ocm-2.14-e2e-metal-assisted-ha-kube-api-4-19-periodic:
-    Aggregation: none
-    Architecture: amd64
-    CGroupMode: v2
-    ContainerRuntime: runc
-    FeatureSet: default
-    Installer: assisted
-    JobTier: candidate
-    LayeredProduct: none
-    Network: sdn
-    NetworkAccess: default
-    NetworkStack: ipv4
-    OS: unknown
-    Owner: eng
-    Platform: metal
-    Procedure: none
-    Release: "2.14"
-    ReleaseMajor: "2"
-    ReleaseMinor: "14"
-    Scheduler: default
-    SecurityMode: default
-    Suite: unknown
-    Topology: ha
-    Upgrade: none
-periodic-ci-openshift-assisted-test-infra-release-ocm-2.15-e2e-metal-assisted-ha-kube-api-4-20-periodic:
-    Aggregation: none
-    Architecture: amd64
-    CGroupMode: v2
-    ContainerRuntime: runc
-    FeatureSet: default
-    Installer: assisted
-    JobTier: candidate
-    LayeredProduct: none
-    Network: sdn
-    NetworkAccess: default
-    NetworkStack: ipv4
-    OS: unknown
-    Owner: eng
-    Platform: metal
-    Procedure: none
-    Release: "2.15"
-    ReleaseMajor: "2"
-    ReleaseMinor: "15"
-    Scheduler: default
-    SecurityMode: default
-    Suite: unknown
-    Topology: ha
-    Upgrade: none
-periodic-ci-openshift-assisted-test-infra-release-ocm-2.16-e2e-metal-assisted-ha-kube-api-4-21-periodic:
-    Aggregation: none
-    Architecture: amd64
-    CGroupMode: v2
-    ContainerRuntime: runc
-    FeatureSet: default
-    Installer: assisted
-    JobTier: candidate
-    LayeredProduct: none
-    Network: sdn
-    NetworkAccess: default
-    NetworkStack: ipv4
-    OS: unknown
-    Owner: eng
-    Platform: metal
-    Procedure: none
-    Release: "2.16"
-    ReleaseMajor: "2"
-    ReleaseMinor: "16"
     Scheduler: default
     SecurityMode: default
     Suite: unknown
@@ -38101,7 +36845,7 @@ periodic-ci-openshift-eng-openshift-logging-e2e-tests-main-ocp5.0-nightly-opensh
     Owner: eng
     Platform: gcp
     Procedure: none
-    Release: "6.7"
+    Release: logging-6.7
     ReleaseMajor: "6"
     ReleaseMinor: "7"
     Scheduler: default
@@ -38125,7 +36869,7 @@ periodic-ci-openshift-eng-openshift-logging-e2e-tests-main-ocp5.0-nightly-opensh
     Owner: eng
     Platform: gcp
     Procedure: none
-    Release: "6.7"
+    Release: logging-6.7
     ReleaseMajor: "6"
     ReleaseMinor: "7"
     Scheduler: default
@@ -38149,7 +36893,7 @@ periodic-ci-openshift-eng-openshift-logging-e2e-tests-main-ocp5.1-nightly-opensh
     Owner: eng
     Platform: aws
     Procedure: none
-    Release: "6.7"
+    Release: logging-6.7
     ReleaseMajor: "6"
     ReleaseMinor: "7"
     Scheduler: default
@@ -38173,7 +36917,7 @@ periodic-ci-openshift-eng-openshift-logging-e2e-tests-main-ocp5.1-nightly-opensh
     Owner: eng
     Platform: aws
     Procedure: none
-    Release: "6.7"
+    Release: logging-6.7
     ReleaseMajor: "6"
     ReleaseMinor: "7"
     Scheduler: default
@@ -98376,13 +97120,13 @@ periodic-ci-openshift-online-rosa-e2e-main-ocm-fvt-osd-gcp-staging-ocm-fvt-perio
     Suite: unknown
     Topology: ha
     Upgrade: none
-? periodic-ci-openshift-online-rosa-e2e-main-ocm-fvt-osd-gcp-staging-ocp423-ocm-fvt-periodic-cs-osd-ccs-gcp-marketplace-staging-main
+? periodic-ci-openshift-online-rosa-e2e-main-ocm-fvt-osd-gcp-staging-ocp51-ocm-fvt-periodic-cs-osd-ccs-gcp-marketplace-staging-main
 :   Aggregation: none
     Architecture: amd64
     CGroupMode: v2
     FeatureSet: default
     Installer: ipi
-    JobTier: candidate
+    JobTier: standard
     LayeredProduct: none
     NetworkAccess: default
     NetworkStack: ipv4
@@ -98390,7 +97134,67 @@ periodic-ci-openshift-online-rosa-e2e-main-ocm-fvt-osd-gcp-staging-ocm-fvt-perio
     Owner: service-delivery
     Platform: rosa
     Procedure: none
-    Release: rosa-stage
+    Release: rosa-5.1
+    Scheduler: default
+    SecurityMode: default
+    Suite: unknown
+    Topology: ha
+    Upgrade: none
+periodic-ci-openshift-online-rosa-e2e-main-ocm-fvt-osd-gcp-staging-ocp51-ocm-fvt-periodic-cs-osd-gcp-nx-y-upgrade-staging-main:
+    Aggregation: none
+    Architecture: amd64
+    CGroupMode: v2
+    FeatureSet: default
+    Installer: ipi
+    JobTier: standard
+    LayeredProduct: none
+    NetworkAccess: default
+    NetworkStack: ipv4
+    OS: rhcos9
+    Owner: service-delivery
+    Platform: rosa
+    Procedure: none
+    Release: rosa-5.1
+    Scheduler: default
+    SecurityMode: default
+    Suite: unknown
+    Topology: ha
+    Upgrade: micro
+periodic-ci-openshift-online-rosa-e2e-main-ocm-fvt-osd-gcp-staging-ocp51-ocm-fvt-periodic-cs-osd-gcp-wif-sv-staging-main:
+    Aggregation: none
+    Architecture: amd64
+    CGroupMode: v2
+    FeatureSet: default
+    Installer: ipi
+    JobTier: standard
+    LayeredProduct: none
+    NetworkAccess: default
+    NetworkStack: ipv4
+    OS: rhcos10
+    Owner: service-delivery
+    Platform: rosa
+    Procedure: none
+    Release: rosa-5.1
+    Scheduler: default
+    SecurityMode: default
+    Suite: unknown
+    Topology: ha
+    Upgrade: none
+? periodic-ci-openshift-online-rosa-e2e-main-ocm-fvt-osd-gcp-staging-ocp423-ocm-fvt-periodic-cs-osd-ccs-gcp-marketplace-staging-main
+:   Aggregation: none
+    Architecture: amd64
+    CGroupMode: v2
+    FeatureSet: default
+    Installer: ipi
+    JobTier: standard
+    LayeredProduct: none
+    NetworkAccess: default
+    NetworkStack: ipv4
+    OS: rhcos10
+    Owner: service-delivery
+    Platform: rosa
+    Procedure: none
+    Release: rosa-4.23
     Scheduler: default
     SecurityMode: default
     Suite: unknown
@@ -98402,7 +97206,7 @@ periodic-ci-openshift-online-rosa-e2e-main-ocm-fvt-osd-gcp-staging-ocp423-ocm-fv
     CGroupMode: v2
     FeatureSet: default
     Installer: ipi
-    JobTier: candidate
+    JobTier: standard
     LayeredProduct: none
     NetworkAccess: default
     NetworkStack: ipv4
@@ -98410,7 +97214,7 @@ periodic-ci-openshift-online-rosa-e2e-main-ocm-fvt-osd-gcp-staging-ocp423-ocm-fv
     Owner: service-delivery
     Platform: rosa
     Procedure: none
-    Release: rosa-stage
+    Release: rosa-4.23
     Scheduler: default
     SecurityMode: default
     Suite: unknown
@@ -98422,7 +97226,7 @@ periodic-ci-openshift-online-rosa-e2e-main-ocm-fvt-osd-gcp-staging-ocp423-ocm-fv
     CGroupMode: v2
     FeatureSet: default
     Installer: ipi
-    JobTier: candidate
+    JobTier: standard
     LayeredProduct: none
     NetworkAccess: default
     NetworkStack: ipv4
@@ -98430,7 +97234,7 @@ periodic-ci-openshift-online-rosa-e2e-main-ocm-fvt-osd-gcp-staging-ocp423-ocm-fv
     Owner: service-delivery
     Platform: rosa
     Procedure: none
-    Release: rosa-stage
+    Release: rosa-4.23
     Scheduler: default
     SecurityMode: default
     Suite: unknown
@@ -99082,7 +97886,7 @@ periodic-ci-openshift-online-rosa-e2e-main-ocm-fvt-rosa-classic-staging-ocm-fvt-
     CGroupMode: v2
     FeatureSet: default
     Installer: ipi
-    JobTier: candidate
+    JobTier: standard
     LayeredProduct: none
     NetworkAccess: default
     NetworkStack: ipv4
@@ -99090,7 +97894,7 @@ periodic-ci-openshift-online-rosa-e2e-main-ocm-fvt-rosa-classic-staging-ocm-fvt-
     Owner: service-delivery
     Platform: rosa
     Procedure: none
-    Release: rosa-stage
+    Release: rosa-5.1
     Scheduler: default
     SecurityMode: default
     Suite: unknown
@@ -99102,7 +97906,7 @@ periodic-ci-openshift-online-rosa-e2e-main-ocm-fvt-rosa-classic-staging-ocp51-oc
     CGroupMode: v2
     FeatureSet: default
     Installer: ipi
-    JobTier: candidate
+    JobTier: standard
     LayeredProduct: none
     NetworkAccess: default
     NetworkStack: ipv4
@@ -99110,7 +97914,7 @@ periodic-ci-openshift-online-rosa-e2e-main-ocm-fvt-rosa-classic-staging-ocp51-oc
     Owner: service-delivery
     Platform: rosa
     Procedure: none
-    Release: rosa-stage
+    Release: rosa-5.1
     Scheduler: default
     SecurityMode: default
     Suite: unknown
@@ -99122,7 +97926,7 @@ periodic-ci-openshift-online-rosa-e2e-main-ocm-fvt-rosa-classic-staging-ocp51-oc
     CGroupMode: v2
     FeatureSet: default
     Installer: ipi
-    JobTier: candidate
+    JobTier: standard
     LayeredProduct: none
     NetworkAccess: default
     NetworkStack: ipv4
@@ -99130,7 +97934,7 @@ periodic-ci-openshift-online-rosa-e2e-main-ocm-fvt-rosa-classic-staging-ocp51-oc
     Owner: service-delivery
     Platform: rosa
     Procedure: none
-    Release: rosa-stage
+    Release: rosa-5.1
     Scheduler: default
     SecurityMode: default
     Suite: unknown
@@ -99142,7 +97946,7 @@ periodic-ci-openshift-online-rosa-e2e-main-ocm-fvt-rosa-classic-staging-ocp51-oc
     CGroupMode: v2
     FeatureSet: default
     Installer: ipi
-    JobTier: candidate
+    JobTier: standard
     LayeredProduct: none
     NetworkAccess: default
     NetworkStack: ipv4
@@ -99150,7 +97954,7 @@ periodic-ci-openshift-online-rosa-e2e-main-ocm-fvt-rosa-classic-staging-ocp51-oc
     Owner: service-delivery
     Platform: rosa
     Procedure: none
-    Release: rosa-stage
+    Release: rosa-5.1
     Scheduler: default
     SecurityMode: default
     Suite: unknown
@@ -99162,7 +97966,7 @@ periodic-ci-openshift-online-rosa-e2e-main-ocm-fvt-rosa-classic-staging-ocp51-oc
     CGroupMode: v2
     FeatureSet: default
     Installer: ipi
-    JobTier: candidate
+    JobTier: standard
     LayeredProduct: none
     NetworkAccess: default
     NetworkStack: ipv4
@@ -99170,7 +97974,7 @@ periodic-ci-openshift-online-rosa-e2e-main-ocm-fvt-rosa-classic-staging-ocp51-oc
     Owner: service-delivery
     Platform: rosa
     Procedure: none
-    Release: rosa-stage
+    Release: rosa-5.1
     Scheduler: default
     SecurityMode: default
     Suite: unknown
@@ -99182,7 +97986,7 @@ periodic-ci-openshift-online-rosa-e2e-main-ocm-fvt-rosa-classic-staging-ocp51-oc
     CGroupMode: v2
     FeatureSet: default
     Installer: ipi
-    JobTier: candidate
+    JobTier: standard
     LayeredProduct: none
     NetworkAccess: default
     NetworkStack: ipv4
@@ -99190,7 +97994,7 @@ periodic-ci-openshift-online-rosa-e2e-main-ocm-fvt-rosa-classic-staging-ocp51-oc
     Owner: service-delivery
     Platform: rosa
     Procedure: none
-    Release: rosa-stage
+    Release: rosa-5.1
     Scheduler: default
     SecurityMode: default
     Suite: unknown
@@ -99202,7 +98006,7 @@ periodic-ci-openshift-online-rosa-e2e-main-ocm-fvt-rosa-classic-staging-ocp51-oc
     CGroupMode: v2
     FeatureSet: default
     Installer: ipi
-    JobTier: candidate
+    JobTier: standard
     LayeredProduct: none
     NetworkAccess: default
     NetworkStack: ipv4
@@ -99210,7 +98014,7 @@ periodic-ci-openshift-online-rosa-e2e-main-ocm-fvt-rosa-classic-staging-ocp51-oc
     Owner: service-delivery
     Platform: rosa
     Procedure: none
-    Release: rosa-stage
+    Release: rosa-4.23
     Scheduler: default
     SecurityMode: default
     Suite: unknown
@@ -99222,7 +98026,7 @@ periodic-ci-openshift-online-rosa-e2e-main-ocm-fvt-rosa-classic-staging-ocp51-oc
     CGroupMode: v2
     FeatureSet: default
     Installer: ipi
-    JobTier: candidate
+    JobTier: standard
     LayeredProduct: none
     NetworkAccess: default
     NetworkStack: ipv4
@@ -99230,7 +98034,7 @@ periodic-ci-openshift-online-rosa-e2e-main-ocm-fvt-rosa-classic-staging-ocp51-oc
     Owner: service-delivery
     Platform: rosa
     Procedure: none
-    Release: rosa-stage
+    Release: rosa-4.23
     Scheduler: default
     SecurityMode: default
     Suite: unknown
@@ -99242,7 +98046,7 @@ periodic-ci-openshift-online-rosa-e2e-main-ocm-fvt-rosa-classic-staging-ocp51-oc
     CGroupMode: v2
     FeatureSet: default
     Installer: ipi
-    JobTier: candidate
+    JobTier: standard
     LayeredProduct: none
     NetworkAccess: default
     NetworkStack: ipv4
@@ -99250,7 +98054,7 @@ periodic-ci-openshift-online-rosa-e2e-main-ocm-fvt-rosa-classic-staging-ocp51-oc
     Owner: service-delivery
     Platform: rosa
     Procedure: none
-    Release: rosa-stage
+    Release: rosa-4.23
     Scheduler: default
     SecurityMode: default
     Suite: unknown
@@ -99262,7 +98066,7 @@ periodic-ci-openshift-online-rosa-e2e-main-ocm-fvt-rosa-classic-staging-ocp51-oc
     CGroupMode: v2
     FeatureSet: default
     Installer: ipi
-    JobTier: candidate
+    JobTier: standard
     LayeredProduct: none
     NetworkAccess: default
     NetworkStack: ipv4
@@ -99270,7 +98074,7 @@ periodic-ci-openshift-online-rosa-e2e-main-ocm-fvt-rosa-classic-staging-ocp51-oc
     Owner: service-delivery
     Platform: rosa
     Procedure: none
-    Release: rosa-stage
+    Release: rosa-4.23
     Scheduler: default
     SecurityMode: default
     Suite: unknown
@@ -99282,7 +98086,7 @@ periodic-ci-openshift-online-rosa-e2e-main-ocm-fvt-rosa-classic-staging-ocp51-oc
     CGroupMode: v2
     FeatureSet: default
     Installer: ipi
-    JobTier: candidate
+    JobTier: standard
     LayeredProduct: none
     NetworkAccess: default
     NetworkStack: ipv4
@@ -99290,7 +98094,7 @@ periodic-ci-openshift-online-rosa-e2e-main-ocm-fvt-rosa-classic-staging-ocp51-oc
     Owner: service-delivery
     Platform: rosa
     Procedure: none
-    Release: rosa-stage
+    Release: rosa-4.23
     Scheduler: default
     SecurityMode: default
     Suite: unknown
@@ -99302,7 +98106,7 @@ periodic-ci-openshift-online-rosa-e2e-main-ocm-fvt-rosa-classic-staging-ocp51-oc
     CGroupMode: v2
     FeatureSet: default
     Installer: ipi
-    JobTier: candidate
+    JobTier: standard
     LayeredProduct: none
     NetworkAccess: default
     NetworkStack: ipv4
@@ -99310,7 +98114,7 @@ periodic-ci-openshift-online-rosa-e2e-main-ocm-fvt-rosa-classic-staging-ocp51-oc
     Owner: service-delivery
     Platform: rosa
     Procedure: none
-    Release: rosa-stage
+    Release: rosa-4.23
     Scheduler: default
     SecurityMode: default
     Suite: unknown
@@ -100202,7 +99006,7 @@ periodic-ci-openshift-online-rosa-e2e-main-ocm-fvt-rosa-hcp-staging-ocp51-ocm-fv
     CGroupMode: v2
     FeatureSet: default
     Installer: hypershift
-    JobTier: candidate
+    JobTier: standard
     LayeredProduct: none
     NetworkAccess: default
     NetworkStack: ipv4
@@ -100210,7 +99014,7 @@ periodic-ci-openshift-online-rosa-e2e-main-ocm-fvt-rosa-hcp-staging-ocp51-ocm-fv
     Owner: service-delivery
     Platform: rosa
     Procedure: none
-    Release: rosa-stage
+    Release: rosa-5.1
     Scheduler: default
     SecurityMode: default
     Suite: unknown
@@ -100222,7 +99026,7 @@ periodic-ci-openshift-online-rosa-e2e-main-ocm-fvt-rosa-hcp-staging-ocp51-ocm-fv
     CGroupMode: v2
     FeatureSet: default
     Installer: hypershift
-    JobTier: candidate
+    JobTier: standard
     LayeredProduct: none
     NetworkAccess: default
     NetworkStack: ipv4
@@ -100230,7 +99034,7 @@ periodic-ci-openshift-online-rosa-e2e-main-ocm-fvt-rosa-hcp-staging-ocp51-ocm-fv
     Owner: service-delivery
     Platform: rosa
     Procedure: none
-    Release: rosa-stage
+    Release: rosa-5.1
     Scheduler: default
     SecurityMode: default
     Suite: unknown
@@ -100242,7 +99046,7 @@ periodic-ci-openshift-online-rosa-e2e-main-ocm-fvt-rosa-hcp-staging-ocp51-ocm-fv
     CGroupMode: v2
     FeatureSet: default
     Installer: hypershift
-    JobTier: candidate
+    JobTier: standard
     LayeredProduct: none
     NetworkAccess: default
     NetworkStack: ipv4
@@ -100250,7 +99054,7 @@ periodic-ci-openshift-online-rosa-e2e-main-ocm-fvt-rosa-hcp-staging-ocp51-ocm-fv
     Owner: service-delivery
     Platform: rosa
     Procedure: none
-    Release: rosa-stage
+    Release: rosa-5.1
     Scheduler: default
     SecurityMode: default
     Suite: unknown
@@ -100262,7 +99066,7 @@ periodic-ci-openshift-online-rosa-e2e-main-ocm-fvt-rosa-hcp-staging-ocp51-ocm-fv
     CGroupMode: v2
     FeatureSet: default
     Installer: hypershift
-    JobTier: candidate
+    JobTier: standard
     LayeredProduct: none
     NetworkAccess: default
     NetworkStack: ipv4
@@ -100270,7 +99074,7 @@ periodic-ci-openshift-online-rosa-e2e-main-ocm-fvt-rosa-hcp-staging-ocp51-ocm-fv
     Owner: service-delivery
     Platform: rosa
     Procedure: none
-    Release: rosa-stage
+    Release: rosa-5.1
     Scheduler: default
     SecurityMode: default
     Suite: unknown
@@ -100282,7 +99086,7 @@ periodic-ci-openshift-online-rosa-e2e-main-ocm-fvt-rosa-hcp-staging-ocp51-ocm-fv
     CGroupMode: v2
     FeatureSet: default
     Installer: hypershift
-    JobTier: candidate
+    JobTier: standard
     LayeredProduct: none
     NetworkAccess: default
     NetworkStack: ipv4
@@ -100290,7 +99094,7 @@ periodic-ci-openshift-online-rosa-e2e-main-ocm-fvt-rosa-hcp-staging-ocp51-ocm-fv
     Owner: service-delivery
     Platform: rosa
     Procedure: none
-    Release: rosa-stage
+    Release: rosa-5.1
     Scheduler: default
     SecurityMode: default
     Suite: unknown
@@ -100302,7 +99106,7 @@ periodic-ci-openshift-online-rosa-e2e-main-ocm-fvt-rosa-hcp-staging-ocp51-ocm-fv
     CGroupMode: v2
     FeatureSet: default
     Installer: hypershift
-    JobTier: candidate
+    JobTier: standard
     LayeredProduct: none
     NetworkAccess: default
     NetworkStack: ipv4
@@ -100310,7 +99114,7 @@ periodic-ci-openshift-online-rosa-e2e-main-ocm-fvt-rosa-hcp-staging-ocp51-ocm-fv
     Owner: service-delivery
     Platform: rosa
     Procedure: none
-    Release: rosa-stage
+    Release: rosa-5.1
     Scheduler: default
     SecurityMode: default
     Suite: unknown
@@ -100322,7 +99126,7 @@ periodic-ci-openshift-online-rosa-e2e-main-ocm-fvt-rosa-hcp-staging-ocp51-ocm-fv
     CGroupMode: v2
     FeatureSet: default
     Installer: hypershift
-    JobTier: candidate
+    JobTier: standard
     LayeredProduct: none
     NetworkAccess: default
     NetworkStack: ipv4
@@ -100330,7 +99134,7 @@ periodic-ci-openshift-online-rosa-e2e-main-ocm-fvt-rosa-hcp-staging-ocp51-ocm-fv
     Owner: service-delivery
     Platform: rosa
     Procedure: none
-    Release: rosa-stage
+    Release: rosa-5.1
     Scheduler: default
     SecurityMode: default
     Suite: unknown
@@ -100342,7 +99146,7 @@ periodic-ci-openshift-online-rosa-e2e-main-ocm-fvt-rosa-hcp-staging-ocp51-ocm-fv
     CGroupMode: v2
     FeatureSet: default
     Installer: hypershift
-    JobTier: candidate
+    JobTier: standard
     LayeredProduct: none
     NetworkAccess: default
     NetworkStack: ipv4
@@ -100350,7 +99154,7 @@ periodic-ci-openshift-online-rosa-e2e-main-ocm-fvt-rosa-hcp-staging-ocp51-ocm-fv
     Owner: service-delivery
     Platform: rosa
     Procedure: none
-    Release: rosa-stage
+    Release: rosa-5.1
     Scheduler: default
     SecurityMode: default
     Suite: unknown
@@ -100362,7 +99166,7 @@ periodic-ci-openshift-online-rosa-e2e-main-ocm-fvt-rosa-hcp-staging-ocp51-ocm-fv
     CGroupMode: v2
     FeatureSet: default
     Installer: hypershift
-    JobTier: candidate
+    JobTier: standard
     LayeredProduct: none
     NetworkAccess: default
     NetworkStack: ipv4
@@ -100370,7 +99174,7 @@ periodic-ci-openshift-online-rosa-e2e-main-ocm-fvt-rosa-hcp-staging-ocp51-ocm-fv
     Owner: service-delivery
     Platform: rosa
     Procedure: none
-    Release: rosa-stage
+    Release: rosa-5.1
     Scheduler: default
     SecurityMode: default
     Suite: unknown
@@ -100382,7 +99186,7 @@ periodic-ci-openshift-online-rosa-e2e-main-ocm-fvt-rosa-hcp-staging-ocp51-ocm-fv
     CGroupMode: v2
     FeatureSet: default
     Installer: hypershift
-    JobTier: candidate
+    JobTier: standard
     LayeredProduct: none
     NetworkAccess: default
     NetworkStack: ipv4
@@ -100390,7 +99194,7 @@ periodic-ci-openshift-online-rosa-e2e-main-ocm-fvt-rosa-hcp-staging-ocp51-ocm-fv
     Owner: service-delivery
     Platform: rosa
     Procedure: none
-    Release: rosa-stage
+    Release: rosa-5.1
     Scheduler: default
     SecurityMode: default
     Suite: unknown
@@ -100402,7 +99206,7 @@ periodic-ci-openshift-online-rosa-e2e-main-ocm-fvt-rosa-hcp-staging-ocp51-ocm-fv
     CGroupMode: v2
     FeatureSet: default
     Installer: hypershift
-    JobTier: candidate
+    JobTier: standard
     LayeredProduct: none
     NetworkAccess: default
     NetworkStack: ipv4
@@ -100410,7 +99214,7 @@ periodic-ci-openshift-online-rosa-e2e-main-ocm-fvt-rosa-hcp-staging-ocp51-ocm-fv
     Owner: service-delivery
     Platform: rosa
     Procedure: none
-    Release: rosa-stage
+    Release: rosa-5.1
     Scheduler: default
     SecurityMode: default
     Suite: unknown
@@ -100422,7 +99226,7 @@ periodic-ci-openshift-online-rosa-e2e-main-ocm-fvt-rosa-hcp-staging-ocp51-ocm-fv
     CGroupMode: v2
     FeatureSet: default
     Installer: hypershift
-    JobTier: candidate
+    JobTier: standard
     LayeredProduct: none
     NetworkAccess: default
     NetworkStack: ipv4
@@ -100430,7 +99234,7 @@ periodic-ci-openshift-online-rosa-e2e-main-ocm-fvt-rosa-hcp-staging-ocp51-ocm-fv
     Owner: service-delivery
     Platform: rosa
     Procedure: none
-    Release: rosa-stage
+    Release: rosa-5.1
     Scheduler: default
     SecurityMode: default
     Suite: unknown
@@ -100442,7 +99246,7 @@ periodic-ci-openshift-online-rosa-e2e-main-ocm-fvt-rosa-hcp-staging-ocp51-ocm-fv
     CGroupMode: v2
     FeatureSet: default
     Installer: hypershift
-    JobTier: candidate
+    JobTier: standard
     LayeredProduct: none
     NetworkAccess: default
     NetworkStack: ipv4
@@ -100450,7 +99254,7 @@ periodic-ci-openshift-online-rosa-e2e-main-ocm-fvt-rosa-hcp-staging-ocp51-ocm-fv
     Owner: service-delivery
     Platform: rosa
     Procedure: none
-    Release: rosa-stage
+    Release: rosa-5.1
     Scheduler: default
     SecurityMode: default
     Suite: unknown
@@ -100462,7 +99266,7 @@ periodic-ci-openshift-online-rosa-e2e-main-ocm-fvt-rosa-hcp-staging-ocp51-ocm-fv
     CGroupMode: v2
     FeatureSet: default
     Installer: hypershift
-    JobTier: candidate
+    JobTier: standard
     LayeredProduct: none
     NetworkAccess: default
     NetworkStack: ipv4
@@ -100470,7 +99274,7 @@ periodic-ci-openshift-online-rosa-e2e-main-ocm-fvt-rosa-hcp-staging-ocp51-ocm-fv
     Owner: service-delivery
     Platform: rosa
     Procedure: none
-    Release: rosa-stage
+    Release: rosa-5.1
     Scheduler: default
     SecurityMode: default
     Suite: unknown
@@ -100482,7 +99286,7 @@ periodic-ci-openshift-online-rosa-e2e-main-ocm-fvt-rosa-hcp-staging-ocp51-ocm-fv
     CGroupMode: v2
     FeatureSet: default
     Installer: hypershift
-    JobTier: candidate
+    JobTier: standard
     LayeredProduct: none
     NetworkAccess: default
     NetworkStack: ipv4
@@ -100490,7 +99294,7 @@ periodic-ci-openshift-online-rosa-e2e-main-ocm-fvt-rosa-hcp-staging-ocp51-ocm-fv
     Owner: service-delivery
     Platform: rosa
     Procedure: none
-    Release: rosa-stage
+    Release: rosa-5.1
     Scheduler: default
     SecurityMode: default
     Suite: unknown
@@ -100502,7 +99306,7 @@ periodic-ci-openshift-online-rosa-e2e-main-ocm-fvt-rosa-hcp-staging-ocp51-ocm-fv
     CGroupMode: v2
     FeatureSet: default
     Installer: hypershift
-    JobTier: candidate
+    JobTier: standard
     LayeredProduct: none
     NetworkAccess: default
     NetworkStack: ipv4
@@ -100510,7 +99314,7 @@ periodic-ci-openshift-online-rosa-e2e-main-ocm-fvt-rosa-hcp-staging-ocp51-ocm-fv
     Owner: service-delivery
     Platform: rosa
     Procedure: none
-    Release: rosa-stage
+    Release: rosa-5.1
     Scheduler: default
     SecurityMode: default
     Suite: unknown
@@ -100522,7 +99326,7 @@ periodic-ci-openshift-online-rosa-e2e-main-ocm-fvt-rosa-hcp-staging-ocp423-ocm-f
     CGroupMode: v2
     FeatureSet: default
     Installer: hypershift
-    JobTier: candidate
+    JobTier: standard
     LayeredProduct: none
     NetworkAccess: default
     NetworkStack: ipv4
@@ -100530,7 +99334,7 @@ periodic-ci-openshift-online-rosa-e2e-main-ocm-fvt-rosa-hcp-staging-ocp423-ocm-f
     Owner: service-delivery
     Platform: rosa
     Procedure: none
-    Release: rosa-stage
+    Release: rosa-4.23
     Scheduler: default
     SecurityMode: default
     Suite: unknown
@@ -100542,7 +99346,7 @@ periodic-ci-openshift-online-rosa-e2e-main-ocm-fvt-rosa-hcp-staging-ocp423-ocm-f
     CGroupMode: v2
     FeatureSet: default
     Installer: hypershift
-    JobTier: candidate
+    JobTier: standard
     LayeredProduct: none
     NetworkAccess: default
     NetworkStack: ipv4
@@ -100550,7 +99354,7 @@ periodic-ci-openshift-online-rosa-e2e-main-ocm-fvt-rosa-hcp-staging-ocp423-ocm-f
     Owner: service-delivery
     Platform: rosa
     Procedure: none
-    Release: rosa-stage
+    Release: rosa-4.23
     Scheduler: default
     SecurityMode: default
     Suite: unknown
@@ -100562,7 +99366,7 @@ periodic-ci-openshift-online-rosa-e2e-main-ocm-fvt-rosa-hcp-staging-ocp423-ocm-f
     CGroupMode: v2
     FeatureSet: default
     Installer: hypershift
-    JobTier: candidate
+    JobTier: standard
     LayeredProduct: none
     NetworkAccess: default
     NetworkStack: ipv4
@@ -100570,7 +99374,7 @@ periodic-ci-openshift-online-rosa-e2e-main-ocm-fvt-rosa-hcp-staging-ocp423-ocm-f
     Owner: service-delivery
     Platform: rosa
     Procedure: none
-    Release: rosa-stage
+    Release: rosa-4.23
     Scheduler: default
     SecurityMode: default
     Suite: unknown
@@ -100582,7 +99386,7 @@ periodic-ci-openshift-online-rosa-e2e-main-ocm-fvt-rosa-hcp-staging-ocp423-ocm-f
     CGroupMode: v2
     FeatureSet: default
     Installer: hypershift
-    JobTier: candidate
+    JobTier: standard
     LayeredProduct: none
     NetworkAccess: default
     NetworkStack: ipv4
@@ -100590,7 +99394,7 @@ periodic-ci-openshift-online-rosa-e2e-main-ocm-fvt-rosa-hcp-staging-ocp423-ocm-f
     Owner: service-delivery
     Platform: rosa
     Procedure: none
-    Release: rosa-stage
+    Release: rosa-4.23
     Scheduler: default
     SecurityMode: default
     Suite: unknown
@@ -100602,7 +99406,7 @@ periodic-ci-openshift-online-rosa-e2e-main-ocm-fvt-rosa-hcp-staging-ocp423-ocm-f
     CGroupMode: v2
     FeatureSet: default
     Installer: hypershift
-    JobTier: candidate
+    JobTier: standard
     LayeredProduct: none
     NetworkAccess: default
     NetworkStack: ipv4
@@ -100610,7 +99414,7 @@ periodic-ci-openshift-online-rosa-e2e-main-ocm-fvt-rosa-hcp-staging-ocp423-ocm-f
     Owner: service-delivery
     Platform: rosa
     Procedure: none
-    Release: rosa-stage
+    Release: rosa-4.23
     Scheduler: default
     SecurityMode: default
     Suite: unknown
@@ -100622,7 +99426,7 @@ periodic-ci-openshift-online-rosa-e2e-main-ocm-fvt-rosa-hcp-staging-ocp423-ocm-f
     CGroupMode: v2
     FeatureSet: default
     Installer: hypershift
-    JobTier: candidate
+    JobTier: standard
     LayeredProduct: none
     NetworkAccess: default
     NetworkStack: ipv4
@@ -100630,7 +99434,7 @@ periodic-ci-openshift-online-rosa-e2e-main-ocm-fvt-rosa-hcp-staging-ocp423-ocm-f
     Owner: service-delivery
     Platform: rosa
     Procedure: none
-    Release: rosa-stage
+    Release: rosa-4.23
     Scheduler: default
     SecurityMode: default
     Suite: unknown
@@ -100642,7 +99446,7 @@ periodic-ci-openshift-online-rosa-e2e-main-ocm-fvt-rosa-hcp-staging-ocp423-ocm-f
     CGroupMode: v2
     FeatureSet: default
     Installer: hypershift
-    JobTier: candidate
+    JobTier: standard
     LayeredProduct: none
     NetworkAccess: default
     NetworkStack: ipv4
@@ -100650,7 +99454,7 @@ periodic-ci-openshift-online-rosa-e2e-main-ocm-fvt-rosa-hcp-staging-ocp423-ocm-f
     Owner: service-delivery
     Platform: rosa
     Procedure: none
-    Release: rosa-stage
+    Release: rosa-4.23
     Scheduler: default
     SecurityMode: default
     Suite: unknown
@@ -100662,7 +99466,7 @@ periodic-ci-openshift-online-rosa-e2e-main-ocm-fvt-rosa-hcp-staging-ocp423-ocm-f
     CGroupMode: v2
     FeatureSet: default
     Installer: hypershift
-    JobTier: candidate
+    JobTier: standard
     LayeredProduct: none
     NetworkAccess: default
     NetworkStack: ipv4
@@ -100670,7 +99474,7 @@ periodic-ci-openshift-online-rosa-e2e-main-ocm-fvt-rosa-hcp-staging-ocp423-ocm-f
     Owner: service-delivery
     Platform: rosa
     Procedure: none
-    Release: rosa-stage
+    Release: rosa-4.23
     Scheduler: default
     SecurityMode: default
     Suite: unknown
@@ -100682,7 +99486,7 @@ periodic-ci-openshift-online-rosa-e2e-main-ocm-fvt-rosa-hcp-staging-ocp423-ocm-f
     CGroupMode: v2
     FeatureSet: default
     Installer: hypershift
-    JobTier: candidate
+    JobTier: standard
     LayeredProduct: none
     NetworkAccess: default
     NetworkStack: ipv4
@@ -100690,7 +99494,7 @@ periodic-ci-openshift-online-rosa-e2e-main-ocm-fvt-rosa-hcp-staging-ocp423-ocm-f
     Owner: service-delivery
     Platform: rosa
     Procedure: none
-    Release: rosa-stage
+    Release: rosa-4.23
     Scheduler: default
     SecurityMode: default
     Suite: unknown
@@ -100702,7 +99506,7 @@ periodic-ci-openshift-online-rosa-e2e-main-ocm-fvt-rosa-hcp-staging-ocp423-ocm-f
     CGroupMode: v2
     FeatureSet: default
     Installer: hypershift
-    JobTier: candidate
+    JobTier: standard
     LayeredProduct: none
     NetworkAccess: default
     NetworkStack: ipv4
@@ -100710,7 +99514,7 @@ periodic-ci-openshift-online-rosa-e2e-main-ocm-fvt-rosa-hcp-staging-ocp423-ocm-f
     Owner: service-delivery
     Platform: rosa
     Procedure: none
-    Release: rosa-stage
+    Release: rosa-4.23
     Scheduler: default
     SecurityMode: default
     Suite: unknown
@@ -100722,7 +99526,7 @@ periodic-ci-openshift-online-rosa-e2e-main-ocm-fvt-rosa-hcp-staging-ocp423-ocm-f
     CGroupMode: v2
     FeatureSet: default
     Installer: hypershift
-    JobTier: candidate
+    JobTier: standard
     LayeredProduct: none
     NetworkAccess: default
     NetworkStack: ipv4
@@ -100730,7 +99534,7 @@ periodic-ci-openshift-online-rosa-e2e-main-ocm-fvt-rosa-hcp-staging-ocp423-ocm-f
     Owner: service-delivery
     Platform: rosa
     Procedure: none
-    Release: rosa-stage
+    Release: rosa-4.23
     Scheduler: default
     SecurityMode: default
     Suite: unknown
@@ -100742,7 +99546,7 @@ periodic-ci-openshift-online-rosa-e2e-main-ocm-fvt-rosa-hcp-staging-ocp423-ocm-f
     CGroupMode: v2
     FeatureSet: default
     Installer: hypershift
-    JobTier: candidate
+    JobTier: standard
     LayeredProduct: none
     NetworkAccess: default
     NetworkStack: ipv4
@@ -100750,7 +99554,7 @@ periodic-ci-openshift-online-rosa-e2e-main-ocm-fvt-rosa-hcp-staging-ocp423-ocm-f
     Owner: service-delivery
     Platform: rosa
     Procedure: none
-    Release: rosa-stage
+    Release: rosa-4.23
     Scheduler: default
     SecurityMode: default
     Suite: unknown
@@ -100762,7 +99566,7 @@ periodic-ci-openshift-online-rosa-e2e-main-ocm-fvt-rosa-hcp-staging-ocp423-ocm-f
     CGroupMode: v2
     FeatureSet: default
     Installer: hypershift
-    JobTier: candidate
+    JobTier: standard
     LayeredProduct: none
     NetworkAccess: default
     NetworkStack: ipv4
@@ -100770,7 +99574,7 @@ periodic-ci-openshift-online-rosa-e2e-main-ocm-fvt-rosa-hcp-staging-ocp423-ocm-f
     Owner: service-delivery
     Platform: rosa
     Procedure: none
-    Release: rosa-stage
+    Release: rosa-4.23
     Scheduler: default
     SecurityMode: default
     Suite: unknown
@@ -100782,7 +99586,7 @@ periodic-ci-openshift-online-rosa-e2e-main-ocm-fvt-rosa-hcp-staging-ocp423-ocm-f
     CGroupMode: v2
     FeatureSet: default
     Installer: hypershift
-    JobTier: candidate
+    JobTier: standard
     LayeredProduct: none
     NetworkAccess: default
     NetworkStack: ipv4
@@ -100790,7 +99594,7 @@ periodic-ci-openshift-online-rosa-e2e-main-ocm-fvt-rosa-hcp-staging-ocp423-ocm-f
     Owner: service-delivery
     Platform: rosa
     Procedure: none
-    Release: rosa-stage
+    Release: rosa-4.23
     Scheduler: default
     SecurityMode: default
     Suite: unknown
@@ -100802,7 +99606,7 @@ periodic-ci-openshift-online-rosa-e2e-main-ocm-fvt-rosa-hcp-staging-ocp423-ocm-f
     CGroupMode: v2
     FeatureSet: default
     Installer: hypershift
-    JobTier: candidate
+    JobTier: standard
     LayeredProduct: none
     NetworkAccess: default
     NetworkStack: ipv4
@@ -100810,7 +99614,7 @@ periodic-ci-openshift-online-rosa-e2e-main-ocm-fvt-rosa-hcp-staging-ocp423-ocm-f
     Owner: service-delivery
     Platform: rosa
     Procedure: none
-    Release: rosa-stage
+    Release: rosa-4.23
     Scheduler: default
     SecurityMode: default
     Suite: unknown
@@ -100822,7 +99626,7 @@ periodic-ci-openshift-online-rosa-e2e-main-ocm-fvt-rosa-hcp-staging-ocp423-ocm-f
     CGroupMode: v2
     FeatureSet: default
     Installer: hypershift
-    JobTier: candidate
+    JobTier: standard
     LayeredProduct: none
     NetworkAccess: default
     NetworkStack: ipv4
@@ -100830,7 +99634,7 @@ periodic-ci-openshift-online-rosa-e2e-main-ocm-fvt-rosa-hcp-staging-ocp423-ocm-f
     Owner: service-delivery
     Platform: rosa
     Procedure: none
-    Release: rosa-stage
+    Release: rosa-4.23
     Scheduler: default
     SecurityMode: default
     Suite: unknown
@@ -357614,7 +356418,7 @@ periodic-ci-openshift-release-main-nightly-5.1-e2e-rosa-hcp-ovn:
     ContainerRuntime: crun
     FeatureSet: default
     Installer: hypershift
-    JobTier: candidate
+    JobTier: standard
     LayeredProduct: none
     Network: ovn
     NetworkAccess: default
@@ -357623,7 +356427,7 @@ periodic-ci-openshift-release-main-nightly-5.1-e2e-rosa-hcp-ovn:
     Owner: service-delivery
     Platform: rosa
     Procedure: none
-    Release: rosa-stage
+    Release: rosa-5.1
     ReleaseMajor: "5"
     ReleaseMinor: "1"
     Scheduler: default
