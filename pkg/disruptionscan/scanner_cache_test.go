@@ -16,7 +16,6 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"golang.org/x/sync/semaphore"
-	"golang.org/x/sync/singleflight"
 
 	"github.com/openshift/sippy/pkg/api"
 	v1 "github.com/openshift/sippy/pkg/apis/sippy/v1"
@@ -410,7 +409,7 @@ func TestScannerCoalescesConcurrentMisses(t *testing.T) {
 
 func TestCoalesce(t *testing.T) {
 	t.Run("a canceled caller stops waiting while the load finishes for others", func(t *testing.T) {
-		var g singleflight.Group
+		var l loadLimiter
 		started, unblock := make(chan struct{}), make(chan struct{})
 		// The shared load fails if it inherits the first caller's cancellation.
 		load := func(ctx context.Context) (int, error) {
@@ -421,7 +420,7 @@ func TestCoalesce(t *testing.T) {
 		ctx, cancel := context.WithCancel(context.Background())
 		leader := make(chan error)
 		go func() {
-			_, err := coalesce(ctx, &g, "k", load)
+			_, err := coalesce(ctx, &l, "k", load)
 			leader <- err
 		}()
 		<-started
@@ -434,7 +433,7 @@ func TestCoalesce(t *testing.T) {
 		}
 		follower := make(chan result)
 		go func() {
-			v, err := coalesce(context.Background(), &g, "k", func(context.Context) (int, error) { return 0, errors.New("not shared") })
+			v, err := coalesce(context.Background(), &l, "k", func(context.Context) (int, error) { return 0, errors.New("not shared") })
 			follower <- result{v, err}
 		}()
 		time.Sleep(20 * time.Millisecond)
@@ -444,16 +443,36 @@ func TestCoalesce(t *testing.T) {
 		assert.Equal(t, 7, got.v, "the follower shares the load the canceled caller started")
 	})
 
+	t.Run("a shared load ends at the limiter's timeout after its caller leaves", func(t *testing.T) {
+		l := loadLimiter{timeout: 20 * time.Millisecond}
+		loadErr := make(chan error, 1)
+		load := func(ctx context.Context) (int, error) {
+			<-ctx.Done()
+			loadErr <- ctx.Err()
+			return 0, ctx.Err()
+		}
+		ctx, cancel := context.WithCancel(context.Background())
+		cancel()
+		_, err := coalesce(ctx, &l, "k", load)
+		assert.ErrorIs(t, err, context.Canceled, "the caller stops waiting at once")
+		select {
+		case err := <-loadErr:
+			assert.ErrorIs(t, err, context.DeadlineExceeded, "the detached load gets its own deadline")
+		case <-time.After(5 * time.Second):
+			t.Fatal("the detached load outlived the limiter's timeout")
+		}
+	})
+
 	t.Run("errors are shared", func(t *testing.T) {
-		var g singleflight.Group
+		var l loadLimiter
 		boom := errors.New("boom")
-		_, err := coalesce(context.Background(), &g, "k", func(context.Context) (int, error) { return 0, boom })
+		_, err := coalesce(context.Background(), &l, "k", func(context.Context) (int, error) { return 0, boom })
 		assert.ErrorIs(t, err, boom)
 	})
 
 	// Without recovery, singleflight re-panics on its own goroutine and this test binary crashes.
 	t.Run("a panicking load fails every concurrent caller", func(t *testing.T) {
-		var g singleflight.Group
+		var l loadLimiter
 		started, unblock := make(chan struct{}), make(chan struct{})
 		load := func(context.Context) (int, error) {
 			close(started)
@@ -463,13 +482,13 @@ func TestCoalesce(t *testing.T) {
 		const callers = 3
 		errs := make(chan error, callers)
 		go func() {
-			_, err := coalesce(context.Background(), &g, "k", load)
+			_, err := coalesce(context.Background(), &l, "k", load)
 			errs <- err
 		}()
 		<-started
 		for range callers - 1 {
 			go func() {
-				_, err := coalesce(context.Background(), &g, "k", func(context.Context) (int, error) { return 0, errors.New("not shared") })
+				_, err := coalesce(context.Background(), &l, "k", func(context.Context) (int, error) { return 0, errors.New("not shared") })
 				errs <- err
 			}()
 		}

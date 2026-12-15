@@ -40,7 +40,7 @@ func NewBigQueryScanner(client *bq.Client, cfg Config) (*Scanner, error) {
 		loadReportDates: loader.reportDates,
 		loadInput:       loader.input,
 		now:             time.Now,
-		loads:           loadLimiter{inputSlots: semaphore.NewWeighted(maxConcurrentInputLoads)},
+		loads:           loadLimiter{inputSlots: semaphore.NewWeighted(maxConcurrentInputLoads), timeout: sharedLoadTimeout},
 	}, nil
 }
 

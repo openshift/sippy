@@ -717,7 +717,8 @@ the `disruptionTracking` capability that is in development on the report date. S
 response has `cached: true` and keeps its original `generated_at`. A current scan is cached until
 the next UTC midnight, or for at most 15 minutes when any release's data is missing or incomplete,
 so rows that land later on the same report date are picked up. Concurrent identical requests share
-one computation. A current scan ignores report dates after today.
+one computation, which continues if the request that started it ends but is limited to five
+minutes. A current scan ignores report dates after today.
 
 The response gives an overall `status` (only `no_qualifying_change` asserts that complete, fresh
 data showed nothing), per-release coverage and freshness, ranked qualifying `series` with their

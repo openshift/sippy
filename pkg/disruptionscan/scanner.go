@@ -36,6 +36,11 @@ const releasesFlightKey = "DisruptionScanReleases"
 // burst of distinct scans cannot fan out across BigQuery.
 const maxConcurrentInputLoads = 4
 
+// sharedLoadTimeout bounds a coalesced load, including any wait for an input slot. A shared load
+// outlives the caller that started it, so without its own deadline a slow BigQuery could keep
+// abandoned loads holding input slots indefinitely.
+const sharedLoadTimeout = 5 * time.Minute
+
 var (
 	// currentScanCacheOptions expires a current scan at the next UTC midnight. Freshness compares the
 	// report date with today's date, so an entry must not outlive the day it was computed on. A new
@@ -87,6 +92,8 @@ type loadLimiter struct {
 	inflight singleflight.Group
 	// inputSlots bounds concurrent input loads; nil leaves them unbounded.
 	inputSlots *semaphore.Weighted
+	// timeout bounds each shared load; zero leaves them unbounded.
+	timeout time.Duration
 }
 
 // input loads a plan's rows once an input slot is free.
@@ -101,19 +108,25 @@ func (l *loadLimiter) input(ctx context.Context, plan Plan, load inputLoaderFunc
 }
 
 // coalesce runs load once for concurrent callers passing the same key. load runs detached from the
-// first caller's cancellation, since other callers may be waiting on it; each caller still stops
-// waiting when its own context ends. A panic in load becomes an error for every caller: DoChan
-// re-panics on a goroutine nothing can recover, which would crash the server instead of failing
-// the requests that shared the load.
-func coalesce[T any](ctx context.Context, g *singleflight.Group, key string, load func(context.Context) (T, error)) (T, error) {
+// first caller's cancellation, since other callers may be waiting on it, but within the limiter's
+// timeout; each caller still stops waiting when its own context ends. A panic in load becomes an
+// error for every caller: DoChan re-panics on a goroutine nothing can recover, which would crash
+// the server instead of failing the requests that shared the load.
+func coalesce[T any](ctx context.Context, l *loadLimiter, key string, load func(context.Context) (T, error)) (T, error) {
 	var zero T
-	ch := g.DoChan(key, func() (v any, err error) {
+	ch := l.inflight.DoChan(key, func() (v any, err error) {
 		defer func() {
 			if r := recover(); r != nil {
 				err = fmt.Errorf("coalesced load %q panicked: %v\n%s", key, r, debug.Stack())
 			}
 		}()
-		return load(context.WithoutCancel(ctx))
+		loadCtx := context.WithoutCancel(ctx)
+		if l.timeout > 0 {
+			var cancel context.CancelFunc
+			loadCtx, cancel = context.WithTimeout(loadCtx, l.timeout)
+			defer cancel()
+		}
+		return load(loadCtx)
 	})
 	select {
 	case <-ctx.Done():
@@ -209,7 +222,7 @@ func (s *Scanner) Scan(ctx context.Context, req Request) (Scan, error) {
 		return Scan{}, requestErrorf("as_of %s is in the future", req.AsOf)
 	}
 
-	releases, err := coalesce(ctx, &s.loads.inflight, releasesFlightKey, s.loadReleases)
+	releases, err := coalesce(ctx, &s.loads, releasesFlightKey, s.loadReleases)
 	if err != nil {
 		return Scan{}, fmt.Errorf("unable to load releases: %w", err)
 	}
@@ -255,7 +268,7 @@ func (s *Scanner) Scan(ctx context.Context, req Request) (Scan, error) {
 	if err != nil {
 		return Scan{}, fmt.Errorf("unable to encode disruption scan cache key: %w", err)
 	}
-	return coalesce(ctx, &s.loads.inflight, string(cacheKey), func(ctx context.Context) (Scan, error) {
+	return coalesce(ctx, &s.loads, string(cacheKey), func(ctx context.Context) (Scan, error) {
 		generated := false
 		scan, errs := api.GetDataFromCacheOrGenerate(ctx, s.cache, opts, spec,
 			func(ctx context.Context) (Scan, []error) {
@@ -332,7 +345,7 @@ func (s *Scanner) reportDates(ctx context.Context, tracked []string, asOf *civil
 	if err != nil {
 		return ReportDates{}, fmt.Errorf("unable to encode report dates cache key: %w", err)
 	}
-	dates, err := coalesce(ctx, &s.loads.inflight, string(cacheKey), func(ctx context.Context) (ReportDates, error) {
+	dates, err := coalesce(ctx, &s.loads, string(cacheKey), func(ctx context.Context) (ReportDates, error) {
 		dates, errs := api.GetDataFromCacheOrGenerate(ctx, s.cache, reportDatesCacheOptions, spec,
 			func(ctx context.Context) (ReportDates, []error) {
 				dates, err := s.loadReportDates(ctx, tracked, asOf)
