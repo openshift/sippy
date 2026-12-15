@@ -367,6 +367,11 @@ func TestPreferredIsIndependentOfRowOrder(t *testing.T) {
 		r.JobRuns, r.Relevance, r.Values = jobRuns, relevance, p
 		return r
 	}
+	from := func(fromRelease, upgradeType string, p Percentiles) PercentileRow {
+		r := with(100, 10, p)
+		r.FromRelease, r.Key.UpgradeType = fromRelease, upgradeType
+		return r
+	}
 	quiet, loud := Percentiles{P50: 1, P75: 1, P95: 1}, Percentiles{P50: 9, P75: 1, P95: 1}
 	tests := []struct {
 		name string
@@ -379,9 +384,10 @@ func TestPreferredIsIndependentOfRowOrder(t *testing.T) {
 		{"tied job runs fall back to relevance", roleCurrent, with(100, 9, loud), with(100, 10, quiet), with(100, 10, quiet)},
 		{"tied counts keep the larger current percentiles", roleCurrent, with(100, 10, quiet), with(100, 10, loud), with(100, 10, loud)},
 		{"tied counts keep the smaller baseline percentiles", roleBaseline, with(100, 10, quiet), with(100, 10, loud), with(100, 10, quiet)},
-		{"later percentiles break remaining current ties", roleCurrent, with(100, 10, Percentiles{P50: 1, P75: 2, P95: 1}), with(100, 10, Percentiles{P50: 1, P75: 1, P95: 3}), with(100, 10, Percentiles{P50: 1, P75: 2, P95: 1})},
-		{"later percentiles break remaining baseline ties", roleBaseline, with(100, 10, Percentiles{P50: 1, P75: 2, P95: 1}), with(100, 10, Percentiles{P50: 1, P75: 1, P95: 3}), with(100, 10, Percentiles{P50: 1, P75: 1, P95: 3})},
+		{"tied current rows keep the larger value at each percentile", roleCurrent, with(100, 10, Percentiles{P50: 1, P75: 2, P95: 1}), with(100, 10, Percentiles{P50: 1, P75: 1, P95: 3}), with(100, 10, Percentiles{P50: 1, P75: 2, P95: 3})},
+		{"tied baseline rows keep the smaller value at each percentile", roleBaseline, with(100, 10, Percentiles{P50: 1, P75: 2, P95: 20}), with(100, 10, Percentiles{P50: 2, P75: 2, P95: 2}), with(100, 10, Percentiles{P50: 1, P75: 2, P95: 2})},
 		{"identical rows", roleBaseline, with(100, 10, quiet), with(100, 10, quiet), with(100, 10, quiet)},
+		{"tied rows from different starting releases keep the smaller one", roleBaseline, from("4.22", upgradeMajor, quiet), from("5.0", upgradeMinor, loud), from("4.22", upgradeMajor, quiet)},
 	}
 	for _, tt := range tests {
 		for _, order := range []struct {
@@ -415,6 +421,32 @@ func TestEvaluateTiedDuplicatesCannotHideRegression(t *testing.T) {
 		scan := f.evaluate()
 		require.Len(t, scan.Series, 1, "reversed=%t", reversed)
 		assert.Contains(t, ruleNames(scan.Series[0]), "prev-ga-3d-p50")
+	}
+}
+
+func TestEvaluateTiedDuplicatesCompareEachPercentile(t *testing.T) {
+	// Tied prev-GA rows (1, 2, 20) and (2, 2, 2): the row with the smaller P50 carries the larger
+	// P95. Against the current (1.5, 2, 10) on every held report, the P95 delta must be 10 - 2 = 8,
+	// over the 5s threshold, not 10 - 20.
+	cur := Percentiles{P50: 1.5, P75: 2, P95: 10}
+	f := newFixture(t).series(awsKey, 100, map[int]Percentiles{0: cur, 1: cur, 2: cur})
+	f.add(gaRelease, awsKey, gaDate, 30, 600, Percentiles{P50: 1, P75: 2, P95: 20})
+	f.add(gaRelease, awsKey, gaDate, 30, 600, Percentiles{P50: 2, P75: 2, P95: 2})
+	for _, reversed := range []bool{false, true} {
+		if reversed {
+			slices.Reverse(f.rows)
+		}
+		deltas := Deltas(f.cfg, f.plan(true), Input{Rows: f.rows}, BaselinePrevGA)
+		k := DeltaKey{Release: trackedRelease, Key: awsKey, LookbackDays: 3}
+		require.Contains(t, deltas, k)
+		d := deltas[k]
+		assert.Equal(t, Percentiles{P50: 1, P75: 2, P95: 2}, d.Compare.Values, "reversed=%t", reversed)
+		assert.InDelta(t, d.Current.P95-d.Compare.Values.P95, d.Delta.P95, 1e-9, "the evidence matches the delta")
+		assert.InDelta(t, 8, d.Delta.P95, 1e-9, "reversed=%t", reversed)
+		scan := f.evaluate()
+		require.Len(t, scan.Series, 1, "reversed=%t", reversed)
+		assert.Contains(t, ruleNames(scan.Series[0]), "prev-ga-3d-p95")
+		assert.NotContains(t, ruleNames(scan.Series[0]), "prev-ga-3d-p50")
 	}
 }
 

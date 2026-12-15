@@ -100,7 +100,7 @@ func inWindow(d, start, end civil.Date) bool {
 	return !d.Before(start) && !d.After(end)
 }
 
-// rowRole is the side of a delta a row is on. It decides which duplicate wins a percentile tie.
+// rowRole is the side of a delta a row is on. It decides how tied duplicates merge.
 type rowRole int
 
 const (
@@ -111,31 +111,44 @@ const (
 )
 
 // preferred chooses between duplicate rows for one key. BigQuery returns rows unordered, so the
-// choice must depend only on the rows themselves: more job runs wins, then the rest of the row
-// breaks ties.
+// result must depend only on the rows themselves: more job runs wins, then relevance, and rows
+// tied on both are merged.
 func preferred[K comparable](m map[K]PercentileRow, k K, row PercentileRow, role rowRole) PercentileRow {
-	if existing, ok := m[k]; ok && compareDuplicates(existing, row, role) >= 0 {
-		return existing
+	existing, ok := m[k]
+	if !ok {
+		return row
 	}
-	return row
+	switch c := cmp.Or(cmp.Compare(existing.JobRuns, row.JobRuns), cmp.Compare(existing.Relevance, row.Relevance)); {
+	case c > 0:
+		return existing
+	case c < 0:
+		return row
+	}
+	return mergeTied(existing, row, role)
 }
 
-// compareDuplicates totally orders rows that share a key. Ties beyond job runs and relevance go to
-// the percentiles that make a delta larger for the row's role, the conservative choice for a
-// regression scan: picking the larger baseline could hide a regression.
-func compareDuplicates(a, b PercentileRow, role rowRole) int {
-	if c := cmp.Or(cmp.Compare(a.JobRuns, b.JobRuns), cmp.Compare(a.Relevance, b.Relevance)); c != 0 {
-		return c
+// mergeTied combines duplicates tied on job runs and relevance. Each percentile takes the tied
+// value that makes a delta larger for the row's role, because each rule evaluates one percentile
+// and picking a whole row could hide a regression at another: the row with the smaller baseline P50
+// can carry the larger P95. Tied rows share a key, report date and lookback; only the starting
+// release and the upgrade type a class key folds together can differ, and the merge keeps the
+// smaller of those so the result does not depend on row order.
+func mergeTied(a, b PercentileRow, role rowRole) PercentileRow {
+	if cmp.Or(cmp.Compare(b.FromRelease, a.FromRelease), cmp.Compare(b.Key.UpgradeType, a.Key.UpgradeType)) < 0 {
+		a, b = b, a
 	}
-	c := cmp.Or(
-		cmp.Compare(a.Values.P50, b.Values.P50),
-		cmp.Compare(a.Values.P75, b.Values.P75),
-		cmp.Compare(a.Values.P95, b.Values.P95),
-	)
-	if role == roleBaseline {
-		return -c
+	pick := func(x, y float64) float64 {
+		if role == roleBaseline {
+			return min(x, y)
+		}
+		return max(x, y)
 	}
-	return c
+	a.Values = Percentiles{
+		P50: pick(a.Values.P50, b.Values.P50),
+		P75: pick(a.Values.P75, b.Values.P75),
+		P95: pick(a.Values.P95, b.Values.P95),
+	}
+	return a
 }
 
 // delta compares a series' current row on date d at a lookback with the chosen baseline.
