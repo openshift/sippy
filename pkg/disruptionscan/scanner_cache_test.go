@@ -398,10 +398,17 @@ func TestScannerCoalescesConcurrentMisses(t *testing.T) {
 		}()
 	}
 	wg.Wait()
+	// Callers leave the shared release load together but reach the scan load at their own pace. One
+	// that arrives after the shared scan was stored gets a correct cache hit, so only the load
+	// counts show that the misses were coalesced.
+	generated := 0
 	for i := range callers {
 		require.NoError(t, errs[i])
-		assert.False(t, scans[i].Cached, "every caller shares the one generated scan")
+		if !scans[i].Cached {
+			generated++
+		}
 	}
+	assert.GreaterOrEqual(t, generated, 1, "the shared scan is generated, not cached")
 	assert.Equal(t, int32(1), releaseLoads.Load())
 	assert.Equal(t, int32(1), dateLoads.Load())
 	assert.Equal(t, int32(1), inputLoads.Load())
