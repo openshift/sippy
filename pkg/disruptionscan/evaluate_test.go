@@ -279,64 +279,140 @@ func TestEvaluateRanksBySeverity(t *testing.T) {
 	}
 }
 
-// TestEvaluateRejectsOverflowingDeltas checks that finite rows whose difference overflows are
-// treated as a missing baseline rather than producing an infinite delta the response cannot encode.
-func TestEvaluateRejectsOverflowingDeltas(t *testing.T) {
-	quiet := Percentiles{P50: 1, P75: 1, P95: 1}
+// TestEvaluateOverflowIsPercentileSpecific checks that a percentile delta that overflows only stops
+// the rules on that percentile: finite rules on the same comparison still qualify, the overflow is
+// counted per rule, and the scan encodes as JSON. A baseline is a gap only when every rule on it
+// overflows.
+func TestEvaluateOverflowIsPercentileSpecific(t *testing.T) {
+	const big = math.MaxFloat64
+	p50Overflow := func(cur, base float64) (Percentiles, Percentiles) {
+		return Percentiles{P50: cur, P75: 10, P95: 10}, Percentiles{P50: base, P75: 1, P95: 1}
+	}
 	tests := []struct {
-		name            string
-		prevGA, daysAgo Percentiles
-		current         Percentiles
-		overflowed      BaselineKind
-		compared        BaselineKind
+		name string
+		// current and overflowing are the current rows and the baseline whose delta overflows; the
+		// other baseline equals the current rows so none of its rules match.
+		current, overflowing Percentiles
+		overflowed           BaselineKind
+		// overflowOn lists days before the report date with the overflowing values; other days use
+		// finite values that pass every threshold. Empty means every day.
+		overflowOn        []int
+		overflowedPercent []Percentile
+		wantMatched       []Percentile
 	}{
 		{
-			name:   "prev-GA baseline at -MaxFloat64",
-			prevGA: Percentiles{P50: -math.MaxFloat64, P75: 1, P95: 1}, daysAgo: quiet,
-			current:    Percentiles{P50: math.MaxFloat64, P75: 1, P95: 1},
-			overflowed: BaselinePrevGA, compared: BaselineDaysAgo,
+			name:              "P50 overflow on prev-GA keeps P75 and P95",
+			overflowed:        BaselinePrevGA,
+			overflowedPercent: []Percentile{P50},
+			wantMatched:       []Percentile{P75, P95},
 		},
 		{
-			name:   "days-ago baseline at -MaxFloat64",
-			prevGA: quiet, daysAgo: Percentiles{P50: -math.MaxFloat64, P75: 1, P95: 1},
-			current:    Percentiles{P50: math.MaxFloat64, P75: 1, P95: 1},
-			overflowed: BaselineDaysAgo, compared: BaselinePrevGA,
+			name:              "P50 overflow on days-ago keeps P75 and P95",
+			overflowed:        BaselineDaysAgo,
+			overflowedPercent: []Percentile{P50},
+			wantMatched:       []Percentile{P75, P95},
 		},
 		{
-			name:   "current at -MaxFloat64 overflows downward",
-			prevGA: Percentiles{P50: math.MaxFloat64, P75: 1, P95: 1}, daysAgo: quiet,
-			current:    Percentiles{P50: -math.MaxFloat64, P75: 1, P95: 7},
-			overflowed: BaselinePrevGA, compared: BaselineDaysAgo,
+			name:              "P50 overflowing downward keeps P75 and P95",
+			current:           Percentiles{P50: -big, P75: 10, P95: 10},
+			overflowing:       Percentiles{P50: big, P75: 1, P95: 1},
+			overflowed:        BaselinePrevGA,
+			overflowedPercent: []Percentile{P50},
+			wantMatched:       []Percentile{P75, P95},
+		},
+		{
+			name:              "every percentile overflowing is a baseline gap",
+			current:           Percentiles{P50: big, P75: big, P95: big},
+			overflowing:       Percentiles{P50: -big, P75: -big, P95: -big},
+			overflowed:        BaselinePrevGA,
+			overflowedPercent: []Percentile{P50, P75, P95},
+		},
+		{
+			name:              "P95 overflow on a held report stops only the P95 rules",
+			current:           Percentiles{P50: 10, P75: 10, P95: big},
+			overflowing:       Percentiles{P50: 1, P75: 1, P95: -big},
+			overflowed:        BaselinePrevGA,
+			overflowOn:        []int{2},
+			overflowedPercent: []Percentile{P95},
+			wantMatched:       []Percentile{P50, P75},
 		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			if tt.current == (Percentiles{}) {
+				tt.current, tt.overflowing = p50Overflow(big, -big)
+			}
+			finite := Percentiles{P50: 10, P75: 10, P95: 10}
+			overflowsOn := func(back int) bool { return len(tt.overflowOn) == 0 || slices.Contains(tt.overflowOn, back) }
+
 			f := newFixture(t)
 			rd := date(reportDay)
-			f.add(gaRelease, awsKey, gaDate, 30, 500, tt.prevGA)
+			// The prev-GA baseline is one row, so a held-report overflow is staged through the
+			// current rows: finite days compare 10 with the baseline, which stays at 1 elsewhere.
+			prevGA, daysAgoBase := tt.current, tt.overflowing
+			if tt.overflowed == BaselinePrevGA {
+				prevGA = tt.overflowing
+			}
+			f.add(gaRelease, awsKey, gaDate, 30, 500, prevGA)
 			for back := 0; back < 3; back++ {
 				day := rd.AddDays(-back)
-				f.add(trackedRelease, awsKey, daysAgoDate(f.cfg, day), 14, 100, tt.daysAgo)
+				cur, ago := tt.current, tt.current
+				if tt.overflowed == BaselineDaysAgo {
+					ago = daysAgoBase
+				}
+				if !overflowsOn(back) {
+					cur = finite
+				}
+				f.add(trackedRelease, awsKey, daysAgoDate(f.cfg, day), 14, 100, ago)
 				for _, lb := range []int{3, 7} {
-					f.add(trackedRelease, awsKey, day, lb, 100, tt.current)
+					f.add(trackedRelease, awsKey, day, lb, 100, cur)
 				}
 			}
 
-			assert.Empty(t, Deltas(f.cfg, f.plan(true), Input{Rows: f.rows}, tt.overflowed))
 			scan := f.evaluate()
 			_, err := json.Marshal(scan)
 			require.NoError(t, err, "the scan must encode as JSON")
 
-			require.Len(t, scan.Series, 1, "the other baseline still matches")
-			for _, m := range scan.Series[0].Matches {
-				assert.Equal(t, tt.compared, m.Baseline, "rule %s", m.Rule)
+			var wantMatches, wantOverflows []string
+			var wantGaps []OverflowGap
+			for _, r := range f.cfg.Rules {
+				if r.Baseline != tt.overflowed {
+					continue
+				}
+				if slices.Contains(tt.wantMatched, r.Percentile) {
+					wantMatches = append(wantMatches, r.Name)
+				}
+				// A held overflow only reaches rules that hold over that report.
+				if slices.Contains(tt.overflowedPercent, r.Percentile) && (len(tt.overflowOn) == 0 || r.HoldReports > slices.Max(tt.overflowOn)) {
+					wantOverflows = append(wantOverflows, r.Name)
+					wantGaps = append(wantGaps, OverflowGap{Rule: r.Name, Series: 1})
+				}
 			}
-			for _, d := range scan.Series[0].Deltas {
-				assert.Equal(t, tt.compared, d.Baseline)
-			}
+			require.NotEmpty(t, wantOverflows)
 			rel := scan.Releases[0]
-			assert.Equal(t, []BaselineGap{{Baseline: tt.overflowed, UpgradeType: "none", Series: 1, RelevantSeries: 1}}, rel.Coverage.BaselineGaps)
-			assert.Equal(t, FreshnessIncomplete, rel.Freshness.State, "no series joins the overflowed baseline")
+			assert.Equal(t, wantGaps, rel.Coverage.OverflowGaps)
+
+			if len(wantMatches) == 0 {
+				assert.Empty(t, scan.Series)
+				assert.Empty(t, Deltas(f.cfg, f.plan(true), Input{Rows: f.rows}, tt.overflowed))
+				assert.Equal(t, []BaselineGap{{Baseline: tt.overflowed, UpgradeType: "none", Series: 1, RelevantSeries: 1}}, rel.Coverage.BaselineGaps)
+				assert.Equal(t, FreshnessIncomplete, rel.Freshness.State, "no rule can compare the overflowed baseline")
+				return
+			}
+			require.Len(t, scan.Series, 1)
+			s := scan.Series[0]
+			assert.ElementsMatch(t, wantMatches, ruleNames(s))
+			for _, m := range s.Matches {
+				assert.False(t, math.IsInf(m.DeltaSeconds, 0), "rule %s", m.Rule)
+			}
+			assert.False(t, math.IsInf(s.Severity, 0))
+			assert.Empty(t, rel.Coverage.BaselineGaps, "finite rules still compare the baseline")
+			if len(tt.overflowOn) == 0 {
+				assert.Empty(t, Deltas(f.cfg, f.plan(true), Input{Rows: f.rows}, tt.overflowed), "an overflowing delta is not encoded")
+				for _, d := range s.Deltas {
+					assert.NotEqual(t, tt.overflowed, d.Baseline, "an overflowing delta is not encoded")
+				}
+			}
 		})
 	}
 }
@@ -862,7 +938,7 @@ func TestScanJSONContract(t *testing.T) {
 	assert.NotContains(t, got["config"], "source", "the source table is internal")
 
 	rel := got["releases"].([]any)[0].(map[string]any)
-	assert.Equal(t, map[string]any{"scanned": 1.0, "assessable": 1.0, "qualifying": 1.0, "baseline_gaps": []any{}}, rel["coverage"])
+	assert.Equal(t, map[string]any{"scanned": 1.0, "assessable": 1.0, "qualifying": 1.0, "baseline_gaps": []any{}, "overflow_gaps": []any{}}, rel["coverage"])
 	assert.Equal(t, "fresh", rel["freshness"].(map[string]any)["state"])
 
 	series := got["series"].([]any)[0].(map[string]any)

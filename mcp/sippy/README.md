@@ -79,8 +79,9 @@ query BigQuery.
 Both return `{"scan": ...}` with `status`, `cached` (true when Sippy served a cached scan, whose `generated_at` is then earlier), `baselines`, per-release `coverage` and `freshness`,
 ranked `series`, `total_series`, `truncated`, the evaluated `rules`, and `links`. Only
 `no_qualifying_change` means complete, fresh data showed nothing: none of the assessable series
-qualified. Series without a baseline row are counted in each release's `coverage.baseline_gaps`;
-such partial gaps do not make the release incomplete. A release is `incomplete` when no series
+qualified. Series without a baseline row are counted in each release's `coverage.baseline_gaps`,
+and series a single rule cannot assess because its percentile delta overflows are counted per rule
+in `coverage.overflow_gaps`; such partial gaps do not make the release incomplete. A release is `incomplete` when no series
 joins a baseline the rules use. The one exception is a release that first reported after the
 days-ago baseline date, which has no days-ago row to join yet.
 

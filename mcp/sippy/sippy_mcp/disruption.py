@@ -94,7 +94,7 @@ class DisruptionScanService:
 
         Returns {"scan": ...} with status (qualifying_changes, no_qualifying_change, stale, missing,
         incomplete, all_releases_skipped, or no_tracked_releases), per-release coverage (including
-        baseline gaps) and freshness, the baselines used, and qualifying series ranked by severity.
+        baseline gaps and per-rule overflow gaps) and freshness, the baselines used, and qualifying series ranked by severity.
         Releases that went GA or had not started reporting are listed with status skipped and a
         skip_reason. Each series lists matched rules, deltas against the
         previous GA and 14-days-ago baselines, Relevance, job runs, and whether the current value is

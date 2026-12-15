@@ -725,9 +725,12 @@ data showed nothing), per-release coverage and freshness, ranked qualifying `ser
 evidence, the evaluated `config`, and HATEOAS `links` to the current scan and neighboring report
 dates. `no_qualifying_change` means none of the assessable series qualified, not that every series
 had a baseline: series without a baseline row (for example, backends added after the previous GA),
-or whose delta against it overflows to infinity, are counted per baseline and upgrade type in
-`coverage.baseline_gaps`, and a release is only `incomplete` for baselines when no series joins
-one. Scanned releases are listed newest first, followed by skipped ones, also newest first. When several releases share the latest GA date, the
+or whose delta against it overflows to infinity at every percentile the rules use, are counted per
+baseline and upgrade type in `coverage.baseline_gaps`, and a release is only `incomplete` for
+baselines when no series joins one. Finite rows can still overflow when subtracted. Each rule
+checks only its own percentile, so an overflowing P50 does not hide a qualifying P75 or P95 match;
+series a rule cannot assess for that reason are counted per rule in `coverage.overflow_gaps`, and a
+series' `deltas` omit a comparison with an overflowing percentile. Scanned releases are listed newest first, followed by skipped ones, also newest first. When several releases share the latest GA date, the
 previous GA baseline is the highest version. Field meanings are documented on the `Scan` type in
 `pkg/disruptionscan/types.go`.
 

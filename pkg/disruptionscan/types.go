@@ -46,12 +46,12 @@ func (p Percentiles) minus(o Percentiles) Percentiles {
 // finite reports whether every percentile is a real number, since a NaN or infinite value cannot be
 // compared against a threshold and cannot be encoded as JSON.
 func (p Percentiles) finite() bool {
-	for _, v := range []float64{p.P50, p.P75, p.P95} {
-		if math.IsNaN(v) || math.IsInf(v, 0) {
-			return false
-		}
-	}
-	return true
+	return isFinite(p.P50) && isFinite(p.P75) && isFinite(p.P95)
+}
+
+// isFinite reports whether a value can be compared against a threshold and encoded as JSON.
+func isFinite(v float64) bool {
+	return !math.IsNaN(v) && !math.IsInf(v, 0)
 }
 
 // PercentileRow is one row of the daily percentiles table.
@@ -252,16 +252,28 @@ type Coverage struct {
 	// BaselineGaps count scanned series with no row for a baseline the rules use, so series the
 	// baseline release never ran are visible even when the release is otherwise fresh.
 	BaselineGaps []BaselineGap `json:"baseline_gaps"`
+	// OverflowGaps count scanned series a single rule cannot assess because its percentile delta
+	// overflows, while rules on other percentiles of the same comparison still can.
+	OverflowGaps []OverflowGap `json:"overflow_gaps"`
 }
 
 // BaselineGap counts scanned series of one upgrade type, outside the excluded backends, that no rule
-// on a baseline can compare: the baseline row is missing, or its delta overflows to infinity.
+// on a baseline can compare: the baseline row is missing, or every rule's percentile delta against
+// it overflows to infinity.
 type BaselineGap struct {
 	Baseline    BaselineKind `json:"baseline"`
 	UpgradeType string       `json:"upgrade_type"`
 	Series      int          `json:"series"`
 	// RelevantSeries also pass the relevance floor at one of the baseline's rule lookbacks.
 	RelevantSeries int `json:"relevant_series"`
+}
+
+// OverflowGap counts scanned series, outside the excluded backends, whose delta for one rule's
+// percentile overflows to infinity on the report date or a report the rule holds over. Finite
+// inputs can overflow when subtracted, and such a delta can be neither compared nor encoded.
+type OverflowGap struct {
+	Rule   string `json:"rule"`
+	Series int    `json:"series"`
 }
 
 // Freshness explains whether a release's data is current and complete.

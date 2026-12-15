@@ -152,7 +152,9 @@ func mergeTied(a, b PercentileRow, role rowRole) PercentileRow {
 	return a
 }
 
-// delta compares a series' current row on date d at a lookback with the chosen baseline.
+// delta compares a series' current row on date d at a lookback with the chosen baseline. Finite
+// rows can still overflow when subtracted, so a percentile of the result may be infinite; each rule
+// checks only its own percentile, and callers that encode a whole delta check them all.
 func (ix *rowIndex) delta(rs releaseSeries, d civil.Date, kind BaselineKind, lookback int) (Delta, PercentileRow, bool) {
 	cur, ok := ix.current[rs][d][lookback]
 	if !ok {
@@ -174,12 +176,6 @@ func (ix *rowIndex) delta(rs releaseSeries, d civil.Date, kind BaselineKind, loo
 	if !ok {
 		return Delta{}, PercentileRow{}, false
 	}
-	// Finite rows can still overflow when subtracted. An infinite delta cannot be compared
-	// meaningfully or encoded as JSON, so the series counts as lacking this baseline.
-	diff := cur.Values.minus(base.Values)
-	if !diff.finite() {
-		return Delta{}, PercentileRow{}, false
-	}
 	return Delta{
 		Baseline:     kind,
 		LookbackDays: lookback,
@@ -192,8 +188,31 @@ func (ix *rowIndex) delta(rs releaseSeries, d civil.Date, kind BaselineKind, loo
 			JobRuns:      base.JobRuns,
 			Values:       base.Values,
 		},
-		Delta: diff,
+		Delta: cur.Values.minus(base.Values),
 	}, cur, true
+}
+
+// ruleDelta returns the rule's percentile delta for a series on date d. ok is false when the
+// baseline row is missing or the delta overflows, since neither can be compared with a threshold.
+func (ix *rowIndex) ruleDelta(rs releaseSeries, d civil.Date, r Rule) (float64, PercentileRow, bool) {
+	full, cur, ok := ix.delta(rs, d, r.Baseline, r.LookbackDays)
+	if !ok {
+		return 0, PercentileRow{}, false
+	}
+	v := full.Delta.get(r.Percentile)
+	return v, cur, isFinite(v)
+}
+
+// overflows reports whether the rule's percentile delta joins a baseline row but overflows on the
+// report date or a report the rule holds over, which keeps the rule from assessing the series.
+func (ix *rowIndex) overflows(rs releaseSeries, r Rule) bool {
+	for i := 0; i < r.HoldReports; i++ {
+		d, _, ok := ix.delta(rs, ix.plan.ReportDate.AddDays(-i), r.Baseline, r.LookbackDays)
+		if ok && !isFinite(d.Delta.get(r.Percentile)) {
+			return true
+		}
+	}
+	return false
 }
 
 // ruleOutcome is the result of evaluating one rule for one series.
@@ -210,7 +229,7 @@ func (ix *rowIndex) evaluateRule(rs releaseSeries, r Rule) ruleOutcome {
 	threshold := r.threshold(rs.Key.Platform)
 	var out ruleOutcome
 	for i := 0; i < r.HoldReports; i++ {
-		d, cur, ok := ix.delta(rs, ix.plan.ReportDate.AddDays(-i), r.Baseline, r.LookbackDays)
+		delta, cur, ok := ix.ruleDelta(rs, ix.plan.ReportDate.AddDays(-i), r)
 		if !ok {
 			return out
 		}
@@ -224,12 +243,12 @@ func (ix *rowIndex) evaluateRule(rs releaseSeries, r Rule) ruleOutcome {
 				LookbackDays:     r.LookbackDays,
 				Percentile:       r.Percentile,
 				ThresholdSeconds: threshold,
-				DeltaSeconds:     d.Delta.get(r.Percentile),
+				DeltaSeconds:     delta,
 				HoldReports:      r.HoldReports,
 				Placeholder:      r.Placeholder,
 			}
 		}
-		if !passesFloor || d.Delta.get(r.Percentile) < threshold {
+		if !passesFloor || delta < threshold {
 			return out
 		}
 	}
@@ -248,13 +267,14 @@ func severity(m RuleMatch) float64 {
 }
 
 // Deltas returns every delta for one baseline on the plan's report date, keyed like the rows of
-// the corresponding V5 delta view. The parity test compares these with the views.
+// the corresponding V5 delta view. The parity test compares these with the views. Deltas with an
+// overflowing percentile are left out, as they cannot be encoded as JSON.
 func Deltas(cfg Config, plan Plan, in Input, kind BaselineKind) map[DeltaKey]Delta {
 	ix := newRowIndex(cfg, plan, in)
 	out := map[DeltaKey]Delta{}
 	for rs, byDate := range ix.current {
 		for lookback := range byDate[plan.ReportDate] {
-			if d, _, ok := ix.delta(rs, plan.ReportDate, kind, lookback); ok {
+			if d, _, ok := ix.delta(rs, plan.ReportDate, kind, lookback); ok && d.Delta.finite() {
 				out[DeltaKey{Release: rs.Release, Key: rs.Key, LookbackDays: lookback}] = d
 			}
 		}
@@ -306,6 +326,7 @@ func Evaluate(cfg Config, plan Plan, in Input, now time.Time) Scan {
 		}
 		counts := ix.countSeries(byRelease[release])
 		rel.Coverage.BaselineGaps = baselineGaps(counts)
+		rel.Coverage.OverflowGaps = ix.overflowGaps(counts)
 		rel.Freshness = ix.freshness(release, counts, now)
 		rel.Status = releaseStatus(rel)
 		scan.Releases = append(scan.Releases, rel)
@@ -315,7 +336,7 @@ func Evaluate(cfg Config, plan Plan, in Input, now time.Time) Scan {
 			Release:    s.Release,
 			Status:     StatusSkipped,
 			SkipReason: s.Reason,
-			Coverage:   Coverage{BaselineGaps: []BaselineGap{}},
+			Coverage:   Coverage{BaselineGaps: []BaselineGap{}, OverflowGaps: []OverflowGap{}},
 		})
 	}
 
@@ -361,7 +382,9 @@ func (ix *rowIndex) evaluateSeries(rs releaseSeries) (Series, bool, bool) {
 	}, true, true
 }
 
-// seriesDeltas lists the series' deltas for every baseline and lookback a rule uses.
+// seriesDeltas lists the series' deltas for every baseline and lookback a rule uses. A delta with an
+// overflowing percentile is left out because it cannot be encoded as JSON; the matches still carry
+// the finite percentile deltas of rules that qualified.
 func (ix *rowIndex) seriesDeltas(rs releaseSeries) []Delta {
 	type pair struct {
 		kind     BaselineKind
@@ -375,7 +398,7 @@ func (ix *rowIndex) seriesDeltas(rs releaseSeries) []Delta {
 			continue
 		}
 		seen.Insert(p)
-		if d, _, ok := ix.delta(rs, ix.plan.ReportDate, r.Baseline, r.LookbackDays); ok {
+		if d, _, ok := ix.delta(rs, ix.plan.ReportDate, r.Baseline, r.LookbackDays); ok && d.Delta.finite() {
 			deltas = append(deltas, d)
 		}
 	}
@@ -422,8 +445,10 @@ type seriesCounts struct {
 	// comparable counts series on the report date, outside the excluded backends, that join to each
 	// baseline for at least one rule.
 	comparable map[BaselineKind]int
-	// gaps counts the same series that join to no row of a baseline the rules use, by upgrade type.
+	// gaps counts the same series that no rule on a baseline the rules use can compare, by upgrade type.
 	gaps map[gapKey]*BaselineGap
+	// overflows counts the same series whose percentile delta overflows for a rule, by rule name.
+	overflows map[string]int
 }
 
 // gapKey groups baseline gaps.
@@ -439,6 +464,7 @@ func (ix *rowIndex) countSeries(series []releaseSeries) seriesCounts {
 		relevant:           map[civil.Date]map[int]int{},
 		comparable:         map[BaselineKind]int{},
 		gaps:               map[gapKey]*BaselineGap{},
+		overflows:          map[string]int{},
 	}
 	lookbacks := ix.cfg.currentLookbacks()
 	for _, rs := range series {
@@ -470,6 +496,11 @@ func (ix *rowIndex) countSeries(series []releaseSeries) seriesCounts {
 				c.comparable[kind]++
 			} else if ix.usesBaseline(kind) {
 				ix.countGap(c.gaps, rs, kind)
+			}
+		}
+		for _, r := range ix.cfg.Rules {
+			if ix.overflows(rs, r) {
+				c.overflows[r.Name]++
 			}
 		}
 	}
@@ -519,6 +550,17 @@ func baselineGaps(c seriesCounts) []BaselineGap {
 	return gaps
 }
 
+// overflowGaps lists the counted overflows in rule order, as an empty list when there are none.
+func (ix *rowIndex) overflowGaps(c seriesCounts) []OverflowGap {
+	gaps := []OverflowGap{}
+	for _, r := range ix.cfg.Rules {
+		if n := c.overflows[r.Name]; n > 0 {
+			gaps = append(gaps, OverflowGap{Rule: r.Name, Series: n})
+		}
+	}
+	return gaps
+}
+
 // relevantMedian returns the median count of series passing the relevance floor at a lookback over
 // the previous report dates in the freshness history. Dates without such series are left out, so a
 // missing load does not drag the median down; ok is false when no earlier date has any.
@@ -540,13 +582,14 @@ func (ix *rowIndex) relevantMedian(c seriesCounts, lookback int) (float64, bool)
 	return float64(counts[mid-1]+counts[mid]) / 2, true
 }
 
-// hasComparison reports whether any rule on a baseline can compute a delta for the series on the report date.
+// hasComparison reports whether any rule on a baseline can compute a finite delta for the series on
+// the report date.
 func (ix *rowIndex) hasComparison(rs releaseSeries, kind BaselineKind) bool {
 	for _, r := range ix.cfg.Rules {
 		if r.Baseline != kind {
 			continue
 		}
-		if _, _, ok := ix.delta(rs, ix.plan.ReportDate, kind, r.LookbackDays); ok {
+		if _, _, ok := ix.ruleDelta(rs, ix.plan.ReportDate, r); ok {
 			return true
 		}
 	}
