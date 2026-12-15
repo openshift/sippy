@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"runtime/debug"
 	"slices"
 	"strings"
 	"time"
@@ -101,10 +102,19 @@ func (l *loadLimiter) input(ctx context.Context, plan Plan, load inputLoaderFunc
 
 // coalesce runs load once for concurrent callers passing the same key. load runs detached from the
 // first caller's cancellation, since other callers may be waiting on it; each caller still stops
-// waiting when its own context ends.
+// waiting when its own context ends. A panic in load becomes an error for every caller: DoChan
+// re-panics on a goroutine nothing can recover, which would crash the server instead of failing
+// the requests that shared the load.
 func coalesce[T any](ctx context.Context, g *singleflight.Group, key string, load func(context.Context) (T, error)) (T, error) {
 	var zero T
-	ch := g.DoChan(key, func() (any, error) { return load(context.WithoutCancel(ctx)) })
+	ch := g.DoChan(key, func() (v any, err error) {
+		defer func() {
+			if r := recover(); r != nil {
+				err = fmt.Errorf("coalesced load %q panicked: %v\n%s", key, r, debug.Stack())
+			}
+		}()
+		return load(context.WithoutCancel(ctx))
+	})
 	select {
 	case <-ctx.Done():
 		return zero, ctx.Err()

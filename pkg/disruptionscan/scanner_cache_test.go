@@ -450,6 +450,37 @@ func TestCoalesce(t *testing.T) {
 		_, err := coalesce(context.Background(), &g, "k", func(context.Context) (int, error) { return 0, boom })
 		assert.ErrorIs(t, err, boom)
 	})
+
+	// Without recovery, singleflight re-panics on its own goroutine and this test binary crashes.
+	t.Run("a panicking load fails every concurrent caller", func(t *testing.T) {
+		var g singleflight.Group
+		started, unblock := make(chan struct{}), make(chan struct{})
+		load := func(context.Context) (int, error) {
+			close(started)
+			<-unblock
+			panic("nil map")
+		}
+		const callers = 3
+		errs := make(chan error, callers)
+		go func() {
+			_, err := coalesce(context.Background(), &g, "k", load)
+			errs <- err
+		}()
+		<-started
+		for range callers - 1 {
+			go func() {
+				_, err := coalesce(context.Background(), &g, "k", func(context.Context) (int, error) { return 0, errors.New("not shared") })
+				errs <- err
+			}()
+		}
+		time.Sleep(20 * time.Millisecond)
+		close(unblock)
+		for range callers {
+			err := <-errs
+			require.Error(t, err)
+			assert.Contains(t, err.Error(), `coalesced load "k" panicked: nil map`)
+		}
+	})
 }
 
 func TestLoadLimiterInput(t *testing.T) {
