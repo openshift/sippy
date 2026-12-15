@@ -412,12 +412,11 @@ func TestCoalesce(t *testing.T) {
 	t.Run("a canceled caller stops waiting while the load finishes for others", func(t *testing.T) {
 		var g singleflight.Group
 		started, unblock := make(chan struct{}), make(chan struct{})
-		var loadErr error
+		// The shared load fails if it inherits the first caller's cancellation.
 		load := func(ctx context.Context) (int, error) {
 			close(started)
 			<-unblock
-			loadErr = ctx.Err()
-			return 7, nil
+			return 7, ctx.Err()
 		}
 		ctx, cancel := context.WithCancel(context.Background())
 		leader := make(chan error)
@@ -429,16 +428,20 @@ func TestCoalesce(t *testing.T) {
 		cancel()
 		assert.ErrorIs(t, <-leader, context.Canceled)
 
-		follower := make(chan int)
+		type result struct {
+			v   int
+			err error
+		}
+		follower := make(chan result)
 		go func() {
 			v, err := coalesce(context.Background(), &g, "k", func(context.Context) (int, error) { return 0, errors.New("not shared") })
-			assert.NoError(t, err)
-			follower <- v
+			follower <- result{v, err}
 		}()
 		time.Sleep(20 * time.Millisecond)
 		close(unblock)
-		assert.Equal(t, 7, <-follower, "the follower shares the load the canceled caller started")
-		assert.NoError(t, loadErr, "the shared load does not inherit the first caller's cancellation")
+		got := <-follower
+		require.NoError(t, got.err, "the shared load does not inherit the first caller's cancellation")
+		assert.Equal(t, 7, got.v, "the follower shares the load the canceled caller started")
 	})
 
 	t.Run("errors are shared", func(t *testing.T) {
