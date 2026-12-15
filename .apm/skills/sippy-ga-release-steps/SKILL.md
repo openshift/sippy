@@ -19,7 +19,10 @@ If the argument is not provided, prompt the user interactively.
 1. **Check for the release GA date**
    - Check the requested release metadata for a GA date.
    - If the release does not have a GA date, inform the user that the GA date must be set, then stop.
-   - Once the release has a GA date, continue to the next step.
+   - Compare the GA date with the current UTC date.
+   - If the GA date is more than one day in the future, notify the user of the GA date and ask the user to confirm that they want to proceed.
+   - If the user does not confirm, stop.
+   - Otherwise, continue to the next step.
 
 2. **Update GA release views**
    - Run `.agents/skills/sippy-update-ga-release-views/SKILL.md` with the requested release.
