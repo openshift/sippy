@@ -107,6 +107,77 @@ releases:
     regexp:
       # OCM FVT production
       - "^periodic-ci-openshift-online-rosa-e2e-main-ocm-fvt-.*-production-.*"
+  rosa-4.23:
+    synthetic: true
+    # Exact job entries so the versioned view deterministically wins over
+    # rosa-stage's overlapping regexp patterns: Lookup checks exact names
+    # before regexps, regardless of map iteration order.
+    jobs:
+      periodic-ci-openshift-online-rosa-e2e-main-ocm-fvt-osd-gcp-staging-ocp423-ocm-fvt-periodic-cs-osd-ccs-gcp-marketplace-staging-main: true
+      periodic-ci-openshift-online-rosa-e2e-main-ocm-fvt-osd-gcp-staging-ocp423-ocm-fvt-periodic-cs-osd-gcp-nx-y-upgrade-staging-main: true
+      periodic-ci-openshift-online-rosa-e2e-main-ocm-fvt-osd-gcp-staging-ocp423-ocm-fvt-periodic-cs-osd-gcp-wif-sv-staging-main: true
+      periodic-ci-openshift-online-rosa-e2e-main-ocm-fvt-rosa-classic-staging-ocp423-ocm-fvt-periodic-cs-osd-rh-aws-latest-rc-staging-main: true
+      periodic-ci-openshift-online-rosa-e2e-main-ocm-fvt-rosa-classic-staging-ocp423-ocm-fvt-periodic-cs-rosa-ad-latest-rc-staging-main: true
+      periodic-ci-openshift-online-rosa-e2e-main-ocm-fvt-rosa-classic-staging-ocp423-ocm-fvt-periodic-cs-rosa-sts-ad-latest-rc-staging-main: true
+      periodic-ci-openshift-online-rosa-e2e-main-ocm-fvt-rosa-classic-staging-ocp423-ocm-fvt-periodic-cs-rosa-sts-nx-y-upg-latest-rc-staging-main: true
+      periodic-ci-openshift-online-rosa-e2e-main-ocm-fvt-rosa-classic-staging-ocp423-ocm-fvt-periodic-cs-rosa-sts-pl-latest-rc-staging-main: true
+      periodic-ci-openshift-online-rosa-e2e-main-ocm-fvt-rosa-classic-staging-ocp423-ocm-fvt-periodic-cs-rosa-sts-shvpc-latest-rc-staging-main: true
+      periodic-ci-openshift-online-rosa-e2e-main-ocm-fvt-rosa-hcp-staging-ocp423-ocm-fvt-periodic-cs-hcp-e2e-latest-rc-staging-main: true
+      periodic-ci-openshift-online-rosa-e2e-main-ocm-fvt-rosa-hcp-staging-ocp423-ocm-fvt-periodic-cs-rosa-hcp-acc-req-latest-rc-staging-main: true
+      periodic-ci-openshift-online-rosa-e2e-main-ocm-fvt-rosa-hcp-staging-ocp423-ocm-fvt-periodic-cs-rosa-hcp-ad-latest-rc-staging-main: true
+      periodic-ci-openshift-online-rosa-e2e-main-ocm-fvt-rosa-hcp-staging-ocp423-ocm-fvt-periodic-cs-rosa-hcp-adobe-latest-rc-staging-main: true
+      periodic-ci-openshift-online-rosa-e2e-main-ocm-fvt-rosa-hcp-staging-ocp423-ocm-fvt-periodic-cs-rosa-hcp-amd64-latest-rc-staging-main: true
+      periodic-ci-openshift-online-rosa-e2e-main-ocm-fvt-rosa-hcp-staging-ocp423-ocm-fvt-periodic-cs-rosa-hcp-amd64-upg-latest-rc-staging-main: true
+      periodic-ci-openshift-online-rosa-e2e-main-ocm-fvt-rosa-hcp-staging-ocp423-ocm-fvt-periodic-cs-rosa-hcp-arm-latest-rc-staging-main: true
+      periodic-ci-openshift-online-rosa-e2e-main-ocm-fvt-rosa-hcp-staging-ocp423-ocm-fvt-periodic-cs-rosa-hcp-autonode-latest-rc-staging-main: true
+      periodic-ci-openshift-online-rosa-e2e-main-ocm-fvt-rosa-hcp-staging-ocp423-ocm-fvt-periodic-cs-rosa-hcp-nx-y-upg-latest-rc-staging-main: true
+      periodic-ci-openshift-online-rosa-e2e-main-ocm-fvt-rosa-hcp-staging-ocp423-ocm-fvt-periodic-cs-rosa-hcp-pl-latest-rc-staging-main: true
+      periodic-ci-openshift-online-rosa-e2e-main-ocm-fvt-rosa-hcp-staging-ocp423-ocm-fvt-periodic-cs-rosa-hcp-shvpc-latest-rc-staging-main: true
+      periodic-ci-openshift-online-rosa-e2e-main-ocm-fvt-rosa-hcp-staging-ocp423-ocm-fvt-periodic-cs-rosa-hcp-upg-latest-rc-staging-main: true
+      periodic-ci-openshift-online-rosa-e2e-main-ocm-fvt-rosa-hcp-staging-ocp423-ocm-fvt-periodic-cs-rosa-hcp-y-upg-latest-rc-staging-main: true
+      periodic-ci-openshift-online-rosa-e2e-main-ocm-fvt-rosa-hcp-staging-ocp423-ocm-fvt-periodic-cs-rosa-hcp-z-egr-upg-latest-rc-staging-main: true
+      periodic-ci-openshift-online-rosa-e2e-main-ocm-fvt-rosa-hcp-staging-ocp423-ocm-fvt-periodic-cs-rosa-hcp-zero-egr-latest-rc-staging-main: true
+      periodic-ci-openshift-online-rosa-e2e-main-ocm-fvt-rosa-hcp-staging-ocp423-ocm-fvt-periodic-cs-sanity-latest-rc-staging-main: true
+    regexp:
+      # Families that will join this view once their 4.23 jobs exist:
+      # - "^periodic-ci-openshift-release-main-nightly-4\\.23-e2e-rosa-(hcp|sts)-ovn$"
+      # - "^periodic-ci-openshift-online-rosa-e2e-main-periodics-.*-(stable|nightly)-4-23.*"
+      # - "^periodic-ci-openshift-online-rosa-gap-analysis-main-periodics-nightly-4-23$"
+  rosa-5.1:
+    synthetic: true
+    # Exact job entries, same determinism rationale as rosa-4.23.
+    jobs:
+      periodic-ci-openshift-online-rosa-e2e-main-ocm-fvt-osd-gcp-staging-ocp51-ocm-fvt-periodic-cs-osd-ccs-gcp-marketplace-staging-main: true
+      periodic-ci-openshift-online-rosa-e2e-main-ocm-fvt-osd-gcp-staging-ocp51-ocm-fvt-periodic-cs-osd-gcp-nx-y-upgrade-staging-main: true
+      periodic-ci-openshift-online-rosa-e2e-main-ocm-fvt-osd-gcp-staging-ocp51-ocm-fvt-periodic-cs-osd-gcp-wif-sv-staging-main: true
+      periodic-ci-openshift-online-rosa-e2e-main-ocm-fvt-rosa-classic-staging-ocp51-ocm-fvt-periodic-cs-osd-rh-aws-latest-rc-staging-main: true
+      periodic-ci-openshift-online-rosa-e2e-main-ocm-fvt-rosa-classic-staging-ocp51-ocm-fvt-periodic-cs-rosa-ad-latest-rc-staging-main: true
+      periodic-ci-openshift-online-rosa-e2e-main-ocm-fvt-rosa-classic-staging-ocp51-ocm-fvt-periodic-cs-rosa-sts-ad-latest-rc-staging-main: true
+      periodic-ci-openshift-online-rosa-e2e-main-ocm-fvt-rosa-classic-staging-ocp51-ocm-fvt-periodic-cs-rosa-sts-nx-y-upg-latest-rc-staging-main: true
+      periodic-ci-openshift-online-rosa-e2e-main-ocm-fvt-rosa-classic-staging-ocp51-ocm-fvt-periodic-cs-rosa-sts-pl-latest-rc-staging-main: true
+      periodic-ci-openshift-online-rosa-e2e-main-ocm-fvt-rosa-classic-staging-ocp51-ocm-fvt-periodic-cs-rosa-sts-shvpc-latest-rc-staging-main: true
+      periodic-ci-openshift-online-rosa-e2e-main-ocm-fvt-rosa-hcp-staging-ocp51-ocm-fvt-periodic-cs-hcp-e2e-latest-rc-staging-main: true
+      periodic-ci-openshift-online-rosa-e2e-main-ocm-fvt-rosa-hcp-staging-ocp51-ocm-fvt-periodic-cs-rosa-hcp-acc-req-latest-rc-staging-main: true
+      periodic-ci-openshift-online-rosa-e2e-main-ocm-fvt-rosa-hcp-staging-ocp51-ocm-fvt-periodic-cs-rosa-hcp-ad-latest-rc-staging-main: true
+      periodic-ci-openshift-online-rosa-e2e-main-ocm-fvt-rosa-hcp-staging-ocp51-ocm-fvt-periodic-cs-rosa-hcp-adobe-latest-rc-staging-main: true
+      periodic-ci-openshift-online-rosa-e2e-main-ocm-fvt-rosa-hcp-staging-ocp51-ocm-fvt-periodic-cs-rosa-hcp-amd64-latest-rc-staging-main: true
+      periodic-ci-openshift-online-rosa-e2e-main-ocm-fvt-rosa-hcp-staging-ocp51-ocm-fvt-periodic-cs-rosa-hcp-amd64-upg-latest-rc-staging-main: true
+      periodic-ci-openshift-online-rosa-e2e-main-ocm-fvt-rosa-hcp-staging-ocp51-ocm-fvt-periodic-cs-rosa-hcp-arm-latest-rc-staging-main: true
+      periodic-ci-openshift-online-rosa-e2e-main-ocm-fvt-rosa-hcp-staging-ocp51-ocm-fvt-periodic-cs-rosa-hcp-autonode-latest-rc-staging-main: true
+      periodic-ci-openshift-online-rosa-e2e-main-ocm-fvt-rosa-hcp-staging-ocp51-ocm-fvt-periodic-cs-rosa-hcp-nx-y-upg-latest-rc-staging-main: true
+      periodic-ci-openshift-online-rosa-e2e-main-ocm-fvt-rosa-hcp-staging-ocp51-ocm-fvt-periodic-cs-rosa-hcp-pl-latest-rc-staging-main: true
+      periodic-ci-openshift-online-rosa-e2e-main-ocm-fvt-rosa-hcp-staging-ocp51-ocm-fvt-periodic-cs-rosa-hcp-shvpc-latest-rc-staging-main: true
+      periodic-ci-openshift-online-rosa-e2e-main-ocm-fvt-rosa-hcp-staging-ocp51-ocm-fvt-periodic-cs-rosa-hcp-upg-latest-rc-staging-main: true
+      periodic-ci-openshift-online-rosa-e2e-main-ocm-fvt-rosa-hcp-staging-ocp51-ocm-fvt-periodic-cs-rosa-hcp-y-upg-latest-rc-staging-main: true
+      periodic-ci-openshift-online-rosa-e2e-main-ocm-fvt-rosa-hcp-staging-ocp51-ocm-fvt-periodic-cs-rosa-hcp-z-egr-upg-latest-rc-staging-main: true
+      periodic-ci-openshift-online-rosa-e2e-main-ocm-fvt-rosa-hcp-staging-ocp51-ocm-fvt-periodic-cs-rosa-hcp-zero-egr-latest-rc-staging-main: true
+      periodic-ci-openshift-online-rosa-e2e-main-ocm-fvt-rosa-hcp-staging-ocp51-ocm-fvt-periodic-cs-sanity-latest-rc-staging-main: true
+      periodic-ci-openshift-release-main-nightly-5.1-e2e-rosa-hcp-ovn: true
+    regexp:
+      # Families that will join this view once their 5.1 jobs exist:
+      # - "^periodic-ci-openshift-release-main-nightly-5\\.1-e2e-rosa-sts-ovn$"
+      # - "^periodic-ci-openshift-online-rosa-e2e-main-periodics-.*-(stable|nightly)-5-1.*"
+      # - "^periodic-ci-openshift-online-rosa-gap-analysis-main-periodics-nightly-5-1$"
   rrp-integration:
     synthetic: true
     jobs:
