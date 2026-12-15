@@ -1,6 +1,7 @@
 package disruptionscan
 
 import (
+	"math"
 	"time"
 
 	"cloud.google.com/go/civil"
@@ -40,6 +41,17 @@ func (p Percentiles) get(pc Percentile) float64 {
 
 func (p Percentiles) minus(o Percentiles) Percentiles {
 	return Percentiles{P50: p.P50 - o.P50, P75: p.P75 - o.P75, P95: p.P95 - o.P95}
+}
+
+// finite reports whether every percentile is a real number, since a NaN or infinite value cannot be
+// compared against a threshold and cannot be encoded as JSON.
+func (p Percentiles) finite() bool {
+	for _, v := range []float64{p.P50, p.P75, p.P95} {
+		if math.IsNaN(v) || math.IsInf(v, 0) {
+			return false
+		}
+	}
+	return true
 }
 
 // PercentileRow is one row of the daily percentiles table.

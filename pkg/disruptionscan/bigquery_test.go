@@ -1,6 +1,7 @@
 package disruptionscan
 
 import (
+	"math"
 	"testing"
 
 	"cloud.google.com/go/bigquery"
@@ -69,8 +70,11 @@ func TestToPercentileRows(t *testing.T) {
 		withNull(func(r *percentileBQRow) { r.P50 = bigquery.NullFloat64{} }),
 		withNull(func(r *percentileBQRow) { r.P75 = bigquery.NullFloat64{} }),
 		withNull(func(r *percentileBQRow) { r.P95 = bigquery.NullFloat64{} }),
+		withNull(func(r *percentileBQRow) { r.P50 = nullFloat(math.NaN()) }),
+		withNull(func(r *percentileBQRow) { r.P75 = nullFloat(math.Inf(1)) }),
+		withNull(func(r *percentileBQRow) { r.P95 = nullFloat(math.Inf(-1)) }),
 	})
-	assert.Equal(t, 3, skipped, "a NULL at any percentile drops the row")
+	assert.Equal(t, 6, skipped, "a NULL, NaN or infinite value at any percentile drops the row")
 	assert.Equal(t, []PercentileRow{{
 		Release:      "5.0",
 		FromRelease:  "4.22",
@@ -85,6 +89,55 @@ func TestToPercentileRows(t *testing.T) {
 	rows, skipped = toPercentileRows(nil)
 	assert.Empty(t, rows)
 	assert.Zero(t, skipped)
+}
+
+func TestToRangeRows(t *testing.T) {
+	finite := rangeBQRow{
+		seriesRow:    seriesRow{Release: "5.0", BackendName: "ingress", Platform: nullString("aws")},
+		LookbackDays: 3,
+		MinP50:       1, MaxP50: 2,
+		MinP75: 3, MaxP75: 4,
+		MinP95: 5, MaxP95: 6,
+		Reports: 20,
+	}
+	with := func(set func(*rangeBQRow)) rangeBQRow {
+		r := finite
+		set(&r)
+		return r
+	}
+
+	ranges, skipped := toRangeRows([]rangeBQRow{
+		finite,
+		with(func(r *rangeBQRow) { r.MinP50 = math.NaN() }),
+		with(func(r *rangeBQRow) { r.MaxP95 = math.Inf(1) }),
+	})
+	assert.Equal(t, 2, skipped, "a NaN or infinite bound drops the range")
+	assert.Equal(t, []RangeRow{{
+		Release:      "5.0",
+		Key:          SeriesKey{BackendName: "ingress", Platform: "aws"},
+		LookbackDays: 3,
+		Min:          Percentiles{P50: 1, P75: 3, P95: 5},
+		Max:          Percentiles{P50: 2, P75: 4, P95: 6},
+		Reports:      20,
+	}}, ranges)
+}
+
+func TestPercentilesFinite(t *testing.T) {
+	tests := []struct {
+		name string
+		p    Percentiles
+		want bool
+	}{
+		{"real numbers", Percentiles{P50: 0, P75: -1, P95: 2.5}, true},
+		{"NaN", Percentiles{P50: math.NaN()}, false},
+		{"positive infinity", Percentiles{P75: math.Inf(1)}, false},
+		{"negative infinity", Percentiles{P95: math.Inf(-1)}, false},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			assert.Equal(t, tt.want, tt.p.finite())
+		})
+	}
 }
 
 func TestPredecessorPairs(t *testing.T) {

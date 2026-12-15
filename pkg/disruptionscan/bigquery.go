@@ -206,18 +206,23 @@ WHERE (Release IN UNNEST(@Releases) AND ReportDate BETWEEN @CurrentStart AND @Re
 	}
 	rows, skipped := toPercentileRows(raw)
 	if skipped > 0 {
-		log.WithField("rows", skipped).Warn("skipped disruption percentile rows with NULL percentiles")
+		log.WithField("rows", skipped).Warn("skipped disruption percentile rows with NULL, NaN or infinite percentiles")
 	}
 	return rows, nil
 }
 
-// toPercentileRows converts query rows, dropping and counting rows with a NULL percentile, which
-// cannot be compared.
+// toPercentileRows converts query rows, dropping and counting rows with a NULL, NaN or infinite
+// percentile. Such rows cannot be compared, and a NaN would also fail JSON encoding.
 func toPercentileRows(raw []percentileBQRow) ([]PercentileRow, int) {
 	rows := make([]PercentileRow, 0, len(raw))
 	skipped := 0
 	for _, r := range raw {
 		if !r.P50.Valid || !r.P75.Valid || !r.P95.Valid {
+			skipped++
+			continue
+		}
+		values := Percentiles{P50: r.P50.Float64, P75: r.P75.Float64, P95: r.P95.Float64}
+		if !values.finite() {
 			skipped++
 			continue
 		}
@@ -229,7 +234,7 @@ func toPercentileRows(raw []percentileBQRow) ([]PercentileRow, int) {
 			LookbackDays: int(r.LookbackDays),
 			JobRuns:      int(r.JobRuns),
 			Relevance:    int(r.Relevance),
-			Values:       Percentiles{P50: r.P50.Float64, P75: r.P75.Float64, P95: r.P95.Float64},
+			Values:       values,
 		})
 	}
 	return rows, skipped
@@ -269,6 +274,9 @@ WHERE Release IN UNNEST(@Releases)
   AND LookbackDays IN UNNEST(@CurrentLookbacks)
   AND ReportDate BETWEEN @RangeStart AND @RangeEnd
   AND P50 IS NOT NULL AND P75 IS NOT NULL AND P95 IS NOT NULL
+  AND NOT IS_NAN(CAST(P50 AS FLOAT64)) AND NOT IS_INF(CAST(P50 AS FLOAT64))
+  AND NOT IS_NAN(CAST(P75 AS FLOAT64)) AND NOT IS_INF(CAST(P75 AS FLOAT64))
+  AND NOT IS_NAN(CAST(P95 AS FLOAT64)) AND NOT IS_INF(CAST(P95 AS FLOAT64))
   AND (IFNULL(UpgradeType, '') != @MajorUpgrade
        OR EXISTS (SELECT 1 FROM UNNEST(@Predecessors) AS p
                   WHERE p.Release = t.Release AND p.FromRelease = t.FromRelease))
@@ -285,18 +293,35 @@ GROUP BY `+seriesColumns+`, LookbackDays`)
 	if err != nil {
 		return nil, err
 	}
+	ranges, skipped := toRangeRows(raw)
+	if skipped > 0 {
+		log.WithField("ranges", skipped).Warn("skipped disruption ranges with NaN or infinite bounds")
+	}
+	return ranges, nil
+}
+
+// toRangeRows converts range query rows, dropping and counting any with a NaN or infinite bound.
+// The query already excludes non-finite inputs, so this only guards the response's encoding.
+func toRangeRows(raw []rangeBQRow) ([]RangeRow, int) {
 	ranges := make([]RangeRow, 0, len(raw))
+	skipped := 0
 	for _, r := range raw {
+		lo := Percentiles{P50: r.MinP50, P75: r.MinP75, P95: r.MinP95}
+		hi := Percentiles{P50: r.MaxP50, P75: r.MaxP75, P95: r.MaxP95}
+		if !lo.finite() || !hi.finite() {
+			skipped++
+			continue
+		}
 		ranges = append(ranges, RangeRow{
 			Release:      r.Release,
 			Key:          r.key(),
 			LookbackDays: int(r.LookbackDays),
-			Min:          Percentiles{P50: r.MinP50, P75: r.MinP75, P95: r.MinP95},
-			Max:          Percentiles{P50: r.MaxP50, P75: r.MaxP75, P95: r.MaxP95},
+			Min:          lo,
+			Max:          hi,
 			Reports:      int(r.Reports),
 		})
 	}
-	return ranges, nil
+	return ranges, skipped
 }
 
 func readAll[T any](ctx context.Context, q *bigquery.Query) ([]T, error) {
