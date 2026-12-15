@@ -116,15 +116,19 @@ When(
   'I browse all job runs and change page and sort',
   async ({ api, page }) => {
     await page.goto(`jobs/${data.RELEASE}`)
-    await page.getByRole('tab', { name: 'All job runs' }).click()
+    const runsTab = page.getByRole('tab', { name: 'All job runs' })
+    const dateTimeColumn = page.getByRole('columnheader', {
+      name: /^Date \/ Time(?: Sort)?$/,
+    })
+    await runsTab.click()
+    await expect(runsTab).toHaveAttribute('aria-selected', 'true')
+    await expect(dateTimeColumn).toBeVisible()
     await page.getByRole('button', { name: 'Go to next page' }).click()
     await expectExactFilter(api, '/api/jobs/runs', [], {
       page: '1',
       perPage: '25',
     })
-    await page
-      .getByRole('columnheader', { name: /^Date \/ Time(?: Sort)?$/ })
-      .click()
+    await dateTimeColumn.click()
   }
 )
 Then(

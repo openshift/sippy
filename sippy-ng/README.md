@@ -218,10 +218,11 @@ make test-bdd
 ```
 
 That installs Playwright's Chromium and runs `npm run test:bdd` in this
-directory. If a dev server is already on port 3000, the suite reuses it.
-A run where `CI` is already set starts its own server and will not reuse
-one. `make test` depends on `test-bdd`, so the browser suite runs before
-the Go tests, the helper unit tests, and mcp pytest.
+directory. Each run builds the UI into `bdd/.build/` and serves it with
+Vite preview on port 4173. Port 4173 must be free, and a dev server on
+port 3000 can keep running. `make test` depends on `test-bdd`, so the
+browser suite runs before the Go tests, the helper unit tests, and mcp
+pytest.
 
 ### Helper unit tests
 

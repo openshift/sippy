@@ -16,6 +16,8 @@ const testDir = defineBddConfig({
   features: 'features/**/*.feature',
   steps: ['steps/**/*.js', 'fixtures/test.js'],
 })
+const buildDir = 'bdd/.build'
+const port = 4173
 
 export default defineConfig({
   testDir,
@@ -29,7 +31,7 @@ export default defineConfig({
   reporter: [['list'], ['html', { open: 'never' }]],
   use: {
     // A leading slash replaces the base path, so paths stay relative to this trailing slash.
-    baseURL: 'http://127.0.0.1:3000/sippy-ng/',
+    baseURL: `http://127.0.0.1:${port}/sippy-ng/`,
     screenshot: 'only-on-failure',
     trace: 'retain-on-failure',
     viewport: { width: 1600, height: 1200 },
@@ -46,10 +48,12 @@ export default defineConfig({
     },
   ],
   webServer: {
-    command: 'npm run start -- --host 127.0.0.1',
-    port: 3000,
+    command:
+      `npm run build -- --outDir ${buildDir} && ` +
+      `npm run preview -- --outDir ${buildDir} --host 127.0.0.1 --port ${port} --strictPort`,
+    port,
     cwd: '..',
-    reuseExistingServer: !process.env.CI,
+    reuseExistingServer: false,
     timeout: 120_000,
     env: {
       ...process.env,
