@@ -78,7 +78,9 @@ query BigQuery.
 
 Both return `{"scan": ...}` with `status`, `cached` (true when Sippy served a cached scan, whose `generated_at` is then earlier), `baselines`, per-release `coverage` and `freshness`,
 ranked `series`, `total_series`, `truncated`, the evaluated `rules`, and `links`. Only
-`no_qualifying_change` means complete, fresh data showed nothing.
+`no_qualifying_change` means complete, fresh data showed nothing: none of the assessable series
+qualified. Series without a baseline row are counted in each release's `coverage.baseline_gaps`
+rather than making it incomplete.
 
 ### Error codes
 

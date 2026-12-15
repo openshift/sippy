@@ -7,18 +7,25 @@ import (
 	"maps"
 	"slices"
 	"strings"
+	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
 	"cloud.google.com/go/civil"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"golang.org/x/sync/semaphore"
+	"golang.org/x/sync/singleflight"
 
+	"github.com/openshift/sippy/pkg/api"
 	v1 "github.com/openshift/sippy/pkg/apis/sippy/v1"
 )
 
-// memCache is an in-memory cache.Cache that records the TTL of each entry.
+// memCache is an in-memory cache.Cache that records the TTL of each entry. It is safe for
+// concurrent use, like the Redis cache it stands in for.
 type memCache struct {
+	mu      sync.Mutex
 	entries map[string][]byte
 	ttls    map[string]time.Duration
 }
@@ -28,6 +35,8 @@ func newMemCache() *memCache {
 }
 
 func (m *memCache) Get(_ context.Context, key string, _ time.Duration) ([]byte, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
 	if v, ok := m.entries[key]; ok {
 		return v, nil
 	}
@@ -35,6 +44,8 @@ func (m *memCache) Get(_ context.Context, key string, _ time.Duration) ([]byte, 
 }
 
 func (m *memCache) Set(_ context.Context, key string, content []byte, ttl time.Duration) error {
+	m.mu.Lock()
+	defer m.mu.Unlock()
 	m.entries[key] = content
 	m.ttls[key] = ttl
 	return nil
@@ -262,13 +273,73 @@ func TestScannerCache(t *testing.T) {
 		assert.Equal(t, []time.Duration{replayCacheOptions.Expiry}, c.ttlsWithPrefix(scanCachePrefix), "replay of today")
 
 		s, c, _, _ = cachedTestScanner(t, releases, dates)
-		_, err = s.Scan(ctx, Request{})
+		scan, err := s.Scan(ctx, Request{})
 		require.NoError(t, err)
+		require.Equal(t, StatusMissing, scan.Status, "the test loader returns no rows")
 		ttls := c.ttlsWithPrefix(scanCachePrefix)
 		require.Len(t, ttls, 1)
 		assert.Positive(t, ttls[0])
-		assert.LessOrEqual(t, ttls[0], 24*time.Hour, "a current scan expires by the next UTC midnight")
+		assert.LessOrEqual(t, ttls[0], partialScanCacheTTL, "a partial current scan is cached briefly")
 		assert.Equal(t, []time.Duration{reportDatesCacheOptions.Expiry}, c.ttlsWithPrefix(reportDatesCachePrefix))
+	})
+
+	t.Run("a partial current scan picks up a same-date correction once it expires", func(t *testing.T) {
+		s, c, plans, _ := cachedTestScanner(t, releases, dates)
+		first, err := s.Scan(ctx, Request{})
+		require.NoError(t, err)
+		require.Equal(t, StatusMissing, first.Status)
+
+		c.dropPrefix(scanCachePrefix) // the short TTL elapses; the report date is unchanged
+		second, err := s.Scan(ctx, Request{})
+		require.NoError(t, err)
+		assert.False(t, second.Cached)
+		require.Len(t, *plans, 2)
+		assert.Equal(t, (*plans)[0].ReportDate, (*plans)[1].ReportDate)
+	})
+
+	t.Run("report-date backfills miss", func(t *testing.T) {
+		tests := []struct {
+			name       string
+			req        Request
+			before     ReportDates
+			after      ReportDates
+			wantBefore Status
+			wantAfter  Status
+		}{
+			{
+				name:       "a replay admits a release once its first report date is backfilled",
+				req:        Request{AsOf: datePtr("2026-11-15")},
+				before:     ReportDates{First: map[string]civil.Date{"5.0": date("2026-11-16")}, Latest: map[string]civil.Date{"5.0": date("2026-12-01")}},
+				after:      ReportDates{First: map[string]civil.Date{"5.0": date("2026-11-14")}, Latest: map[string]civil.Date{"5.0": date("2026-12-01")}},
+				wantBefore: StatusAllReleasesSkipped,
+				wantAfter:  StatusMissing,
+			},
+			{
+				name:       "a current scan skips a release whose first report date moves past the report date",
+				req:        Request{},
+				before:     ReportDates{First: map[string]civil.Date{"5.0": date("2026-11-17")}, Latest: map[string]civil.Date{"5.0": date("2026-12-01")}},
+				after:      ReportDates{First: map[string]civil.Date{"5.0": date("2026-12-02")}, Latest: map[string]civil.Date{"5.0": date("2026-12-01")}},
+				wantBefore: StatusMissing,
+				wantAfter:  StatusAllReleasesSkipped,
+			},
+		}
+		for _, tt := range tests {
+			t.Run(tt.name, func(t *testing.T) {
+				current := tt.before
+				s, c, _, _ := cachedTestScanner(t, releases, ReportDates{})
+				s.loadReportDates = func(context.Context, []string, *civil.Date) (ReportDates, error) { return current, nil }
+				scan, err := s.Scan(ctx, tt.req)
+				require.NoError(t, err)
+				require.Equal(t, tt.wantBefore, scan.Status)
+
+				current = tt.after
+				c.dropPrefix(reportDatesCachePrefix)
+				scan, err = s.Scan(ctx, tt.req)
+				require.NoError(t, err)
+				assert.False(t, scan.Cached)
+				assert.Equal(t, tt.wantAfter, scan.Status)
+			})
+		}
 	})
 
 	t.Run("failures are not cached", func(t *testing.T) {
@@ -279,6 +350,158 @@ func TestScannerCache(t *testing.T) {
 		assert.ErrorIs(t, err, boom)
 		assert.Empty(t, c.ttlsWithPrefix(scanCachePrefix))
 	})
+}
+
+func TestScannerCoalescesConcurrentMisses(t *testing.T) {
+	releases := []v1.Release{
+		release("5.0", nil, v1.DisruptionTrackingCap),
+		release("4.22", datePtr("2026-10-01"), v1.MetricsCap),
+	}
+	dates := ReportDates{
+		Latest: map[string]civil.Date{"5.0": date("2026-12-01")},
+		First:  map[string]civil.Date{"5.0": date("2026-06-01")},
+	}
+	const callers = 3
+	s, _, _, _ := cachedTestScanner(t, releases, dates)
+
+	// Every caller reaches Scan before the first load returns, so all of them miss the cache. The
+	// pause gives followers time to join the in-flight loads after their arrival is counted.
+	var arrived sync.WaitGroup
+	arrived.Add(callers)
+	now := s.now
+	s.now = func() time.Time { arrived.Done(); return now() }
+	var releaseLoads, dateLoads, inputLoads atomic.Int32
+	load := s.loadReleases
+	s.loadReleases = func(ctx context.Context) ([]v1.Release, error) {
+		releaseLoads.Add(1)
+		arrived.Wait()
+		time.Sleep(50 * time.Millisecond)
+		return load(ctx)
+	}
+	loadDates := s.loadReportDates
+	s.loadReportDates = func(ctx context.Context, rels []string, asOf *civil.Date) (ReportDates, error) {
+		dateLoads.Add(1)
+		return loadDates(ctx, rels, asOf)
+	}
+	s.loadInput = func(context.Context, Plan) (Input, error) {
+		inputLoads.Add(1)
+		return Input{}, nil
+	}
+
+	var wg sync.WaitGroup
+	scans := make([]Scan, callers)
+	errs := make([]error, callers)
+	for i := range callers {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			scans[i], errs[i] = s.Scan(context.Background(), Request{})
+		}()
+	}
+	wg.Wait()
+	for i := range callers {
+		require.NoError(t, errs[i])
+		assert.False(t, scans[i].Cached, "every caller shares the one generated scan")
+	}
+	assert.Equal(t, int32(1), releaseLoads.Load())
+	assert.Equal(t, int32(1), dateLoads.Load())
+	assert.Equal(t, int32(1), inputLoads.Load())
+}
+
+func TestCoalesce(t *testing.T) {
+	t.Run("a canceled caller stops waiting while the load finishes for others", func(t *testing.T) {
+		var g singleflight.Group
+		started, unblock := make(chan struct{}), make(chan struct{})
+		var loadErr error
+		load := func(ctx context.Context) (int, error) {
+			close(started)
+			<-unblock
+			loadErr = ctx.Err()
+			return 7, nil
+		}
+		ctx, cancel := context.WithCancel(context.Background())
+		leader := make(chan error)
+		go func() {
+			_, err := coalesce(ctx, &g, "k", load)
+			leader <- err
+		}()
+		<-started
+		cancel()
+		assert.ErrorIs(t, <-leader, context.Canceled)
+
+		follower := make(chan int)
+		go func() {
+			v, err := coalesce(context.Background(), &g, "k", func(context.Context) (int, error) { return 0, errors.New("not shared") })
+			assert.NoError(t, err)
+			follower <- v
+		}()
+		time.Sleep(20 * time.Millisecond)
+		close(unblock)
+		assert.Equal(t, 7, <-follower, "the follower shares the load the canceled caller started")
+		assert.NoError(t, loadErr, "the shared load does not inherit the first caller's cancellation")
+	})
+
+	t.Run("errors are shared", func(t *testing.T) {
+		var g singleflight.Group
+		boom := errors.New("boom")
+		_, err := coalesce(context.Background(), &g, "k", func(context.Context) (int, error) { return 0, boom })
+		assert.ErrorIs(t, err, boom)
+	})
+}
+
+func TestLoadLimiterInput(t *testing.T) {
+	l := loadLimiter{inputSlots: semaphore.NewWeighted(1)}
+	require.True(t, l.inputSlots.TryAcquire(1), "occupy the only slot")
+	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Millisecond)
+	defer cancel()
+	called := false
+	_, err := l.input(ctx, Plan{}, func(context.Context, Plan) (Input, error) { called = true; return Input{}, nil })
+	assert.ErrorIs(t, err, context.DeadlineExceeded)
+	assert.False(t, called, "no load runs without a free slot")
+
+	l.inputSlots.Release(1)
+	_, err = l.input(context.Background(), Plan{}, func(context.Context, Plan) (Input, error) { called = true; return Input{}, nil })
+	require.NoError(t, err)
+	assert.True(t, called)
+	assert.True(t, l.inputSlots.TryAcquire(1), "the slot is released after the load")
+}
+
+func TestCurrentScanTTL(t *testing.T) {
+	untilMidnight := api.CalculateRoundedCacheDuration(currentScanCacheOptions)
+	fresh := Release{Release: "5.0", Status: StatusNoQualifyingChange, Freshness: Freshness{State: FreshnessFresh}}
+	withState := func(state FreshnessState, status Status) Release {
+		r := fresh
+		r.Freshness.State, r.Status = state, status
+		return r
+	}
+	tests := []struct {
+		name        string
+		scan        Scan
+		wantPartial bool
+	}{
+		{"fresh releases", Scan{Status: StatusNoQualifyingChange, Releases: []Release{fresh}}, false},
+		{"qualifying changes on fresh data", Scan{Status: StatusQualifying, Releases: []Release{withState(FreshnessFresh, StatusQualifying)}}, false},
+		{"stale data waits for a new report date", Scan{Status: StatusStale, Releases: []Release{withState(FreshnessStale, StatusStale)}}, false},
+		{"skipped releases only", Scan{Status: StatusAllReleasesSkipped, Releases: []Release{{Release: "5.0", Status: StatusSkipped}}}, false},
+		{"a missing scan", Scan{Status: StatusMissing}, true},
+		{"an incomplete release", Scan{Status: StatusIncomplete, Releases: []Release{withState(FreshnessIncomplete, StatusIncomplete)}}, true},
+		{"qualifying changes beside an incomplete release", Scan{Status: StatusQualifying, Releases: []Release{
+			withState(FreshnessFresh, StatusQualifying), withState(FreshnessIncomplete, StatusIncomplete),
+		}}, true},
+		{"qualifying changes on a missing release", Scan{Status: StatusQualifying, Releases: []Release{withState(FreshnessMissing, StatusQualifying)}}, true},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			assert.Equal(t, tt.wantPartial, hasPartialData(tt.scan))
+			ttl := currentScanTTL(tt.scan)
+			if tt.wantPartial {
+				assert.Positive(t, ttl)
+				assert.LessOrEqual(t, ttl, partialScanCacheTTL, "partial scans are cached briefly")
+			} else {
+				assert.InDelta(t, untilMidnight.Seconds(), ttl.Seconds(), 5, "complete scans last until midnight")
+			}
+		})
+	}
 }
 
 // cloneReleases copies releases deeply enough that a test can change capabilities without

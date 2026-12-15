@@ -72,6 +72,26 @@ func TestScannerScan(t *testing.T) {
 		assert.Equal(t, StatusMissing, scan.Status)
 	})
 
+	t.Run("a current scan bounds report dates by today", func(t *testing.T) {
+		future := ReportDates{
+			Latest: map[string]civil.Date{"5.0": date("2026-12-05")},
+			First:  map[string]civil.Date{"5.0": date("2026-06-01")},
+		}
+		s, plans := testScanner(t, releases, future)
+		var bounds []*civil.Date
+		load := s.loadReportDates
+		s.loadReportDates = func(ctx context.Context, rels []string, asOf *civil.Date) (ReportDates, error) {
+			bounds = append(bounds, asOf)
+			return load(ctx, rels, asOf)
+		}
+		scan, err := s.Scan(context.Background(), Request{})
+		require.NoError(t, err)
+		assert.Equal(t, []*civil.Date{datePtr("2026-12-02")}, bounds, "the lookup is bounded by the evaluation date")
+		assert.Empty(t, *plans, "a future report date is not evaluated as the current, fresh one")
+		assert.Nil(t, scan.ReportDate)
+		assert.Equal(t, StatusMissing, scan.Status)
+	})
+
 	t.Run("future as_of is a request error", func(t *testing.T) {
 		s, plans := testScanner(t, releases, latest)
 		_, err := s.Scan(context.Background(), Request{AsOf: datePtr("2026-12-03")})

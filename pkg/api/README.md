@@ -714,12 +714,19 @@ Read-only scan of V5 disruption percentiles against the alert-parity rules, for 
 the `disruptionTracking` capability that is in development on the report date. Served only when
 `sippy serve` runs with `--disruption-scan-config` and BigQuery (`501` otherwise); see
 [config/README.md](../../config/README.md#disruption-scan). Computed scans are cached; a cached
-response has `cached: true` and keeps its original `generated_at`.
+response has `cached: true` and keeps its original `generated_at`. A current scan is cached until
+the next UTC midnight, or for at most 15 minutes when any release's data is missing or incomplete,
+so rows that land later on the same report date are picked up. Concurrent identical requests share
+one computation. A current scan ignores report dates after today.
 
 The response gives an overall `status` (only `no_qualifying_change` asserts that complete, fresh
 data showed nothing), per-release coverage and freshness, ranked qualifying `series` with their
 evidence, the evaluated `config`, and HATEOAS `links` to the current scan and neighboring report
-dates. Field meanings are documented on the `Scan` type in `pkg/disruptionscan/types.go`.
+dates. `no_qualifying_change` means none of the assessable series qualified, not that every series
+had a baseline: series without a baseline row (for example, backends added after the previous GA)
+are counted per baseline and upgrade type in `coverage.baseline_gaps`, and a release is only
+`incomplete` for baselines when no series joins one. Field meanings are documented on the `Scan`
+type in `pkg/disruptionscan/types.go`.
 
 | Option  | Type   | Description |
 |---------|--------|-------------|

@@ -9,6 +9,7 @@ import (
 	"cloud.google.com/go/bigquery"
 	"cloud.google.com/go/civil"
 	log "github.com/sirupsen/logrus"
+	"golang.org/x/sync/semaphore"
 	"google.golang.org/api/iterator"
 
 	"github.com/openshift/sippy/pkg/api"
@@ -39,6 +40,7 @@ func NewBigQueryScanner(client *bq.Client, cfg Config) (*Scanner, error) {
 		loadReportDates: loader.reportDates,
 		loadInput:       loader.input,
 		now:             time.Now,
+		loads:           loadLimiter{inputSlots: semaphore.NewWeighted(maxConcurrentInputLoads)},
 	}, nil
 }
 

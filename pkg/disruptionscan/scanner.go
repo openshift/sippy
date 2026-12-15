@@ -13,6 +13,8 @@ import (
 
 	"cloud.google.com/go/civil"
 	log "github.com/sirupsen/logrus"
+	"golang.org/x/sync/semaphore"
+	"golang.org/x/sync/singleflight"
 
 	"github.com/openshift/sippy/pkg/api"
 	"github.com/openshift/sippy/pkg/apis/cache"
@@ -25,11 +27,23 @@ const (
 	reportDatesCachePrefix = "DisruptionScanReportDates~"
 )
 
+// releasesFlightKey coalesces concurrent release-metadata loads. Scan and report-date flights use
+// their prefixed cache keys, so they cannot collide with it.
+const releasesFlightKey = "DisruptionScanReleases"
+
+// maxConcurrentInputLoads caps the percentile and range query pairs a scanner runs at once, so a
+// burst of distinct scans cannot fan out across BigQuery.
+const maxConcurrentInputLoads = 4
+
 var (
 	// currentScanCacheOptions expires a current scan at the next UTC midnight. Freshness compares the
-	// report date with today's date, so an entry must not outlive the day it was computed on. New
-	// data within the day changes the key instead, through the latest report dates.
+	// report date with today's date, so an entry must not outlive the day it was computed on. A new
+	// report date changes the key instead, through the report dates.
 	currentScanCacheOptions = cache.RequestOptions{CRTimeRoundingFactor: 24 * time.Hour}
+	// partialScanCacheTTL bounds how long a current scan with missing or incomplete data is cached.
+	// The rest of the report date's rows can still land without changing the key, and a partial
+	// scan must not hide them until midnight.
+	partialScanCacheTTL = 15 * time.Minute
 	// replayCacheOptions keeps replays of settled report dates for a week, since their rows no
 	// longer change. A replay of a recent date may still gain a late load, so it gets an hour.
 	replayCacheOptions = cache.RequestOptions{
@@ -63,6 +77,47 @@ type Scanner struct {
 	loadReportDates reportDatesLoaderFunc
 	loadInput       inputLoaderFunc
 	now             func() time.Time
+	loads           loadLimiter
+}
+
+// loadLimiter keeps a burst of requests from multiplying BigQuery work: concurrent identical
+// lookups and scans share one load, and only a few input loads run at once.
+type loadLimiter struct {
+	inflight singleflight.Group
+	// inputSlots bounds concurrent input loads; nil leaves them unbounded.
+	inputSlots *semaphore.Weighted
+}
+
+// input loads a plan's rows once an input slot is free.
+func (l *loadLimiter) input(ctx context.Context, plan Plan, load inputLoaderFunc) (Input, error) {
+	if l.inputSlots != nil {
+		if err := l.inputSlots.Acquire(ctx, 1); err != nil {
+			return Input{}, err
+		}
+		defer l.inputSlots.Release(1)
+	}
+	return load(ctx, plan)
+}
+
+// coalesce runs load once for concurrent callers passing the same key. load runs detached from the
+// first caller's cancellation, since other callers may be waiting on it; each caller still stops
+// waiting when its own context ends.
+func coalesce[T any](ctx context.Context, g *singleflight.Group, key string, load func(context.Context) (T, error)) (T, error) {
+	var zero T
+	ch := g.DoChan(key, func() (any, error) { return load(context.WithoutCancel(ctx)) })
+	select {
+	case <-ctx.Done():
+		return zero, ctx.Err()
+	case res := <-ch:
+		if res.Err != nil {
+			return zero, res.Err
+		}
+		v, ok := res.Val.(T)
+		if !ok {
+			return zero, fmt.Errorf("coalesced load %q returned %T", key, res.Val)
+		}
+		return v, nil
+	}
 }
 
 // scanCacheKey identifies a computed scan by what determines it. Only parsed request values are
@@ -77,9 +132,10 @@ type scanCacheKey struct {
 	// start dates, and baseline eligibility. A change to any of it can admit different rows, skip
 	// a release, or pick a different baseline, so it must miss scans planned under the old values.
 	ReleaseMetadata []releasePlanningMetadata
-	// LatestReportDates are each release's latest report date for a current scan. They fix the
-	// resolved report date, and change when a new day of data lands.
-	LatestReportDates map[string]civil.Date
+	// ReportDates are each release's first and latest report dates, bounded by as_of for a replay
+	// and by the evaluation date for a current scan. They fix the report date and decide which
+	// releases are admitted, so a new day of data or a backfill misses scans planned before it.
+	ReportDates ReportDates
 	// EvaluatedOn is the UTC date a current scan was evaluated on; nil for a replay. Freshness
 	// depends on it, so a scan that starts before midnight and is stored after it cannot serve
 	// the next day's requests.
@@ -138,11 +194,12 @@ func newConfigDigest(cfg Config) (string, error) {
 // *RequestError.
 func (s *Scanner) Scan(ctx context.Context, req Request) (Scan, error) {
 	now := s.now()
-	if req.AsOf != nil && req.AsOf.After(civil.DateOf(now.UTC())) {
+	today := civil.DateOf(now.UTC())
+	if req.AsOf != nil && req.AsOf.After(today) {
 		return Scan{}, requestErrorf("as_of %s is in the future", req.AsOf)
 	}
 
-	releases, err := s.loadReleases(ctx)
+	releases, err := coalesce(ctx, &s.loads.inflight, releasesFlightKey, s.loadReleases)
 	if err != nil {
 		return Scan{}, fmt.Errorf("unable to load releases: %w", err)
 	}
@@ -157,57 +214,88 @@ func (s *Scanner) Scan(ctx context.Context, req Request) (Scan, error) {
 		AsOf:            req.AsOf,
 		ReleaseMetadata: planningMetadata(releases),
 	}
+	var dates ReportDates
+	if len(tracked) > 0 {
+		// A current scan is bounded by today, so a row dated in the future cannot pass for the
+		// latest, fresh report.
+		bound := &today
+		if req.AsOf != nil {
+			bound = req.AsOf
+		}
+		if dates, err = s.reportDates(ctx, tracked, bound); err != nil {
+			return Scan{}, err
+		}
+		key.ReportDates = dates
+	}
 	opts := currentScanCacheOptions
 	var stableFrom *time.Time
-	var dates ReportDates
 	if req.AsOf != nil {
 		opts = replayCacheOptions
 		// The day after as_of, when the report date's rows are complete.
 		end := req.AsOf.AddDays(1).In(time.UTC)
 		stableFrom = &end
-	} else if len(tracked) > 0 {
-		if dates, err = s.reportDates(ctx, tracked, nil); err != nil {
-			return Scan{}, err
-		}
-		key.LatestReportDates = dates.Latest
-	}
-	if req.AsOf == nil {
-		today := civil.DateOf(now.UTC())
+	} else {
 		key.EvaluatedOn = &today
+		// A current scan's TTL depends on its result, so it is written once generated.
+		opts.SkipCacheWrites = true
 	}
 
-	generated := false
-	scan, errs := api.GetDataFromCacheOrGenerate(ctx, s.cache, opts, api.NewCacheSpec(key, scanCachePrefix, stableFrom),
-		func(ctx context.Context) (Scan, []error) {
-			generated = true
-			scan, err := s.evaluate(ctx, req, releases, tracked, dates, now)
-			if err != nil {
-				return Scan{}, []error{err}
-			}
-			return scan, nil
-		}, Scan{})
-	if len(errs) > 0 {
-		return Scan{}, errors.Join(errs...)
+	spec := api.NewCacheSpec(key, scanCachePrefix, stableFrom)
+	cacheKey, err := spec.GetCacheKey()
+	if err != nil {
+		return Scan{}, fmt.Errorf("unable to encode disruption scan cache key: %w", err)
 	}
-	scan.Cached = !generated
-	return scan, nil
+	return coalesce(ctx, &s.loads.inflight, string(cacheKey), func(ctx context.Context) (Scan, error) {
+		generated := false
+		scan, errs := api.GetDataFromCacheOrGenerate(ctx, s.cache, opts, spec,
+			func(ctx context.Context) (Scan, []error) {
+				generated = true
+				scan, err := s.evaluate(ctx, req, releases, tracked, dates, now)
+				if err != nil {
+					return Scan{}, []error{err}
+				}
+				return scan, nil
+			}, Scan{})
+		if len(errs) > 0 {
+			return Scan{}, errors.Join(errs...)
+		}
+		if generated && req.AsOf == nil && s.cache != nil {
+			api.CacheSet(ctx, s.cache, scan, cacheKey, currentScanTTL(scan))
+		}
+		scan.Cached = !generated
+		return scan, nil
+	})
 }
 
-// evaluate plans and runs a scan. A current scan passes the report dates its cache key used; a
-// replay loads them bounded by as_of.
-func (s *Scanner) evaluate(ctx context.Context, req Request, releases []v1.Release, tracked []string, dates ReportDates, now time.Time) (Scan, error) {
-	if req.AsOf != nil && len(tracked) > 0 {
-		var err error
-		if dates, err = s.reportDates(ctx, tracked, req.AsOf); err != nil {
-			return Scan{}, err
-		}
+// currentScanTTL caches a current scan until the next UTC midnight, or for partialScanCacheTTL when
+// its data is partial.
+func currentScanTTL(scan Scan) time.Duration {
+	ttl := api.CalculateRoundedCacheDuration(currentScanCacheOptions)
+	if hasPartialData(scan) && partialScanCacheTTL < ttl {
+		return partialScanCacheTTL
 	}
+	return ttl
+}
+
+// hasPartialData reports whether the scan or any evaluated release lacks data, so rows landing
+// later on the same report date could change the result.
+func hasPartialData(scan Scan) bool {
+	if scan.Status == StatusMissing || scan.Status == StatusIncomplete {
+		return true
+	}
+	return slices.ContainsFunc(scan.Releases, func(r Release) bool {
+		return r.Freshness.State == FreshnessMissing || r.Freshness.State == FreshnessIncomplete
+	})
+}
+
+// evaluate plans and runs a scan with the report dates its cache key used.
+func (s *Scanner) evaluate(ctx context.Context, req Request, releases []v1.Release, tracked []string, dates ReportDates, now time.Time) (Scan, error) {
 	plan := newPlan(s.cfg, req, releases, tracked, dates)
 
 	var in Input
 	if len(plan.Releases) > 0 && !plan.ReportDate.IsZero() {
 		var err error
-		in, err = s.loadInput(ctx, plan)
+		in, err = s.loads.input(ctx, plan, s.loadInput)
 		if err != nil {
 			return Scan{}, fmt.Errorf("unable to load disruption percentiles: %w", err)
 		}
@@ -226,20 +314,27 @@ func (s *Scanner) evaluate(ctx context.Context, req Request, releases []v1.Relea
 	return scan, nil
 }
 
-// reportDates loads report dates through a short-lived cache, since a current scan needs them for
-// its cache key on every request.
+// reportDates loads report dates on or before asOf through a short-lived cache, since every scan
+// needs them for its cache key.
 func (s *Scanner) reportDates(ctx context.Context, tracked []string, asOf *civil.Date) (ReportDates, error) {
-	key := reportDatesCacheKey{ConfigDigest: s.configDigest, Releases: tracked, AsOf: asOf}
-	dates, errs := api.GetDataFromCacheOrGenerate(ctx, s.cache, reportDatesCacheOptions, api.NewCacheSpec(key, reportDatesCachePrefix, nil),
-		func(ctx context.Context) (ReportDates, []error) {
-			dates, err := s.loadReportDates(ctx, tracked, asOf)
-			if err != nil {
-				return ReportDates{}, []error{err}
-			}
-			return dates, nil
-		}, ReportDates{})
-	if len(errs) > 0 {
-		return ReportDates{}, fmt.Errorf("unable to load report dates: %w", errors.Join(errs...))
+	spec := api.NewCacheSpec(reportDatesCacheKey{ConfigDigest: s.configDigest, Releases: tracked, AsOf: asOf}, reportDatesCachePrefix, nil)
+	cacheKey, err := spec.GetCacheKey()
+	if err != nil {
+		return ReportDates{}, fmt.Errorf("unable to encode report dates cache key: %w", err)
+	}
+	dates, err := coalesce(ctx, &s.loads.inflight, string(cacheKey), func(ctx context.Context) (ReportDates, error) {
+		dates, errs := api.GetDataFromCacheOrGenerate(ctx, s.cache, reportDatesCacheOptions, spec,
+			func(ctx context.Context) (ReportDates, []error) {
+				dates, err := s.loadReportDates(ctx, tracked, asOf)
+				if err != nil {
+					return ReportDates{}, []error{err}
+				}
+				return dates, nil
+			}, ReportDates{})
+		return dates, errors.Join(errs...)
+	})
+	if err != nil {
+		return ReportDates{}, fmt.Errorf("unable to load report dates: %w", err)
 	}
 	return dates, nil
 }

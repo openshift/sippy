@@ -139,7 +139,8 @@ func (p Plan) prevGAOn(d civil.Date) *PrevGABaseline {
 
 // ReportDates holds report dates per release, as loaded before a plan is made.
 type ReportDates struct {
-	// Latest is each release's latest report date, on or before as_of for a replay.
+	// Latest is each release's latest report date, on or before as_of for a replay and on or
+	// before the evaluation date for a current scan.
 	Latest map[string]civil.Date
 	// First is each release's first report date, regardless of as_of.
 	First map[string]civil.Date
@@ -175,7 +176,10 @@ type Request struct {
 }
 
 // Status summarizes a scan or a release within it. Only no_qualifying_change asserts that complete,
-// fresh data showed nothing; stale, missing and incomplete mean the scan cannot say.
+// fresh data showed nothing; stale, missing and incomplete mean the scan cannot say. "Complete" means
+// none of the assessable series qualified, not that every series had a baseline: series with no
+// baseline row are counted in Coverage.BaselineGaps, and a release is incomplete for a baseline only
+// when no series joins it.
 type Status string
 
 const (
