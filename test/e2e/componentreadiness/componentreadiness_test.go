@@ -32,6 +32,11 @@ func TestComponentReadinessViews(t *testing.T) {
 }
 
 func TestRegressionCacheLoader(t *testing.T) {
+	// The sippy binary pins time.Local to UTC (see cmd/sippy), but go test does not run that
+	// init. The loader runs in this process, so pin UTC here too, otherwise the report it
+	// caches carries the host timezone offset and cannot be compared with the server's.
+	time.Local = time.UTC
+
 	credFile := os.Getenv("GCS_SA_JSON_PATH")
 	if credFile == "" {
 		t.Skip("GCS_SA_JSON_PATH not set, skipping regression cache loader test")
@@ -133,7 +138,7 @@ func TestRegressionCacheLoader(t *testing.T) {
 		var freshReport componentreport.ComponentReport
 		err = util.SippyGet(fmt.Sprintf("/api/component_readiness?view=%s&forceRefresh=true", views[0].Name), &freshReport)
 		require.NoError(t, err, "error generating a fresh component report")
-		assert.ElementsMatch(t, reportRowComponents(freshReport), reportRowComponents(cachedReport),
+		assert.ElementsMatch(t, freshReport.Rows, cachedReport.Rows,
 			"cached component report rows do not match a report freshly generated from the seeded fixture")
 	})
 
@@ -189,16 +194,4 @@ func TestRegressionCacheLoader(t *testing.T) {
 			t.Logf("regression %d: test=%s, job_runs=%d", dbReg.ID, regTest.TestName, len(jobRuns))
 		}
 	})
-}
-
-// reportRowComponents returns a component/capability key for every row in a report.
-// Component readiness produces one row per component and capability, so the keys
-// identify the report's contents without depending on row order or on a row-count
-// assumption that must be maintained alongside the seed fixture.
-func reportRowComponents(report componentreport.ComponentReport) []string {
-	components := make([]string, 0, len(report.Rows))
-	for _, row := range report.Rows {
-		components = append(components, row.Component+"/"+row.Capability)
-	}
-	return components
 }
