@@ -45,7 +45,7 @@ Feature: Potential match dialogs
     And the triage has potential matching regressions
     When I open triage 7
     And I open the potential matching regressions
-    Then the potential matches were requested for view "5.0-main"
+    Then the potential matches were requested once for view "5.0-main"
     And the potential matches show "should maintain pod network after upgrade"
     And the potential matches show "should keep service endpoints"
     And the potential matches do not show "should keep node network"
@@ -55,7 +55,7 @@ Feature: Potential match dialogs
     When I turn on the "Already Triaged" match filter
     Then the potential matches show "should keep node network"
     When I switch the potential matches view to "5.0-other"
-    Then the potential matches were requested for view "5.0-other"
+    Then the potential matches were requested once for view "5.0-other"
     And the potential matches do not show "should keep node network"
     When I select the potential match "should keep service endpoints"
     And I add the selected matches to the triage
@@ -63,6 +63,20 @@ Feature: Potential match dialogs
     And the potential matches dialog is closed
     And the included tests show "should keep service endpoints"
     And the included tests show "should maintain pod network"
+
+  Scenario: Unselecting a potential match leaves it out of the link
+    Given a component readiness API
+    And a triage with regressions in two views exists
+    And the triage has potential matching regressions
+    When I open triage 7
+    And I open the potential matching regressions
+    And I select the potential match "should maintain pod network after upgrade"
+    And I select the potential match "should keep service endpoints"
+    Then the add button counts 2 selected matches
+    When I unselect the potential match "should maintain pod network after upgrade"
+    Then the add button counts 1 selected match
+    When I add the selected matches to the triage
+    Then the triage link request keeps regression 101 and adds 302
 
   Scenario: A rejected link does not claim the regressions were added
     Given a component readiness API

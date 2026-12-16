@@ -68,6 +68,32 @@ const FilterSection = styled('div')({
   gap: '16px',
 })
 
+// The DataGrid applies a new `columns` prop in an effect, after the render
+// that a click triggers. A checkbox reading selection from a renderCell
+// closure is therefore stale for that render, and React reverts the click
+// until the grid catches up. Context reaches the cell in the same render.
+const SelectedRegressionsContext = React.createContext({
+  selectedRegressions: [],
+  setRegressionSelected: () => {},
+})
+
+function MatchSelectCheckbox({ regressionId }) {
+  const { selectedRegressions, setRegressionSelected } = useContext(
+    SelectedRegressionsContext
+  )
+  return (
+    <input
+      type="checkbox"
+      checked={selectedRegressions.includes(regressionId)}
+      onChange={(e) => setRegressionSelected(regressionId, e.target.checked)}
+    />
+  )
+}
+
+MatchSelectCheckbox.propTypes = {
+  regressionId: PropTypes.number.isRequired,
+}
+
 export default function TriagePotentialMatches({
   triage,
   setMessage,
@@ -126,24 +152,24 @@ export default function TriagePotentialMatches({
 
   React.useEffect(() => {
     if (autoOpenMatches === true && selectedView !== '') {
-      findPotentialMatches()
+      setIsModalOpen(true)
     }
   }, [autoOpenMatches, selectedView])
 
+  // The only place matches are fetched, so opening the dialog issues one
+  // request. Aborting in cleanup keeps a response for a view that is no
+  // longer selected from resetting the selection or filters made since.
+  const potentialMatchesUrl = triage.links.potential_matches
   React.useEffect(() => {
-    if (selectedView !== '' && isModalOpen) {
-      findPotentialMatches()
+    if (!isModalOpen || selectedView === '') {
+      return
     }
-  }, [selectedView, isModalOpen])
-
-  const findPotentialMatches = () => {
+    const controller = new AbortController()
+    const { signal } = controller
     setIsLoading(true)
-    setIsModalOpen(true)
-    fetch(
-      `${triage.links.potential_matches}?view=${encodeURIComponent(
-        selectedView
-      )}`
-    )
+    fetch(`${potentialMatchesUrl}?view=${encodeURIComponent(selectedView)}`, {
+      signal,
+    })
       .then((response) => {
         if (response.status !== 200) {
           throw new Error('API server returned ' + response.status)
@@ -151,6 +177,8 @@ export default function TriagePotentialMatches({
         return response.json()
       })
       .then((matches) => {
+        // The body can finish parsing just before an abort, so check again.
+        if (signal.aborted) return
         console.log('Potential matching regressions:', matches)
         if (matches && matches.length > 0) {
           const sortedMatches = matches.sort(
@@ -164,13 +192,30 @@ export default function TriagePotentialMatches({
         setFilterAlreadyTriaged(false)
       })
       .catch((error) => {
+        if (signal.aborted) return
         console.error('Error finding potential matches:', error)
         setMessage('Error finding potential matches: ' + error.toString())
       })
       .finally(() => {
-        setIsLoading(false)
+        if (!signal.aborted) setIsLoading(false)
       })
-  }
+    return () => {
+      controller.abort()
+      setIsLoading(false)
+    }
+  }, [selectedView, isModalOpen, potentialMatchesUrl])
+
+  const setRegressionSelected = React.useCallback((regressionId, checked) => {
+    setSelectedRegressions((selected) => {
+      const others = selected.filter((id) => id !== regressionId)
+      return checked ? [...others, regressionId] : others
+    })
+  }, [])
+
+  const selectionContext = React.useMemo(
+    () => ({ selectedRegressions, setRegressionSelected }),
+    [selectedRegressions, setRegressionSelected]
+  )
 
   const handleCloseModal = () => {
     setIsModalOpen(false)
@@ -265,21 +310,8 @@ export default function TriagePotentialMatches({
       filterable: false,
       disableColumnMenu: true,
       renderCell: (params) => (
-        <input
-          type="checkbox"
-          checked={selectedRegressions.includes(
-            params.row.regressed_test.regression.id
-          )}
-          onChange={(e) => {
-            const regressionId = params.row.regressed_test.regression.id
-            if (e.target.checked) {
-              setSelectedRegressions([...selectedRegressions, regressionId])
-            } else {
-              setSelectedRegressions(
-                selectedRegressions.filter((id) => id !== regressionId)
-              )
-            }
-          }}
+        <MatchSelectCheckbox
+          regressionId={params.row.regressed_test.regression.id}
         />
       ),
     },
@@ -445,7 +477,7 @@ export default function TriagePotentialMatches({
           }
         >
           <Button
-            onClick={findPotentialMatches}
+            onClick={() => setIsModalOpen(true)}
             variant="contained"
             color="primary"
             sx={{ margin: '10px 0' }}
@@ -554,24 +586,26 @@ export default function TriagePotentialMatches({
                   </FilterFormGroup>
                 </FilterSection>
               </FilterBar>
-              <DataGrid
-                rows={filteredMatches}
-                columns={columns}
-                slots={{ toolbar: GridToolbar }}
-                getRowId={(row) => row.regressed_test.regression.id}
-                autoHeight
-                rowHeight={80}
-                initialState={{
-                  pagination: { paginationModel: { pageSize: 10 } },
-                }}
-                pageSizeOptions={[10, 25, 50]}
-                disableRowSelectionOnClick
-                slotProps={{
-                  toolbar: {
-                    columns: columns,
-                  },
-                }}
-              />
+              <SelectedRegressionsContext.Provider value={selectionContext}>
+                <DataGrid
+                  rows={filteredMatches}
+                  columns={columns}
+                  slots={{ toolbar: GridToolbar }}
+                  getRowId={(row) => row.regressed_test.regression.id}
+                  autoHeight
+                  rowHeight={80}
+                  initialState={{
+                    pagination: { paginationModel: { pageSize: 10 } },
+                  }}
+                  pageSizeOptions={[10, 25, 50]}
+                  disableRowSelectionOnClick
+                  slotProps={{
+                    toolbar: {
+                      columns: columns,
+                    },
+                  }}
+                />
+              </SelectedRegressionsContext.Provider>
             </>
           )}
         </DialogContent>
