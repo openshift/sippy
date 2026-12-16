@@ -21,6 +21,7 @@ __pycache__/
 e2e-coverage*
 junit.xml
 integration-junit.xml
+sippy-ng/bdd/.build/
 sippy-ng/bdd/.features-gen/
 sippy-ng/playwright-report/
 sippy-ng/test-results/

@@ -10,6 +10,6 @@ Run the browser suite from the repo root:
 make test-bdd
 ```
 
-That installs Playwright's Chromium and runs `npm run test:bdd` in `sippy-ng`. If a dev server is already on port 3000, the suite reuses it. Do not stop that server first. A run where `CI` is already set starts its own server and will not reuse one.
+That installs Playwright's Chromium and runs `npm run test:bdd` in `sippy-ng`. Each run builds the UI into `sippy-ng/bdd/.build/` and serves it with Vite preview on port 4173. Port 4173 must be free, and a dev server on port 3000 can keep running.
 
 Report the pass/fail summary. If the run fails, include the failing scenario names and the error text. Do not rerun unless asked.

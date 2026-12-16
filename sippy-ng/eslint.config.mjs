@@ -13,6 +13,7 @@ export default [
       'node_modules/**',
       'build/**',
       'coverage/**',
+      'bdd/.build/**',
       'bdd/.features-gen/**',
       'playwright-report/**',
       'blob-report/**',

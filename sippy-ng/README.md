@@ -176,10 +176,11 @@ Add or update a feature under `bdd/features/` for new or changed pages,
 components, and user flows. Step definitions live in `bdd/steps/`, page
 objects in `bdd/pages/`, and shared fixtures in `bdd/fixtures/`.
 
-The mocked API in `bdd/fixtures/api.js` answers every endpoint a scenario
-uses. A scenario fails if the page calls an API path the mock does not
-answer, or requests any host other than the local dev server. Mutations
-(triages, labels, symptoms, re-evaluation) only change the mock's
+The mocked API in `bdd/fixtures/api.js` treats `localhost` and `127.0.0.1`
+as local hostnames. It intercepts local `/api/` requests and blocks HTTP(S)
+requests to other hosts. A scenario fails if it makes a blocked request or
+calls a local API path the mock does not handle.
+Mutations (triages, labels, symptoms, re-evaluation) only change the mock's
 in-memory state, so scenarios never write to real Jira, triage records,
 job runs, or artifacts. For Component Readiness scenarios, add new endpoint
 responses to `bdd/fixtures/api.js` with data from `bdd/fixtures/data.js`.
@@ -218,10 +219,11 @@ make test-bdd
 ```
 
 That installs Playwright's Chromium and runs `npm run test:bdd` in this
-directory. If a dev server is already on port 3000, the suite reuses it.
-A run where `CI` is already set starts its own server and will not reuse
-one. `make test` depends on `test-bdd`, so the browser suite runs before
-the Go tests, the helper unit tests, and mcp pytest.
+directory. Each run builds the UI into `bdd/.build/` and serves it with
+Vite preview on port 4173. Port 4173 must be free, and a dev server on
+port 3000 can keep running. `make test` depends on `test-bdd`, so the
+browser suite runs before the Go tests, the helper unit tests, and mcp
+pytest.
 
 ### Helper unit tests
 

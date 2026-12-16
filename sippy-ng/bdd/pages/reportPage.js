@@ -106,7 +106,7 @@ export class ReportPage {
     await this.page
       .context()
       .grantPermissions(['clipboard-read', 'clipboard-write'], {
-        origin: 'http://127.0.0.1:3000',
+        origin: new URL(this.page.url()).origin,
       })
     await this.page.getByRole('button', { name: 'Copy Link' }).click()
     await this.page.getByText('Link copied!').waitFor()
