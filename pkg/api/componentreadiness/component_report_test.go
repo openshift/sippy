@@ -1924,6 +1924,42 @@ func TestGetNewCellStatusOrderIndependent(t *testing.T) {
 	}
 }
 
+func TestSortReportTestsIsDeterministic(t *testing.T) {
+	makeTest := func(testID string, status crtest.Status) crtype.ReportTestSummary {
+		return crtype.ReportTestSummary{
+			Identification: crtest.Identification{
+				RowIdentification: crtest.RowIdentification{TestID: testID},
+			},
+			TestComparison: testdetails.TestComparison{ReportStatus: status},
+		}
+	}
+	identifiers := func(tests []crtype.ReportTestSummary) []string {
+		ids := make([]string, 0, len(tests))
+		for _, test := range tests {
+			ids = append(ids, test.TestID)
+		}
+		return ids
+	}
+
+	// Two tests share SignificantRegression, so only the test ID tie-break decides their order.
+	forward := []crtype.ReportTestSummary{
+		makeTest("test-b", crtest.SignificantRegression),
+		makeTest("test-a", crtest.SignificantRegression),
+		makeTest("test-c", crtest.ExtremeRegression),
+	}
+	backward := []crtype.ReportTestSummary{
+		makeTest("test-c", crtest.ExtremeRegression),
+		makeTest("test-a", crtest.SignificantRegression),
+		makeTest("test-b", crtest.SignificantRegression),
+	}
+	sortReportTests(forward)
+	sortReportTests(backward)
+
+	want := []string{"test-c", "test-a", "test-b"}
+	assert.Equal(t, want, identifiers(forward))
+	assert.Equal(t, want, identifiers(backward))
+}
+
 // TestCopyIncludeVariantsAndRemoveOverrides moved to dataprovider/bigquery package
 // where the function now lives.
 
