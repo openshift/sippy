@@ -237,8 +237,13 @@ func (ix *rowIndex) overflows(rs releaseSeries, r Rule) bool {
 // missesHeldBaseline reports whether a report the rule holds over, before the report date, has the
 // series' current row but no baseline row to compare it with. The alert would not fire without that
 // delta either, so the rule treats it as a non-match, but it is counted so the gap is visible. A held
-// report missing the current row is routine for low-volume series and is not counted.
+// report missing the current row is routine for low-volume series and is not counted. Nor is a series
+// the rule cannot compare on the report date: it never reaches the held reports, and a missing
+// report-date baseline row is already counted in the baseline gaps.
 func (ix *rowIndex) missesHeldBaseline(rs releaseSeries, r Rule) bool {
+	if _, ok := ix.compare(rs, ix.plan.ReportDate, r.Baseline, r.LookbackDays); !ok {
+		return false
+	}
 	for i := 1; i < r.HoldReports; i++ {
 		d := ix.plan.ReportDate.AddDays(-i)
 		if _, ok := ix.current[rs][d][r.LookbackDays]; !ok {

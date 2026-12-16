@@ -734,7 +734,8 @@ series' `deltas` omit a comparison with an overflowing percentile. A rule that h
 reports treats a held report with a current row but no baseline row as a non-match, as the alert
 would (for example, around a GA transition when the older previous GA lacks the series' upgrade
 class). Such series are counted per rule in `coverage.held_baseline_gaps` without changing freshness
-or status; held reports missing the current row are not counted. Scanned releases are listed newest first, followed by skipped ones, also newest first. When several releases share the latest GA date, the
+or status. Held reports missing the current row are not counted, and neither are series the rule
+cannot compare on the report date, which `coverage.baseline_gaps` already covers. Scanned releases are listed newest first, followed by skipped ones, also newest first. When several releases share the latest GA date, the
 previous GA baseline is the highest version. Field meanings are documented on the `Scan` type in
 `pkg/disruptionscan/types.go`.
 
