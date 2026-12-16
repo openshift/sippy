@@ -191,6 +191,7 @@ type Server struct {
 	symptomReStatusQuerier *symptomre.StatusQuerier
 	symptomReCanceller     *symptomre.BatchCanceller
 	delegation             delegationResolver
+	disruptionScanner      disruptionScanRunner
 }
 
 // SetSymptomReEvaluation wires the async symptom re-evaluation submitter,
@@ -506,6 +507,10 @@ func (s *Server) determineCapabilities() {
 
 	if s.db != nil && s.enableWriteAPIs {
 		capabilities = append(capabilities, WriteEndpointsCapability)
+	}
+
+	if s.disruptionScanner != nil {
+		capabilities = append(capabilities, DisruptionScanCapability)
 	}
 
 	s.capabilities = capabilities
@@ -2974,6 +2979,15 @@ func (s *Server) Serve() {
 			Capabilities:      []string{ComponentReadinessCapability},
 			CacheTime:         1 * time.Hour,
 			HandlerFunc:       s.jsonBackendDisruptionByRun,
+			RateLimitRequests: 50,
+			RateLimitPeriod:   1 * time.Hour,
+		},
+		{
+			EndpointPath:      disruptionScanPath,
+			Description:       "Scans disruption percentiles against alert-parity rules for the latest or an as_of report date",
+			Capabilities:      disruptionScanCapabilities,
+			HandlerFunc:       s.jsonDisruptionScan,
+			Methods:           []string{http.MethodGet},
 			RateLimitRequests: 50,
 			RateLimitPeriod:   1 * time.Hour,
 		},

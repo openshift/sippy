@@ -16,4 +16,8 @@ const (
 
 	// WriteEndpointsCapability is whether we have enabled write APIs on this server.
 	WriteEndpointsCapability = "write_endpoints"
+
+	// DisruptionScanCapability is whether this server serves the disruption scan, enabled with
+	// --disruption-scan-config so only authenticated deployments pay for its BigQuery queries.
+	DisruptionScanCapability = "disruption_scan"
 )

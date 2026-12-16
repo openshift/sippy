@@ -40,8 +40,10 @@ from test_triage_api import API_URL, TOKEN, FakeSippy
 
 PACKAGE_DIR = Path(__file__).resolve().parent / "sippy_mcp"
 _TRIAGE_TOOLS = {"list_triages", "get_triage", "create_triage", "update_triage", "delete_triage"}
+_DISRUPTION_TOOLS = {"get_disruption_scan", "run_disruption_scan"}
+_ALL_TOOLS = _TRIAGE_TOOLS | _DISRUPTION_TOOLS
 _MUTATION_TOOLS = {"create_triage", "update_triage", "delete_triage"}
-_READ_TOOLS = _TRIAGE_TOOLS - _MUTATION_TOOLS
+_READ_TOOLS = _ALL_TOOLS - _MUTATION_TOOLS
 # Tools registered by the development-workflow server (mcp/server.py); none may appear here.
 _DEV_TOOLS = {
     "regression_cache",
@@ -79,8 +81,8 @@ def _tools(server) -> dict:
     return {t.name: t for t in asyncio.run(server.list_tools())}
 
 
-def test_registers_only_triage_tools(server):
-    assert set(_tools(server)) == _TRIAGE_TOOLS
+def test_registers_every_toolset_tool(server):
+    assert set(_tools(server)) == _ALL_TOOLS
 
 
 def test_build_server_registers_every_toolset(token_file):
@@ -93,9 +95,10 @@ def test_build_server_registers_every_toolset(token_file):
     example = sippy_mcp_server.Toolset(name="example", instructions="Example toolset.", register=register_example)
     client = SippyClient(SippyAPIConfig(api_url=API_URL, token_file=token_file))
     server = build_server(client, (*sippy_mcp_server.TOOLSETS, example))
-    assert set(_tools(server)) == _TRIAGE_TOOLS | {"example_tool"}
+    assert set(_tools(server)) == _ALL_TOOLS | {"example_tool"}
     assert "Example toolset." in server.instructions
     assert "Triage:" in server.instructions
+    assert "Disruption:" in server.instructions
 
 
 def test_no_development_tools(server):

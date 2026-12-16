@@ -706,6 +706,43 @@ logic use canonical filter definitions from
 | release*      | String | The OpenShift release to return results from (e.g., 5.0) |
 | feature_gate  | Path   | The feature gate name (in the URL path)                  |
 
+## Disruption Scan
+
+Endpoint: `/api/disruption/scan`
+
+Read-only scan of V5 disruption percentiles against the alert-parity rules, for every release with
+the `disruptionTracking` capability that is in development on the report date. Served only when
+`sippy serve` runs with `--disruption-scan-config` and BigQuery (`501` otherwise); see
+[config/README.md](../../config/README.md#disruption-scan). Computed scans are cached; a cached
+response has `cached: true` and keeps its original `generated_at`. A current scan is cached until
+the next UTC midnight, or for at most 15 minutes when any release's data is missing or incomplete,
+so rows that land later on the same report date are picked up. Concurrent identical requests share
+one computation, which continues if the request that started it ends but is limited to five
+minutes. A current scan ignores report dates after today.
+
+The response gives an overall `status` (only `no_qualifying_change` asserts that complete, fresh
+data showed nothing), per-release coverage and freshness, ranked qualifying `series` with their
+evidence, the evaluated `config`, and HATEOAS `links` to the current scan and neighboring report
+dates. `no_qualifying_change` means none of the assessable series qualified, not that every series
+had a baseline: series without a baseline row (for example, backends added after the previous GA),
+or whose delta against it overflows to infinity at every percentile the rules use, are counted per
+baseline and upgrade type in `coverage.baseline_gaps`, and a release is only `incomplete` for
+baselines when no series joins one. Finite rows can still overflow when subtracted. Each rule
+checks only its own percentile, so an overflowing P50 does not hide a qualifying P75 or P95 match;
+series a rule cannot assess for that reason are counted per rule in `coverage.overflow_gaps`, and a
+series' `deltas` omit a comparison with an overflowing percentile. A rule that holds over earlier
+reports treats a held report with a current row but no baseline row as a non-match, as the alert
+would (for example, around a GA transition when the older previous GA lacks the series' upgrade
+class). Such series are counted per rule in `coverage.held_baseline_gaps` without changing freshness
+or status; held reports missing the current row are not counted. Scanned releases are listed newest first, followed by skipped ones, also newest first. When several releases share the latest GA date, the
+previous GA baseline is the highest version. Field meanings are documented on the `Scan` type in
+`pkg/disruptionscan/types.go`.
+
+| Option  | Type   | Description |
+|---------|--------|-------------|
+| as_of   | String | Report date to replay (`YYYY-MM-DD`), with no side effects. Future dates return `400`. |
+| release | String | Scan only this release. A release without the `disruptionTracking` capability returns `400`. |
+
 ## Component Readiness Test Details
 
 Endpoint: `GET /api/component_readiness/test_details`
