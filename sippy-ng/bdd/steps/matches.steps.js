@@ -100,6 +100,10 @@ When('I select the potential match {string}', async ({ page }, name) => {
   await matchRow(page, name).getByRole('checkbox').check()
 })
 
+When('I unselect the potential match {string}', async ({ page }, name) => {
+  await matchRow(page, name).getByRole('checkbox').uncheck()
+})
+
 When('I add the selected matches to the triage', async ({ page }) => {
   await matchesDialog(page)
     .getByRole('button', { name: 'Add (1) to Triage' })
@@ -177,16 +181,25 @@ Then('the match lookup error is shown', async ({ page }) => {
 Then(
   'the potential matches were requested once for view {string}',
   async ({ api }, view) => {
-    const request = latestRequest(api.requestsTo(triageMatchesPath))
-    expect(request.pathname).toBe(
-      `/api/component_readiness/triages/${SEEDED_TRIAGE_ID}/matches`
-    )
-    expect(new URLSearchParams(request.search).get('view')).toBe(view)
     // A duplicate lookup resolves later and clears any selection made since.
     const forView = api
       .requestsTo(triageMatchesPath)
       .filter((r) => new URLSearchParams(r.search).get('view') === view)
     expect(forView).toHaveLength(1)
+    expect(forView[0].pathname).toBe(
+      `/api/component_readiness/triages/${SEEDED_TRIAGE_ID}/matches`
+    )
+  }
+)
+
+Then(
+  'the add button counts {int} selected match(es)',
+  async ({ page }, count) => {
+    await expect(
+      matchesDialog(page).getByRole('button', {
+        name: `Add (${count}) to Triage`,
+      })
+    ).toBeEnabled()
   }
 )
 

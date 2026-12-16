@@ -74,18 +74,18 @@ const FilterSection = styled('div')({
 // until the grid catches up. Context reaches the cell in the same render.
 const SelectedRegressionsContext = React.createContext({
   selectedRegressions: [],
-  toggleRegression: () => {},
+  setRegressionSelected: () => {},
 })
 
 function MatchSelectCheckbox({ regressionId }) {
-  const { selectedRegressions, toggleRegression } = useContext(
+  const { selectedRegressions, setRegressionSelected } = useContext(
     SelectedRegressionsContext
   )
   return (
     <input
       type="checkbox"
       checked={selectedRegressions.includes(regressionId)}
-      onChange={(e) => toggleRegression(regressionId, e.target.checked)}
+      onChange={(e) => setRegressionSelected(regressionId, e.target.checked)}
     />
   )
 }
@@ -157,16 +157,19 @@ export default function TriagePotentialMatches({
   }, [autoOpenMatches, selectedView])
 
   // The only place matches are fetched, so opening the dialog issues one
-  // request, and a response for a view that is no longer selected cannot
-  // reset the selection or filters made since.
-  const potentialMatchesUrl = triage.links?.potential_matches
+  // request. Aborting in cleanup keeps a response for a view that is no
+  // longer selected from resetting the selection or filters made since.
+  const potentialMatchesUrl = triage.links.potential_matches
   React.useEffect(() => {
     if (!isModalOpen || selectedView === '') {
       return
     }
-    let stale = false
+    const controller = new AbortController()
+    const { signal } = controller
     setIsLoading(true)
-    fetch(`${potentialMatchesUrl}?view=${encodeURIComponent(selectedView)}`)
+    fetch(`${potentialMatchesUrl}?view=${encodeURIComponent(selectedView)}`, {
+      signal,
+    })
       .then((response) => {
         if (response.status !== 200) {
           throw new Error('API server returned ' + response.status)
@@ -174,7 +177,8 @@ export default function TriagePotentialMatches({
         return response.json()
       })
       .then((matches) => {
-        if (stale) return
+        // The body can finish parsing just before an abort, so check again.
+        if (signal.aborted) return
         console.log('Potential matching regressions:', matches)
         if (matches && matches.length > 0) {
           const sortedMatches = matches.sort(
@@ -188,20 +192,20 @@ export default function TriagePotentialMatches({
         setFilterAlreadyTriaged(false)
       })
       .catch((error) => {
-        if (stale) return
+        if (signal.aborted) return
         console.error('Error finding potential matches:', error)
         setMessage('Error finding potential matches: ' + error.toString())
       })
       .finally(() => {
-        if (!stale) setIsLoading(false)
+        if (!signal.aborted) setIsLoading(false)
       })
     return () => {
-      stale = true
+      controller.abort()
       setIsLoading(false)
     }
   }, [selectedView, isModalOpen, potentialMatchesUrl])
 
-  const toggleRegression = React.useCallback((regressionId, checked) => {
+  const setRegressionSelected = React.useCallback((regressionId, checked) => {
     setSelectedRegressions((selected) => {
       const others = selected.filter((id) => id !== regressionId)
       return checked ? [...others, regressionId] : others
@@ -209,8 +213,8 @@ export default function TriagePotentialMatches({
   }, [])
 
   const selectionContext = React.useMemo(
-    () => ({ selectedRegressions, toggleRegression }),
-    [selectedRegressions, toggleRegression]
+    () => ({ selectedRegressions, setRegressionSelected }),
+    [selectedRegressions, setRegressionSelected]
   )
 
   const handleCloseModal = () => {
