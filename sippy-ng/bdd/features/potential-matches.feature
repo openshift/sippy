@@ -45,7 +45,7 @@ Feature: Potential match dialogs
     And the triage has potential matching regressions
     When I open triage 7
     And I open the potential matching regressions
-    Then the potential matches were requested for view "5.0-main"
+    Then the potential matches were requested once for view "5.0-main"
     And the potential matches show "should maintain pod network after upgrade"
     And the potential matches show "should keep service endpoints"
     And the potential matches do not show "should keep node network"
@@ -55,7 +55,7 @@ Feature: Potential match dialogs
     When I turn on the "Already Triaged" match filter
     Then the potential matches show "should keep node network"
     When I switch the potential matches view to "5.0-other"
-    Then the potential matches were requested for view "5.0-other"
+    Then the potential matches were requested once for view "5.0-other"
     And the potential matches do not show "should keep node network"
     When I select the potential match "should keep service endpoints"
     And I add the selected matches to the triage
