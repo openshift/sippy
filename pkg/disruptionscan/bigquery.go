@@ -34,13 +34,15 @@ func NewBigQueryScanner(client *bq.Client, cfg Config) (*Scanner, error) {
 		cfg:          cfg,
 		cache:        client.Cache,
 		configDigest: digest,
-		loadReleases: func(ctx context.Context) ([]v1.Release, error) {
-			return api.GetReleasesFromBigQuery(ctx, client)
+		loaders: scanLoaders{
+			releases: func(ctx context.Context) ([]v1.Release, error) {
+				return api.GetReleasesFromBigQuery(ctx, client)
+			},
+			reportDates: loader.reportDates,
+			input:       loader.input,
 		},
-		loadReportDates: loader.reportDates,
-		loadInput:       loader.input,
-		now:             time.Now,
-		loads:           loadLimiter{inputSlots: semaphore.NewWeighted(maxConcurrentInputLoads), timeout: sharedLoadTimeout},
+		now:   time.Now,
+		loads: loadLimiter{inputSlots: semaphore.NewWeighted(maxConcurrentInputLoads), timeout: sharedLoadTimeout},
 	}, nil
 }
 
@@ -172,7 +174,7 @@ func (l bigQueryLoader) percentileRows(ctx context.Context, plan Plan) ([]Percen
 		{Name: "DaysAgoMinJobRuns", Value: ago.MinJobRuns},
 	}
 	prevGA := ""
-	baselines := plan.prevGAs()
+	baselines := plan.PrevGAs.all()
 	if len(baselines) > 0 {
 		params = append(params, bigquery.QueryParameter{Name: "PrevGALookback", Value: l.cfg.Baselines.PrevGA.LookbackDays})
 	}

@@ -78,12 +78,18 @@ type Scanner struct {
 	// cache holds computed scans and report-date lookups; nil disables caching.
 	cache cache.Cache
 	// configDigest identifies cfg in cache keys, so a rule change misses scans cached under old rules.
-	configDigest    string
-	loadReleases    releasesLoaderFunc
-	loadReportDates reportDatesLoaderFunc
-	loadInput       inputLoaderFunc
-	now             func() time.Time
-	loads           loadLimiter
+	configDigest string
+	loaders      scanLoaders
+	now          func() time.Time
+	loads        loadLimiter
+}
+
+// scanLoaders are the data source reads a scan makes, kept together so tests can replace any of
+// them without BigQuery.
+type scanLoaders struct {
+	releases    releasesLoaderFunc
+	reportDates reportDatesLoaderFunc
+	input       inputLoaderFunc
 }
 
 // loadLimiter keeps a burst of requests from multiplying BigQuery work: concurrent identical
@@ -222,7 +228,7 @@ func (s *Scanner) Scan(ctx context.Context, req Request) (Scan, error) {
 		return Scan{}, requestErrorf("as_of %s is in the future", req.AsOf)
 	}
 
-	releases, err := coalesce(ctx, &s.loads, releasesFlightKey, s.loadReleases)
+	releases, err := coalesce(ctx, &s.loads, releasesFlightKey, s.loaders.releases)
 	if err != nil {
 		return Scan{}, fmt.Errorf("unable to load releases: %w", err)
 	}
@@ -318,7 +324,7 @@ func (s *Scanner) evaluate(ctx context.Context, req Request, releases []v1.Relea
 	var in Input
 	if len(plan.Releases) > 0 && !plan.ReportDate.IsZero() {
 		var err error
-		in, err = s.loads.input(ctx, plan, s.loadInput)
+		in, err = s.loads.input(ctx, plan, s.loaders.input)
 		if err != nil {
 			return Scan{}, fmt.Errorf("unable to load disruption percentiles: %w", err)
 		}
@@ -348,7 +354,7 @@ func (s *Scanner) reportDates(ctx context.Context, tracked []string, asOf *civil
 	dates, err := coalesce(ctx, &s.loads, string(cacheKey), func(ctx context.Context) (ReportDates, error) {
 		dates, errs := api.GetDataFromCacheOrGenerate(ctx, s.cache, reportDatesCacheOptions, spec,
 			func(ctx context.Context) (ReportDates, []error) {
-				dates, err := s.loadReportDates(ctx, tracked, asOf)
+				dates, err := s.loaders.reportDates(ctx, tracked, asOf)
 				if err != nil {
 					return ReportDates{}, []error{err}
 				}

@@ -180,7 +180,7 @@ func TestPlanIsIndependentOfReleaseOrder(t *testing.T) {
 	plan := newPlan(cfg, Request{}, releases, tracked, dates)
 	planReversed := newPlan(cfg, Request{}, reversed, trackedReversed, dates)
 	assert.Equal(t, plan, planReversed)
-	assert.Equal(t, &PrevGABaseline{Release: "4.23", GADate: date("2026-10-01")}, plan.PrevGA)
+	assert.Equal(t, &PrevGABaseline{Release: "4.23", GADate: date("2026-10-01")}, plan.PrevGAs.Current)
 }
 
 func TestNewPlan(t *testing.T) {
@@ -195,7 +195,7 @@ func TestNewPlan(t *testing.T) {
 	current := newPlan(cfg, Request{}, releases, []string{"5.0", "4.23"}, latest)
 	assert.Equal(t, date("2026-12-01"), current.ReportDate, "current scan uses the latest report date")
 	assert.False(t, current.Replay)
-	assert.Equal(t, &PrevGABaseline{Release: "4.22", GADate: date("2026-10-01")}, current.PrevGA)
+	assert.Equal(t, &PrevGABaseline{Release: "4.22", GADate: date("2026-10-01")}, current.PrevGAs.Current)
 	assert.Equal(t, []int{3, 7}, current.CurrentLookbacks)
 	assert.Equal(t, date("2026-11-17"), current.earliestCurrentDate(cfg), "covers the 14-report freshness history")
 	assert.Equal(t, date("2026-11-29"), current.holdStart(cfg), "covers the 3-report hold")
@@ -207,7 +207,7 @@ func TestNewPlan(t *testing.T) {
 
 	empty := newPlan(cfg, Request{}, releases, []string{"5.0"}, ReportDates{})
 	assert.True(t, empty.ReportDate.IsZero())
-	assert.Nil(t, empty.PrevGA)
+	assert.Nil(t, empty.PrevGAs.Current)
 }
 
 func TestNewPlanHeldPrevGAs(t *testing.T) {
@@ -233,23 +233,23 @@ func TestNewPlanHeldPrevGAs(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			plan := newPlan(cfg, Request{AsOf: datePtr(tt.reportDate)}, releases, []string{"5.0"}, ReportDates{})
-			assert.Equal(t, tt.wantPrevGA, plan.PrevGA)
-			assert.Equal(t, tt.wantHeld, plan.HeldPrevGAs)
+			assert.Equal(t, tt.wantPrevGA, plan.PrevGAs.Current)
+			assert.Equal(t, tt.wantHeld, plan.PrevGAs.Held)
 			for d := plan.holdStart(cfg); !d.After(plan.ReportDate); d = d.AddDays(1) {
-				assert.Equal(t, selectPrevGA(releases, d), plan.prevGAOn(d), "baseline on %s", d)
+				assert.Equal(t, selectPrevGA(releases, d), plan.PrevGAs.on(d), "baseline on %s", d)
 			}
 		})
 	}
 }
 
-func TestPlanPrevGAOn(t *testing.T) {
+func TestPrevGABaselinesOn(t *testing.T) {
 	old := PrevGABaseline{Release: "4.22", GADate: date("2026-10-01")}
 	newer := PrevGABaseline{Release: "4.23", GADate: date("2026-11-30")}
-	plan := Plan{PrevGA: &newer, HeldPrevGAs: []PrevGABaseline{old}}
-	assert.Equal(t, &old, plan.prevGAOn(date("2026-11-29")))
-	assert.Equal(t, &newer, plan.prevGAOn(date("2026-11-30")))
-	assert.Nil(t, plan.prevGAOn(date("2026-09-30")), "no baseline before the first GA")
-	assert.Nil(t, Plan{}.prevGAOn(date("2026-11-30")))
+	baselines := PrevGABaselines{Current: &newer, Held: []PrevGABaseline{old}}
+	assert.Equal(t, &old, baselines.on(date("2026-11-29")))
+	assert.Equal(t, &newer, baselines.on(date("2026-11-30")))
+	assert.Nil(t, baselines.on(date("2026-09-30")), "no baseline before the first GA")
+	assert.Nil(t, PrevGABaselines{}.on(date("2026-11-30")))
 }
 
 func TestNewPlanSkipsReleasesNotInDevelopment(t *testing.T) {

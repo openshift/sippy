@@ -81,11 +81,10 @@ func selectPrevGA(releases []v1.Release, reportDate civil.Date) *PrevGABaseline 
 // report date is the latest one any tracked release has.
 func newPlan(cfg Config, req Request, releases []v1.Release, tracked []string, dates ReportDates) Plan {
 	plan := Plan{
-		Releases:          tracked,
-		CurrentLookbacks:  cfg.currentLookbacks(),
-		LatestReportDates: dates.Latest,
-		FirstReportDates:  dates.First,
-		PreviousReleases:  previousReleases(releases),
+		Releases:         tracked,
+		CurrentLookbacks: cfg.currentLookbacks(),
+		ReportDates:      dates,
+		PreviousReleases: previousReleases(releases),
 	}
 	if req.AsOf != nil {
 		plan.ReportDate = *req.AsOf
@@ -99,8 +98,8 @@ func newPlan(cfg Config, req Request, releases []v1.Release, tracked []string, d
 	}
 	if !plan.ReportDate.IsZero() {
 		plan.Releases, plan.Skipped = inDevelopment(releases, tracked, dates.First, plan.ReportDate)
-		plan.PrevGA = selectPrevGA(releases, plan.ReportDate)
-		plan.HeldPrevGAs = heldPrevGAs(cfg, plan, releases)
+		plan.PrevGAs.Current = selectPrevGA(releases, plan.ReportDate)
+		plan.PrevGAs.Held = heldPrevGAs(cfg, plan, releases)
 	}
 	return plan
 }
@@ -153,11 +152,12 @@ func skipReason(r v1.Release, first map[string]civil.Date, reportDate civil.Date
 // heldPrevGAs selects the baselines in effect on the current report dates before the report
 // date's baseline went GA, so each held report is compared as it was on its own date.
 func heldPrevGAs(cfg Config, plan Plan, releases []v1.Release) []PrevGABaseline {
-	if plan.PrevGA == nil {
+	current := plan.PrevGAs.Current
+	if current == nil {
 		return nil
 	}
 	var held []PrevGABaseline
-	for d := plan.holdStart(cfg); d.Before(plan.PrevGA.GADate); d = d.AddDays(1) {
+	for d := plan.holdStart(cfg); d.Before(current.GADate); d = d.AddDays(1) {
 		if b := selectPrevGA(releases, d); b != nil && !slices.Contains(held, *b) {
 			held = append(held, *b)
 		}

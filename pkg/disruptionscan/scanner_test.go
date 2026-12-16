@@ -17,23 +17,25 @@ func testScanner(t *testing.T, releases []v1.Release, dates ReportDates) (*Scann
 	cfg := repoConfig(t)
 	var plans []Plan
 	return &Scanner{
-		cfg:          cfg,
-		loadReleases: func(context.Context) ([]v1.Release, error) { return releases, nil },
-		loadReportDates: func(_ context.Context, rels []string, asOf *civil.Date) (ReportDates, error) {
-			out := ReportDates{Latest: map[string]civil.Date{}, First: map[string]civil.Date{}}
-			for _, r := range rels {
-				if d, ok := dates.Latest[r]; ok && (asOf == nil || !d.After(*asOf)) {
-					out.Latest[r] = d
+		cfg: cfg,
+		loaders: scanLoaders{
+			releases: func(context.Context) ([]v1.Release, error) { return releases, nil },
+			reportDates: func(_ context.Context, rels []string, asOf *civil.Date) (ReportDates, error) {
+				out := ReportDates{Latest: map[string]civil.Date{}, First: map[string]civil.Date{}}
+				for _, r := range rels {
+					if d, ok := dates.Latest[r]; ok && (asOf == nil || !d.After(*asOf)) {
+						out.Latest[r] = d
+					}
+					if d, ok := dates.First[r]; ok {
+						out.First[r] = d
+					}
 				}
-				if d, ok := dates.First[r]; ok {
-					out.First[r] = d
-				}
-			}
-			return out, nil
-		},
-		loadInput: func(_ context.Context, p Plan) (Input, error) {
-			plans = append(plans, p)
-			return Input{}, nil
+				return out, nil
+			},
+			input: func(_ context.Context, p Plan) (Input, error) {
+				plans = append(plans, p)
+				return Input{}, nil
+			},
 		},
 		now: func() time.Time { return time.Date(2026, 12, 2, 8, 0, 0, 0, time.UTC) },
 	}, &plans
@@ -57,7 +59,7 @@ func TestScannerScan(t *testing.T) {
 		p := (*plans)[0]
 		assert.Equal(t, date("2026-12-01"), p.ReportDate)
 		assert.Equal(t, []string{"5.0"}, p.Releases)
-		assert.Equal(t, &PrevGABaseline{Release: "4.22", GADate: date("2026-10-01")}, p.PrevGA)
+		assert.Equal(t, &PrevGABaseline{Release: "4.22", GADate: date("2026-10-01")}, p.PrevGAs.Current)
 		assert.False(t, scan.Replay)
 		assert.Equal(t, StatusMissing, scan.Status, "no in-scope rows on the latest report date")
 	})
@@ -79,8 +81,8 @@ func TestScannerScan(t *testing.T) {
 		}
 		s, plans := testScanner(t, releases, future)
 		var bounds []*civil.Date
-		load := s.loadReportDates
-		s.loadReportDates = func(ctx context.Context, rels []string, asOf *civil.Date) (ReportDates, error) {
+		load := s.loaders.reportDates
+		s.loaders.reportDates = func(ctx context.Context, rels []string, asOf *civil.Date) (ReportDates, error) {
 			bounds = append(bounds, asOf)
 			return load(ctx, rels, asOf)
 		}
@@ -142,7 +144,7 @@ func TestScannerScan(t *testing.T) {
 	t.Run("loader failures are wrapped", func(t *testing.T) {
 		s, _ := testScanner(t, releases, latest)
 		boom := errors.New("boom")
-		s.loadInput = func(context.Context, Plan) (Input, error) { return Input{}, boom }
+		s.loaders.input = func(context.Context, Plan) (Input, error) { return Input{}, boom }
 		_, err := s.Scan(context.Background(), Request{})
 		assert.ErrorIs(t, err, boom)
 		var reqErr *RequestError

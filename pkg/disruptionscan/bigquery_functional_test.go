@@ -67,8 +67,8 @@ func functionalScanner(t *testing.T, client *bq.Client, track sets.Set[string]) 
 	cfg := repoConfig(t)
 	s, err := NewBigQueryScanner(client, cfg)
 	require.NoError(t, err)
-	load := s.loadReleases
-	s.loadReleases = func(ctx context.Context) ([]v1.Release, error) {
+	load := s.loaders.releases
+	s.loaders.releases = func(ctx context.Context) ([]v1.Release, error) {
 		releases, err := load(ctx)
 		for i := range releases {
 			if track.Has(releases[i].Release) {
@@ -86,7 +86,7 @@ func latestPlan(t *testing.T, s *Scanner, releases []v1.Release, track sets.Set[
 	require.NoError(t, err)
 	// Releases already granted disruptionTracking are tracked too; their extra deltas are allowed.
 	require.Subset(t, tracked, sets.List(track))
-	dates, err := s.loadReportDates(context.Background(), tracked, nil)
+	dates, err := s.loaders.reportDates(context.Background(), tracked, nil)
 	require.NoError(t, err)
 	plan := newPlan(s.cfg, Request{}, releases, tracked, dates)
 	plan.CurrentLookbacks = sets.List(lookbacks.Insert(plan.CurrentLookbacks...))
@@ -115,13 +115,13 @@ func TestDeltaParityWithViewsFunctional(t *testing.T) {
 	}
 
 	s := functionalScanner(t, client, track)
-	releases, err := s.loadReleases(context.Background())
+	releases, err := s.loaders.releases(context.Background())
 	require.NoError(t, err)
 	plan := latestPlan(t, s, releases, track, lookbacks)
-	require.NotNil(t, plan.PrevGA, "no previous GA release found")
-	in, err := s.loadInput(context.Background(), plan)
+	require.NotNil(t, plan.PrevGAs.Current, "no previous GA release found")
+	in, err := s.loaders.input(context.Background(), plan)
 	require.NoError(t, err)
-	t.Logf("report date %s, prev GA %s on %s, %d rows", plan.ReportDate, plan.PrevGA.Release, plan.PrevGA.GADate, len(in.Rows))
+	t.Logf("report date %s, prev GA %s on %s, %d rows", plan.ReportDate, plan.PrevGAs.Current.Release, plan.PrevGAs.Current.GADate, len(in.Rows))
 	// The views have no release-status filter (the alerts apply releaseStatus="Development" in the
 	// rule), so they keep rows for releases the plan skips, such as ones that have gone GA.
 	scanned := sets.New(plan.Releases...)

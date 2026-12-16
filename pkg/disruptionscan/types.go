@@ -101,37 +101,43 @@ type Plan struct {
 	Skipped []SkippedRelease
 	// CurrentLookbacks are the current-side lookbacks loaded; the rules' lookbacks unless a caller needs more.
 	CurrentLookbacks []int
-	// LatestReportDates holds each release's latest report date on or before ReportDate.
-	LatestReportDates map[string]civil.Date
-	// FirstReportDates holds each release's first report date, which tells a missing days-ago
-	// baseline that cannot exist yet apart from one that failed to load.
-	FirstReportDates map[string]civil.Date
-	// PrevGA is the previous GA baseline in effect on the report date.
-	PrevGA *PrevGABaseline
-	// HeldPrevGAs are the baselines in effect on earlier current report dates, before PrevGA's
-	// release went GA. It is empty unless a release went GA inside the hold window, and keeps a
-	// held report compared against the baseline the alert saw that day.
-	HeldPrevGAs []PrevGABaseline
+	// ReportDates holds each release's latest report date on or before ReportDate, and its first
+	// report date, which tells a missing days-ago baseline that cannot exist yet apart from one that
+	// failed to load.
+	ReportDates ReportDates
+	// PrevGAs are the previous GA baselines the plan's current report dates compare against.
+	PrevGAs PrevGABaselines
 	// PreviousReleases maps each release to its immediate predecessor, which decides the upgrade
 	// class of its major upgrade rows.
 	PreviousReleases map[string]string
 }
 
-// prevGAs returns every previous GA baseline the plan's current report dates use.
-func (p Plan) prevGAs() []PrevGABaseline {
-	if p.PrevGA == nil {
-		return nil
-	}
-	return append([]PrevGABaseline{*p.PrevGA}, p.HeldPrevGAs...)
+// PrevGABaselines groups the previous GA baseline in effect on the report date with the ones held
+// reports still compare against.
+type PrevGABaselines struct {
+	// Current is the previous GA baseline in effect on the report date.
+	Current *PrevGABaseline
+	// Held are the baselines in effect on earlier current report dates, before Current's release
+	// went GA. It is empty unless a release went GA inside the hold window, and keeps a held report
+	// compared against the baseline the alert saw that day.
+	Held []PrevGABaseline
 }
 
-// prevGAOn returns the previous GA baseline in effect on report date d: the loaded baseline with
-// the latest GA date on or before d, matching selectPrevGA.
-func (p Plan) prevGAOn(d civil.Date) *PrevGABaseline {
+// all returns every previous GA baseline the plan's current report dates use.
+func (b PrevGABaselines) all() []PrevGABaseline {
+	if b.Current == nil {
+		return nil
+	}
+	return append([]PrevGABaseline{*b.Current}, b.Held...)
+}
+
+// on returns the previous GA baseline in effect on report date d: the loaded baseline with the
+// latest GA date on or before d, matching selectPrevGA.
+func (b PrevGABaselines) on(d civil.Date) *PrevGABaseline {
 	var best *PrevGABaseline
-	for _, b := range p.prevGAs() {
-		if !b.GADate.After(d) && (best == nil || b.GADate.After(best.GADate)) {
-			best = &b
+	for _, pg := range b.all() {
+		if !pg.GADate.After(d) && (best == nil || pg.GADate.After(best.GADate)) {
+			best = &pg
 		}
 	}
 	return best
@@ -207,18 +213,24 @@ const (
 
 // Scan is the result of evaluating every tracked release on one report date.
 type Scan struct {
-	ReportDate  *civil.Date `json:"report_date"`
-	Replay      bool        `json:"replay"`
-	GeneratedAt time.Time   `json:"generated_at"`
-	// Cached is true when the scan came from the cache; GeneratedAt then tells when it ran, and a
-	// current scan's freshness ages are as of that time.
-	Cached    bool      `json:"cached"`
+	// Provenance is embedded so its fields stay at the top level of the JSON response.
+	Provenance
 	Status    Status    `json:"status"`
 	Baselines Baselines `json:"baselines"`
 	Releases  []Release `json:"releases"`
 	Series    []Series  `json:"series"`
 	Config    Config    `json:"config"`
 	Links     Links     `json:"links,omitempty"`
+}
+
+// Provenance records which report date a scan covers and how and when it was produced.
+type Provenance struct {
+	ReportDate  *civil.Date `json:"report_date"`
+	Replay      bool        `json:"replay"`
+	GeneratedAt time.Time   `json:"generated_at"`
+	// Cached is true when the scan came from the cache; GeneratedAt then tells when it ran, and a
+	// current scan's freshness ages are as of that time.
+	Cached bool `json:"cached"`
 }
 
 // Links holds HATEOAS links keyed by relation.

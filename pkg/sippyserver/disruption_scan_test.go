@@ -74,7 +74,7 @@ func TestDisruptionScanLinks(t *testing.T) {
 	}{
 		{
 			name:  "current scan",
-			scan:  disruptionscan.Scan{ReportDate: &report},
+			scan:  disruptionscan.Scan{Provenance: disruptionscan.Provenance{ReportDate: &report}},
 			today: mustDate("2026-11-21"),
 			want: disruptionscan.Links{
 				"self":            disruptionScanPath,
@@ -85,7 +85,7 @@ func TestDisruptionScanLinks(t *testing.T) {
 		{
 			name:  "replay keeps the release filter and links the next report",
 			req:   disruptionscan.Request{AsOf: &report, Release: "4.22"},
-			scan:  disruptionscan.Scan{ReportDate: &report, Replay: true},
+			scan:  disruptionscan.Scan{Provenance: disruptionscan.Provenance{ReportDate: &report, Replay: true}},
 			today: mustDate("2026-12-01"),
 			want: disruptionscan.Links{
 				"self":            disruptionScanPath + "?as_of=2026-11-20&release=4.22",
@@ -97,7 +97,7 @@ func TestDisruptionScanLinks(t *testing.T) {
 		{
 			name:  "replay of today has no next report",
 			req:   disruptionscan.Request{AsOf: &report},
-			scan:  disruptionscan.Scan{ReportDate: &report, Replay: true},
+			scan:  disruptionscan.Scan{Provenance: disruptionscan.Provenance{ReportDate: &report, Replay: true}},
 			today: report,
 			want: disruptionscan.Links{
 				"self":            disruptionScanPath + "?as_of=2026-11-20",
@@ -124,7 +124,7 @@ func TestDisruptionScanLinks(t *testing.T) {
 func TestJSONDisruptionScan(t *testing.T) {
 	report := mustDate("2026-11-20")
 	ok := scanRunnerFunc(func(_ context.Context, req disruptionscan.Request) (disruptionscan.Scan, error) {
-		return disruptionscan.Scan{ReportDate: req.AsOf, Replay: req.AsOf != nil, Status: disruptionscan.StatusNoQualifyingChange}, nil
+		return disruptionscan.Scan{Provenance: disruptionscan.Provenance{ReportDate: req.AsOf, Replay: req.AsOf != nil}, Status: disruptionscan.StatusNoQualifyingChange}, nil
 	})
 	tests := []struct {
 		name       string

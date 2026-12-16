@@ -81,8 +81,8 @@ func cachedTestScanner(t *testing.T, releases []v1.Release, dates ReportDates) (
 	require.NoError(t, err)
 	s.configDigest = digest
 	lookups := 0
-	load := s.loadReportDates
-	s.loadReportDates = func(ctx context.Context, rels []string, asOf *civil.Date) (ReportDates, error) {
+	load := s.loaders.reportDates
+	s.loaders.reportDates = func(ctx context.Context, rels []string, asOf *civil.Date) (ReportDates, error) {
 		lookups++
 		return load(ctx, rels, asOf)
 	}
@@ -135,7 +135,7 @@ func TestScannerCache(t *testing.T) {
 		changed.cfg.Rules[0].ThresholdSeconds++
 		changed.configDigest, err = newConfigDigest(changed.cfg)
 		require.NoError(t, err)
-		changed.loadInput = s.loadInput
+		changed.loaders.input = s.loaders.input
 		scan, err := changed.Scan(ctx, Request{})
 		require.NoError(t, err)
 		assert.False(t, scan.Cached)
@@ -180,7 +180,7 @@ func TestScannerCache(t *testing.T) {
 				},
 				check: func(t *testing.T, _ Scan, plans []Plan) {
 					require.Len(t, plans, 2)
-					assert.Nil(t, plans[1].PrevGA)
+					assert.Nil(t, plans[1].PrevGAs.Current)
 				},
 			},
 			{
@@ -208,7 +208,7 @@ func TestScannerCache(t *testing.T) {
 					require.NoError(t, err)
 
 					changed := tt.mutate(cloneReleases(releases))
-					s.loadReleases = func(context.Context) ([]v1.Release, error) { return changed, nil }
+					s.loaders.releases = func(context.Context) ([]v1.Release, error) { return changed, nil }
 					scan, err := s.Scan(ctx, req)
 					require.NoError(t, err)
 					assert.Equal(t, tt.wantCached, scan.Cached)
@@ -326,7 +326,7 @@ func TestScannerCache(t *testing.T) {
 			t.Run(tt.name, func(t *testing.T) {
 				current := tt.before
 				s, c, _, _ := cachedTestScanner(t, releases, ReportDates{})
-				s.loadReportDates = func(context.Context, []string, *civil.Date) (ReportDates, error) { return current, nil }
+				s.loaders.reportDates = func(context.Context, []string, *civil.Date) (ReportDates, error) { return current, nil }
 				scan, err := s.Scan(ctx, tt.req)
 				require.NoError(t, err)
 				require.Equal(t, tt.wantBefore, scan.Status)
@@ -344,7 +344,7 @@ func TestScannerCache(t *testing.T) {
 	t.Run("failures are not cached", func(t *testing.T) {
 		s, c, _, _ := cachedTestScanner(t, releases, dates)
 		boom := errors.New("boom")
-		s.loadInput = func(context.Context, Plan) (Input, error) { return Input{}, boom }
+		s.loaders.input = func(context.Context, Plan) (Input, error) { return Input{}, boom }
 		_, err := s.Scan(ctx, Request{})
 		assert.ErrorIs(t, err, boom)
 		assert.Empty(t, c.ttlsWithPrefix(scanCachePrefix))
@@ -370,19 +370,19 @@ func TestScannerCoalescesConcurrentMisses(t *testing.T) {
 	now := s.now
 	s.now = func() time.Time { arrived.Done(); return now() }
 	var releaseLoads, dateLoads, inputLoads atomic.Int32
-	load := s.loadReleases
-	s.loadReleases = func(ctx context.Context) ([]v1.Release, error) {
+	load := s.loaders.releases
+	s.loaders.releases = func(ctx context.Context) ([]v1.Release, error) {
 		releaseLoads.Add(1)
 		arrived.Wait()
 		time.Sleep(50 * time.Millisecond)
 		return load(ctx)
 	}
-	loadDates := s.loadReportDates
-	s.loadReportDates = func(ctx context.Context, rels []string, asOf *civil.Date) (ReportDates, error) {
+	loadDates := s.loaders.reportDates
+	s.loaders.reportDates = func(ctx context.Context, rels []string, asOf *civil.Date) (ReportDates, error) {
 		dateLoads.Add(1)
 		return loadDates(ctx, rels, asOf)
 	}
-	s.loadInput = func(context.Context, Plan) (Input, error) {
+	s.loaders.input = func(context.Context, Plan) (Input, error) {
 		inputLoads.Add(1)
 		return Input{}, nil
 	}

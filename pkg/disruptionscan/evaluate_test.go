@@ -104,13 +104,13 @@ func (f *fixture) dropLookback(lookback int) {
 
 func (f *fixture) plan(replay bool) Plan {
 	return Plan{
-		ReportDate:        date(reportDay),
-		Replay:            replay,
-		Releases:          []string{trackedRelease},
-		CurrentLookbacks:  f.cfg.currentLookbacks(),
-		LatestReportDates: map[string]civil.Date{trackedRelease: date(reportDay)},
-		PrevGA:            &PrevGABaseline{Release: gaRelease, GADate: gaDate},
-		PreviousReleases:  map[string]string{trackedRelease: gaRelease},
+		ReportDate:       date(reportDay),
+		Replay:           replay,
+		Releases:         []string{trackedRelease},
+		CurrentLookbacks: f.cfg.currentLookbacks(),
+		ReportDates:      ReportDates{Latest: map[string]civil.Date{trackedRelease: date(reportDay)}},
+		PrevGAs:          PrevGABaselines{Current: &PrevGABaseline{Release: gaRelease, GADate: gaDate}},
+		PreviousReleases: map[string]string{trackedRelease: gaRelease},
 	}
 }
 
@@ -508,8 +508,8 @@ func TestEvaluateHoldUsesBaselineOfEachReportDate(t *testing.T) {
 				}
 			}
 			plan := f.plan(true)
-			plan.PrevGA = &newer
-			plan.HeldPrevGAs = []PrevGABaseline{old}
+			plan.PrevGAs.Current = &newer
+			plan.PrevGAs.Held = []PrevGABaseline{old}
 
 			scan := Evaluate(f.cfg, plan, Input{Rows: f.rows}, time.Now())
 			assert.Equal(t, &newer, scan.Baselines.PrevGA)
@@ -674,7 +674,7 @@ func TestEvaluateFreshness(t *testing.T) {
 			name:  "release behind the latest report date is stale",
 			build: func(f *fixture) {},
 			plan: func(p *Plan) {
-				p.LatestReportDates = map[string]civil.Date{trackedRelease: rd.AddDays(-3)}
+				p.ReportDates.Latest = map[string]civil.Date{trackedRelease: rd.AddDays(-3)}
 			},
 			now:       onTime,
 			wantState: FreshnessStale, wantRelease: StatusStale, wantScan: StatusStale,
@@ -700,8 +700,8 @@ func TestEvaluateFreshness(t *testing.T) {
 			build: func(f *fixture) {},
 			plan: func(p *Plan) {
 				p.ReportDate = civil.Date{}
-				p.LatestReportDates = nil
-				p.PrevGA = nil
+				p.ReportDates.Latest = nil
+				p.PrevGAs.Current = nil
 			},
 			now:       onTime,
 			wantState: FreshnessMissing, wantRelease: StatusMissing, wantScan: StatusMissing,
@@ -748,7 +748,7 @@ func TestEvaluateFreshness(t *testing.T) {
 		{
 			name:      "missing prev-GA baseline is incomplete",
 			build:     func(f *fixture) { f.series(awsKey, 100, nil) },
-			plan:      func(p *Plan) { p.PrevGA = nil },
+			plan:      func(p *Plan) { p.PrevGAs.Current = nil },
 			now:       onTime,
 			wantState: FreshnessIncomplete, wantRelease: StatusIncomplete, wantScan: StatusIncomplete,
 		},
@@ -806,7 +806,7 @@ func TestEvaluateFreshness(t *testing.T) {
 			name:  "new release without a days-ago baseline yet is fresh",
 			build: func(f *fixture) { f.series(awsKey, 100, nil).dropLookback(14) },
 			plan: func(p *Plan) {
-				p.FirstReportDates = map[string]civil.Date{trackedRelease: rd.AddDays(-5)}
+				p.ReportDates.First = map[string]civil.Date{trackedRelease: rd.AddDays(-5)}
 			},
 			now:       onTime,
 			wantState: FreshnessFresh, wantRelease: StatusNoQualifyingChange, wantScan: StatusNoQualifyingChange,
@@ -815,7 +815,7 @@ func TestEvaluateFreshness(t *testing.T) {
 		{
 			name:      "qualifying changes are reported even when incomplete",
 			build:     func(f *fixture) { f.series(awsKey, 100, map[int]Percentiles{0: {P50: 3, P75: 1, P95: 1}}) },
-			plan:      func(p *Plan) { p.PrevGA = nil },
+			plan:      func(p *Plan) { p.PrevGAs.Current = nil },
 			now:       onTime,
 			wantState: FreshnessIncomplete, wantRelease: StatusQualifying, wantScan: StatusQualifying,
 		},
@@ -930,7 +930,7 @@ func TestScanJSONContract(t *testing.T) {
 
 	var got map[string]any
 	require.NoError(t, json.Unmarshal(b, &got))
-	for _, field := range []string{"report_date", "replay", "generated_at", "status", "baselines", "releases", "series", "config", "links"} {
+	for _, field := range []string{"report_date", "replay", "generated_at", "cached", "status", "baselines", "releases", "series", "config", "links"} {
 		assert.Contains(t, got, field)
 	}
 	assert.Equal(t, reportDay, got["report_date"])
@@ -1024,13 +1024,13 @@ func TestEvaluatePrevGAJoinsPredecessorUpgradeClass(t *testing.T) {
 		row("6.0", "5.1", gcpMajor, rd, 3, 100, 4),
 	}}
 	plan := Plan{
-		ReportDate:        rd,
-		Replay:            true,
-		Releases:          []string{"5.1", "6.0"},
-		CurrentLookbacks:  cfg.currentLookbacks(),
-		LatestReportDates: map[string]civil.Date{"5.1": rd, "6.0": rd},
-		PrevGA:            &PrevGABaseline{Release: "5.0", GADate: gaDate},
-		PreviousReleases:  map[string]string{"6.0": "5.1", "5.1": "5.0", "5.0": "4.22"},
+		ReportDate:       rd,
+		Replay:           true,
+		Releases:         []string{"5.1", "6.0"},
+		CurrentLookbacks: cfg.currentLookbacks(),
+		ReportDates:      ReportDates{Latest: map[string]civil.Date{"5.1": rd, "6.0": rd}},
+		PrevGAs:          PrevGABaselines{Current: &PrevGABaseline{Release: "5.0", GADate: gaDate}},
+		PreviousReleases: map[string]string{"6.0": "5.1", "5.1": "5.0", "5.0": "4.22"},
 	}
 
 	deltas := Deltas(cfg, plan, in, BaselinePrevGA)
@@ -1053,4 +1053,34 @@ func TestEvaluatePrevGAJoinsPredecessorUpgradeClass(t *testing.T) {
 			assert.NotEqual(t, BaselinePrevGA, g.Baseline, "%s has no prev-GA gap: %+v", rel.Release, g)
 		}
 	}
+}
+
+func TestFreshnessProblemsState(t *testing.T) {
+	tests := []struct {
+		name   string
+		states []FreshnessState
+		want   FreshnessState
+	}{
+		{"no problems is fresh", nil, FreshnessFresh},
+		{"incomplete alone", []FreshnessState{FreshnessIncomplete}, FreshnessIncomplete},
+		{"stale outranks incomplete", []FreshnessState{FreshnessIncomplete, FreshnessStale}, FreshnessStale},
+		{"missing outranks stale", []FreshnessState{FreshnessStale, FreshnessMissing, FreshnessIncomplete}, FreshnessMissing},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			var p freshnessProblems
+			for _, s := range tt.states {
+				p.addf(s, "problem %s", s)
+			}
+			assert.Equal(t, tt.want, p.state())
+			assert.Len(t, p.reasons, len(tt.states))
+		})
+	}
+
+	t.Run("a note explains without changing the state", func(t *testing.T) {
+		var p freshnessProblems
+		p.notef("no baseline yet")
+		assert.Equal(t, FreshnessFresh, p.state())
+		assert.Equal(t, []string{"no baseline yet"}, p.reasons)
+	})
 }
