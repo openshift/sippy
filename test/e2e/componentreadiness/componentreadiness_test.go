@@ -124,12 +124,12 @@ func TestRegressionCacheLoader(t *testing.T) {
 		assert.Less(t, elapsed, 10*time.Second,
 			"component report request took too long (%s), may indicate cache primer failure or cache key mismatch", elapsed)
 
-		// The request above is expected to be served from the primed cache entry, so a second
-		// plain GET would only read the same entry back and could not detect a stale or
-		// truncated primed report. Force one fresh generation after capturing the cached
-		// report to get an independent reference for the same fixture. The force refresh
-		// overwrites the cached entry, which is harmless because the launcher primes the
-		// cache before each run and later tests re-prime it.
+		// The request above is expected to be served from the cache entry the loader just
+		// wrote, so a second plain GET would only read the same entry back and could not
+		// detect a stale or truncated cached report. Force one fresh generation after
+		// capturing the cached report to get an independent reference for the same fixture.
+		// The force refresh overwrites the cached entry with a fresh generation for the same
+		// view and fixture, so it stays correct for later readers.
 		var freshReport componentreport.ComponentReport
 		err = util.SippyGet(fmt.Sprintf("/api/component_readiness?view=%s&forceRefresh=true", views[0].Name), &freshReport)
 		require.NoError(t, err, "error generating a fresh component report")
