@@ -176,9 +176,10 @@ Add or update a feature under `bdd/features/` for new or changed pages,
 components, and user flows. Step definitions live in `bdd/steps/`, page
 objects in `bdd/pages/`, and shared fixtures in `bdd/fixtures/`.
 
-The mocked API in `bdd/fixtures/api.js` answers every endpoint a scenario
-uses. A scenario fails if the page calls an API path the mock does not
-answer, or requests any host other than the local Vite preview server.
+The mocked API in `bdd/fixtures/api.js` treats `localhost` and `127.0.0.1`
+as local hostnames. It intercepts local `/api/` requests and blocks HTTP(S)
+requests to other hosts. A scenario fails if it makes a blocked request or
+calls a local API path the mock does not handle.
 Mutations (triages, labels, symptoms, re-evaluation) only change the mock's
 in-memory state, so scenarios never write to real Jira, triage records,
 job runs, or artifacts. For Component Readiness scenarios, add new endpoint
