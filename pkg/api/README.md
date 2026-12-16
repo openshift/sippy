@@ -730,7 +730,11 @@ baseline and upgrade type in `coverage.baseline_gaps`, and a release is only `in
 baselines when no series joins one. Finite rows can still overflow when subtracted. Each rule
 checks only its own percentile, so an overflowing P50 does not hide a qualifying P75 or P95 match;
 series a rule cannot assess for that reason are counted per rule in `coverage.overflow_gaps`, and a
-series' `deltas` omit a comparison with an overflowing percentile. Scanned releases are listed newest first, followed by skipped ones, also newest first. When several releases share the latest GA date, the
+series' `deltas` omit a comparison with an overflowing percentile. A rule that holds over earlier
+reports treats a held report with a current row but no baseline row as a non-match, as the alert
+would (for example, around a GA transition when the older previous GA lacks the series' upgrade
+class). Such series are counted per rule in `coverage.held_baseline_gaps` without changing freshness
+or status; held reports missing the current row are not counted. Scanned releases are listed newest first, followed by skipped ones, also newest first. When several releases share the latest GA date, the
 previous GA baseline is the highest version. Field meanings are documented on the `Scan` type in
 `pkg/disruptionscan/types.go`.
 

@@ -172,19 +172,7 @@ func (ix *rowIndex) compare(rs releaseSeries, d civil.Date, kind BaselineKind, l
 	if !ok {
 		return comparison{}, false
 	}
-	var base PercentileRow
-	switch kind {
-	case BaselinePrevGA:
-		if b := ix.plan.PrevGAs.on(d); b != nil {
-			base, ok = ix.prevGA[*b][classKey(rs.Key)]
-		} else {
-			ok = false
-		}
-	case BaselineDaysAgo:
-		base, ok = ix.daysAgo[rs][daysAgoDate(ix.cfg, d)]
-	default:
-		ok = false
-	}
+	base, ok := ix.baselineRow(rs, d, kind)
 	if !ok {
 		return comparison{}, false
 	}
@@ -207,6 +195,22 @@ func (ix *rowIndex) compare(rs releaseSeries, d civil.Date, kind BaselineKind, l
 	}, true
 }
 
+// baselineRow returns the baseline row a series' current row on date d compares against. Each date
+// uses the baseline in effect that day, so held reports can join an older previous GA.
+func (ix *rowIndex) baselineRow(rs releaseSeries, d civil.Date, kind BaselineKind) (PercentileRow, bool) {
+	switch kind {
+	case BaselinePrevGA:
+		if b := ix.plan.PrevGAs.on(d); b != nil {
+			row, ok := ix.prevGA[*b][classKey(rs.Key)]
+			return row, ok
+		}
+	case BaselineDaysAgo:
+		row, ok := ix.daysAgo[rs][daysAgoDate(ix.cfg, d)]
+		return row, ok
+	}
+	return PercentileRow{}, false
+}
+
 // ruleComparison returns the comparison a rule reads for a series on date d. ok is false when the
 // baseline row is missing or the rule's percentile delta overflows, since neither can be compared
 // with a threshold.
@@ -224,6 +228,23 @@ func (ix *rowIndex) overflows(rs releaseSeries, r Rule) bool {
 	for i := 0; i < r.HoldReports; i++ {
 		c, ok := ix.compare(rs, ix.plan.ReportDate.AddDays(-i), r.Baseline, r.LookbackDays)
 		if ok && !isFinite(c.seconds(r.Percentile)) {
+			return true
+		}
+	}
+	return false
+}
+
+// missesHeldBaseline reports whether a report the rule holds over, before the report date, has the
+// series' current row but no baseline row to compare it with. The alert would not fire without that
+// delta either, so the rule treats it as a non-match, but it is counted so the gap is visible. A held
+// report missing the current row is routine for low-volume series and is not counted.
+func (ix *rowIndex) missesHeldBaseline(rs releaseSeries, r Rule) bool {
+	for i := 1; i < r.HoldReports; i++ {
+		d := ix.plan.ReportDate.AddDays(-i)
+		if _, ok := ix.current[rs][d][r.LookbackDays]; !ok {
+			continue
+		}
+		if _, ok := ix.baselineRow(rs, d, r.Baseline); !ok {
 			return true
 		}
 	}
@@ -358,7 +379,12 @@ func (ix *rowIndex) evaluateRelease(release string, series []releaseSeries, now 
 	}
 	counts := ix.countSeries(series)
 	rel.Coverage.BaselineGaps = baselineGaps(counts)
-	rel.Coverage.OverflowGaps = ix.overflowGaps(counts)
+	rel.Coverage.OverflowGaps = ruleGaps(ix.cfg.Rules, counts.overflows, func(rule string, n int) OverflowGap {
+		return OverflowGap{Rule: rule, Series: n}
+	})
+	rel.Coverage.HeldBaselineGaps = ruleGaps(ix.cfg.Rules, counts.heldBaselineGaps, func(rule string, n int) HeldBaselineGap {
+		return HeldBaselineGap{Rule: rule, Series: n}
+	})
 	rel.Freshness = ix.freshness(release, counts, now)
 	rel.Status = releaseStatus(rel)
 	return rel, qualifying
@@ -370,7 +396,7 @@ func skippedRelease(s SkippedRelease) Release {
 		Release:    s.Release,
 		Status:     StatusSkipped,
 		SkipReason: s.Reason,
-		Coverage:   Coverage{BaselineGaps: []BaselineGap{}, OverflowGaps: []OverflowGap{}},
+		Coverage:   Coverage{BaselineGaps: []BaselineGap{}, OverflowGaps: []OverflowGap{}, HeldBaselineGaps: []HeldBaselineGap{}},
 	}
 }
 
@@ -491,6 +517,9 @@ type seriesCounts struct {
 	gaps map[gapKey]*BaselineGap
 	// overflows counts the same series whose percentile delta overflows for a rule, by rule name.
 	overflows map[string]int
+	// heldBaselineGaps counts the same series missing a baseline row on a report a rule holds over,
+	// by rule name.
+	heldBaselineGaps map[string]int
 }
 
 // gapKey groups baseline gaps.
@@ -507,6 +536,7 @@ func (ix *rowIndex) countSeries(series []releaseSeries) seriesCounts {
 		comparable:         map[BaselineKind]int{},
 		gaps:               map[gapKey]*BaselineGap{},
 		overflows:          map[string]int{},
+		heldBaselineGaps:   map[string]int{},
 	}
 	lookbacks := ix.cfg.currentLookbacks()
 	for _, rs := range series {
@@ -543,6 +573,9 @@ func (ix *rowIndex) countSeries(series []releaseSeries) seriesCounts {
 		for _, r := range ix.cfg.Rules {
 			if ix.overflows(rs, r) {
 				c.overflows[r.Name]++
+			}
+			if ix.missesHeldBaseline(rs, r) {
+				c.heldBaselineGaps[r.Name]++
 			}
 		}
 	}
@@ -592,12 +625,13 @@ func baselineGaps(c seriesCounts) []BaselineGap {
 	return gaps
 }
 
-// overflowGaps lists the counted overflows in rule order, as an empty list when there are none.
-func (ix *rowIndex) overflowGaps(c seriesCounts) []OverflowGap {
-	gaps := []OverflowGap{}
-	for _, r := range ix.cfg.Rules {
-		if n := c.overflows[r.Name]; n > 0 {
-			gaps = append(gaps, OverflowGap{Rule: r.Name, Series: n})
+// ruleGaps lists per-rule series counts in rule order, as an empty list when there are none. gap
+// builds the reported entry for a rule name and its count.
+func ruleGaps[G any](rules []Rule, counts map[string]int, gap func(rule string, series int) G) []G {
+	gaps := []G{}
+	for _, r := range rules {
+		if n := counts[r.Name]; n > 0 {
+			gaps = append(gaps, gap(r.Name, n))
 		}
 	}
 	return gaps

@@ -81,7 +81,8 @@ ranked `series`, `total_series`, `truncated`, the evaluated `rules`, and `links`
 `no_qualifying_change` means complete, fresh data showed nothing: none of the assessable series
 qualified. Series without a baseline row are counted in each release's `coverage.baseline_gaps`,
 and series a single rule cannot assess because its percentile delta overflows are counted per rule
-in `coverage.overflow_gaps`; such partial gaps do not make the release incomplete. A release is `incomplete` when no series
+in `coverage.overflow_gaps`. Series a rule cannot match because a report it holds over has a current
+row but no baseline row are counted per rule in `coverage.held_baseline_gaps`. Such partial gaps do not make the release incomplete. A release is `incomplete` when no series
 joins a baseline the rules use. The one exception is a release that first reported after the
 days-ago baseline date, which has no days-ago row to join yet.
 

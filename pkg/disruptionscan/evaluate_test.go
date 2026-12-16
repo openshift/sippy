@@ -938,7 +938,7 @@ func TestScanJSONContract(t *testing.T) {
 	assert.NotContains(t, got["config"], "source", "the source table is internal")
 
 	rel := got["releases"].([]any)[0].(map[string]any)
-	assert.Equal(t, map[string]any{"scanned": 1.0, "assessable": 1.0, "qualifying": 1.0, "baseline_gaps": []any{}, "overflow_gaps": []any{}}, rel["coverage"])
+	assert.Equal(t, map[string]any{"scanned": 1.0, "assessable": 1.0, "qualifying": 1.0, "baseline_gaps": []any{}, "overflow_gaps": []any{}, "held_baseline_gaps": []any{}}, rel["coverage"])
 	assert.Equal(t, "fresh", rel["freshness"].(map[string]any)["state"])
 
 	series := got["series"].([]any)[0].(map[string]any)
@@ -972,6 +972,96 @@ func TestEvaluateBaselineGaps(t *testing.T) {
 	assert.Equal(t, []BaselineGap{{Baseline: BaselinePrevGA, UpgradeType: "minor", Series: 2, RelevantSeries: 1}}, rel.Coverage.BaselineGaps,
 		"excluded backends are not counted")
 	assert.Equal(t, FreshnessFresh, rel.Freshness.State, "a partial gap is reported without changing freshness")
+}
+
+// TestEvaluateHeldBaselineGaps checks that a held report with a current row but no baseline row is
+// counted once per rule, without changing matches from other rules, freshness or status.
+func TestEvaluateHeldBaselineGaps(t *testing.T) {
+	rd := date(reportDay)
+	high := Percentiles{P50: 5, P75: 5, P95: 7}
+	isDaysAgoBaselineOn := func(days ...int) func(f *fixture, r PercentileRow) bool {
+		return func(f *fixture, r PercentileRow) bool {
+			for _, back := range days {
+				if r.Release == trackedRelease && r.Key == awsKey && r.LookbackDays == 14 && r.ReportDate == daysAgoDate(f.cfg, rd.AddDays(-back)) {
+					return true
+				}
+			}
+			return false
+		}
+	}
+	tests := []struct {
+		name string
+		// gaTransition makes a newer release GA on the report date, so held reports compare with an
+		// older previous GA that has no row for the series.
+		gaTransition bool
+		drop         func(f *fixture, r PercentileRow) bool
+		wantGaps     []HeldBaselineGap
+		wantMatches  []string
+		wantBaseline []BaselineGap
+	}{
+		{
+			name:         "older previous GA missing on held reports counts each held rule once",
+			gaTransition: true,
+			wantGaps: []HeldBaselineGap{
+				{Rule: "prev-ga-3d-p75", Series: 1}, {Rule: "prev-ga-3d-p95", Series: 1},
+				{Rule: "prev-ga-7d-p75", Series: 1}, {Rule: "prev-ga-7d-p95", Series: 1},
+			},
+			wantMatches:  []string{"prev-ga-3d-p50", "prev-ga-7d-p50", "days-ago-3d-p50", "days-ago-3d-p75", "days-ago-3d-p95"},
+			wantBaseline: []BaselineGap{},
+		},
+		{
+			name:         "days-ago baseline missing on both held reports",
+			drop:         isDaysAgoBaselineOn(1, 2),
+			wantGaps:     []HeldBaselineGap{{Rule: "days-ago-3d-p75", Series: 1}, {Rule: "days-ago-3d-p95", Series: 1}},
+			wantMatches:  []string{"prev-ga-3d-p50", "prev-ga-3d-p75", "prev-ga-3d-p95", "prev-ga-7d-p50", "prev-ga-7d-p75", "prev-ga-7d-p95", "days-ago-3d-p50"},
+			wantBaseline: []BaselineGap{},
+		},
+		{
+			name: "held reports missing the current row are not counted",
+			drop: func(f *fixture, r PercentileRow) bool {
+				missingCurrent := r.Release == trackedRelease && r.Key == awsKey && r.LookbackDays != 14 && r.ReportDate.Before(rd)
+				return missingCurrent || isDaysAgoBaselineOn(1, 2)(f, r)
+			},
+			wantGaps:     []HeldBaselineGap{},
+			wantMatches:  []string{"prev-ga-3d-p50", "prev-ga-7d-p50", "days-ago-3d-p50"},
+			wantBaseline: []BaselineGap{},
+		},
+		{
+			name:         "a baseline missing only on the report date is a baseline gap",
+			drop:         isDaysAgoBaselineOn(0),
+			wantGaps:     []HeldBaselineGap{},
+			wantMatches:  []string{"prev-ga-3d-p50", "prev-ga-3d-p75", "prev-ga-3d-p95", "prev-ga-7d-p50", "prev-ga-7d-p75", "prev-ga-7d-p95"},
+			wantBaseline: []BaselineGap{{Baseline: BaselineDaysAgo, UpgradeType: "none", Series: 1, RelevantSeries: 1}},
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			// The quiet azure series keeps both baselines joined, so the release stays fresh.
+			f := newFixture(t).series(awsKey, 100, map[int]Percentiles{0: high, 1: high, 2: high}).series(azureKey, 100, nil)
+			plan := f.plan(true)
+			if tt.gaTransition {
+				newer := PrevGABaseline{Release: "4.23", GADate: rd}
+				f.rows = slices.DeleteFunc(f.rows, func(r PercentileRow) bool { return r.Release == gaRelease && r.Key == awsKey })
+				for _, k := range []SeriesKey{awsKey, azureKey} {
+					f.add(newer.Release, k, newer.GADate, 30, 500, Percentiles{P50: 1, P75: 1, P95: 1})
+				}
+				plan.PrevGAs = PrevGABaselines{Current: &newer, Held: []PrevGABaseline{{Release: gaRelease, GADate: gaDate}}}
+			}
+			if tt.drop != nil {
+				f.rows = slices.DeleteFunc(f.rows, func(r PercentileRow) bool { return tt.drop(f, r) })
+			}
+
+			scan := Evaluate(f.cfg, plan, Input{Rows: f.rows}, time.Now())
+			require.Len(t, scan.Releases, 1)
+			rel := scan.Releases[0]
+			assert.Equal(t, tt.wantGaps, rel.Coverage.HeldBaselineGaps)
+			assert.Equal(t, tt.wantBaseline, rel.Coverage.BaselineGaps)
+			assert.Equal(t, FreshnessFresh, rel.Freshness.State, "held baseline gaps do not change freshness")
+			assert.Equal(t, StatusQualifying, scan.Status)
+			require.Len(t, scan.Series, 1)
+			assert.Equal(t, tt.wantMatches, ruleNames(scan.Series[0]))
+		})
+	}
 }
 
 func TestEvaluateSkippedRelease(t *testing.T) {
