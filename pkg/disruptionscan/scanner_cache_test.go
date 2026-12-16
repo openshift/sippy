@@ -10,6 +10,7 @@ import (
 	"sync"
 	"sync/atomic"
 	"testing"
+	"testing/synctest"
 	"time"
 
 	"cloud.google.com/go/civil"
@@ -361,57 +362,55 @@ func TestScannerCoalescesConcurrentMisses(t *testing.T) {
 		First:  map[string]civil.Date{"5.0": date("2026-06-01")},
 	}
 	const callers = 3
-	s, _, _, _ := cachedTestScanner(t, releases, dates)
 
-	// Every caller reaches Scan before the first load returns, so all of them miss the cache. The
-	// pause gives followers time to join the in-flight loads after their arrival is counted.
-	var arrived sync.WaitGroup
-	arrived.Add(callers)
-	now := s.now
-	s.now = func() time.Time { arrived.Done(); return now() }
-	var releaseLoads, dateLoads, inputLoads atomic.Int32
-	load := s.loaders.releases
-	s.loaders.releases = func(ctx context.Context) ([]v1.Release, error) {
-		releaseLoads.Add(1)
-		arrived.Wait()
-		time.Sleep(50 * time.Millisecond)
-		return load(ctx)
-	}
-	loadDates := s.loaders.reportDates
-	s.loaders.reportDates = func(ctx context.Context, rels []string, asOf *civil.Date) (ReportDates, error) {
-		dateLoads.Add(1)
-		return loadDates(ctx, rels, asOf)
-	}
-	s.loaders.input = func(context.Context, Plan) (Input, error) {
-		inputLoads.Add(1)
-		return Input{}, nil
-	}
-
-	var wg sync.WaitGroup
-	scans := make([]Scan, callers)
-	errs := make([]error, callers)
-	for i := range callers {
-		wg.Add(1)
-		go func() {
-			defer wg.Done()
-			scans[i], errs[i] = s.Scan(context.Background(), Request{})
-		}()
-	}
-	wg.Wait()
-	// Callers leave the shared release load together but reach the scan load at their own pace. One
-	// that arrives after the shared scan was stored gets a correct cache hit, so only the load
-	// counts show that the misses were coalesced.
-	generated := 0
-	for i := range callers {
-		require.NoError(t, errs[i])
-		if !scans[i].Cached {
-			generated++
+	// synctest.Wait returns only once every caller is durably blocked, which for a caller past the
+	// cache lookup means waiting on a shared flight. Each stage's load stays blocked until then, so
+	// every caller is known to have joined it, independent of scheduling delays.
+	synctest.Test(t, func(t *testing.T) {
+		s, _, _, _ := cachedTestScanner(t, releases, dates)
+		var releaseLoads, dateLoads, inputLoads atomic.Int32
+		releasesBlocked, inputBlocked := make(chan struct{}), make(chan struct{})
+		load := s.loaders.releases
+		s.loaders.releases = func(ctx context.Context) ([]v1.Release, error) {
+			releaseLoads.Add(1)
+			<-releasesBlocked
+			return load(ctx)
 		}
-	}
-	assert.GreaterOrEqual(t, generated, 1, "the shared scan is generated, not cached")
-	assert.Equal(t, int32(1), releaseLoads.Load())
-	assert.Equal(t, int32(1), dateLoads.Load())
-	assert.Equal(t, int32(1), inputLoads.Load())
+		loadDates := s.loaders.reportDates
+		s.loaders.reportDates = func(ctx context.Context, rels []string, asOf *civil.Date) (ReportDates, error) {
+			dateLoads.Add(1)
+			return loadDates(ctx, rels, asOf)
+		}
+		s.loaders.input = func(context.Context, Plan) (Input, error) {
+			inputLoads.Add(1)
+			<-inputBlocked
+			return Input{}, nil
+		}
+
+		var wg sync.WaitGroup
+		scans := make([]Scan, callers)
+		errs := make([]error, callers)
+		for i := range callers {
+			wg.Go(func() {
+				scans[i], errs[i] = s.Scan(context.Background(), Request{})
+			})
+		}
+		synctest.Wait()
+		close(releasesBlocked)
+		// Report dates are not blocked: a caller arriving after their flight finished gets the
+		// cached result, so they are still loaded once.
+		synctest.Wait()
+		close(inputBlocked)
+		wg.Wait()
+
+		for i := range callers {
+			require.NoError(t, errs[i])
+			assert.False(t, scans[i].Cached, "every caller shares the generated scan")
+		}
+		assert.Equal(t, int32(1), releaseLoads.Load())
+		assert.Equal(t, int32(1), dateLoads.Load())
+		assert.Equal(t, int32(1), inputLoads.Load())
+	})
 }
 
 func TestCoalesce(t *testing.T) {
