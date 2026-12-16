@@ -128,6 +128,10 @@ When(
       page: '1',
       perPage: '25',
     })
+    // The pagination footer can update before the page-2 rows arrive.
+    await expect(
+      page.getByRole('grid').locator(`a[href="${data.PROW}"]`)
+    ).toBeVisible()
     await dateTimeColumn.click()
   }
 )

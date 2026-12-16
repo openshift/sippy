@@ -178,8 +178,8 @@ objects in `bdd/pages/`, and shared fixtures in `bdd/fixtures/`.
 
 The mocked API in `bdd/fixtures/api.js` answers every endpoint a scenario
 uses. A scenario fails if the page calls an API path the mock does not
-answer, or requests any host other than the local dev server. Mutations
-(triages, labels, symptoms, re-evaluation) only change the mock's
+answer, or requests any host other than the local Vite preview server.
+Mutations (triages, labels, symptoms, re-evaluation) only change the mock's
 in-memory state, so scenarios never write to real Jira, triage records,
 job runs, or artifacts. For Component Readiness scenarios, add new endpoint
 responses to `bdd/fixtures/api.js` with data from `bdd/fixtures/data.js`.
