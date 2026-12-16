@@ -103,8 +103,9 @@ func TestRegressionCacheLoader(t *testing.T) {
 	require.NoError(t, err, "error fetching views from API")
 	require.Greater(t, len(views), 0, "no views returned")
 
-	// Fetch the component report once for use in subtests. The e2e launcher primes this view's
-	// cache before the tests run, so this request normally reads the primed entry.
+	// Fetch the component report for the view under test. loader.Load() just generated and
+	// cached this view's report, replacing the launcher's primed entry, so this request is
+	// expected to be served from the loader's cache entry.
 	var report componentreport.ComponentReport
 	err = util.SippyGet(fmt.Sprintf("/api/component_readiness?view=%s", views[0].Name), &report)
 	require.NoError(t, err, "error fetching component report")
