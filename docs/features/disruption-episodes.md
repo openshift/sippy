@@ -20,9 +20,13 @@ at least one other rule can be assessed. A missing or non-fresh release, a missi
 or a series below the relevance floor cannot advance or reset the streak. For a held rule to count as
 non-qualifying, some assessable report in its hold must be below threshold. Qualification resets the
 streak. An investigated, filed, or dismissed episode can reopen when a rule newly matches or evidence
-grows past either configured delta relative to the last acknowledgement. Renewed qualification
-reopens a recovered episode only before the configured window ends (five UTC report days by default).
-A later recurrence starts a new episode without the previous verdict, Jira link, or investigations.
+grows past either configured delta relative to the last acknowledgement, regardless of the recovery
+window. For each series, reconciliation considers the active episode first, otherwise the newest
+episode by ID. Editing a historical closure does not change that order. Qualifying evidence from
+before a recovered episode's UTC closure date does not reopen it or start a new episode. Qualification
+from the closure date until the configured window ends (five UTC report days by default) reopens it.
+A recurrence on or after the window ends starts a new episode without the previous verdict, Jira link,
+or investigations.
 Report-driven openings and closures use UTC report dates, so catch-up runs preserve the timing.
 While `fix_pending`, growth and new rules are suppressed until the UTC
 `recheck_after` report date; qualification on or after that date reopens the episode. When a release

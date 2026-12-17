@@ -130,15 +130,15 @@ func reconcile(tx *gorm.DB, report disruptionscan.EpisodeReport, cfg disruptions
 	}
 	var episodes []Episode
 	preferred := tx.Model(&Episode{}).Select("DISTINCT ON (" + episodeSeriesColumns + ") id").
-		Order(episodeSeriesColumns + ", closed_at DESC NULLS FIRST, id DESC")
+		Order(episodeSeriesColumns + ", (closed_at IS NULL) DESC, id DESC")
 	if err := tx.Where("id IN (?)", preferred).Clauses(clause.Locking{Strength: "UPDATE"}).Order("id").Find(&episodes).Error; err != nil {
 		return fmt.Errorf("load disruption episodes for reconciliation: %w", err)
 	}
 	snapshots := make([]Snapshot, 0, len(episodes)+len(qualified))
 	for _, episode := range episodes {
 		evidence := qualified[episode.EpisodeKey]
-		if evidence != nil && episode.State == Recovered && episode.CloseReason != ReleaseGA &&
-			!episode.recoveryWindowContains(date, cfg.ReopenWindowDays) {
+		if evidence != nil && episode.State == Recovered && episode.CloseReason != ReleaseGA && episode.ClosedAt != nil &&
+			!date.Before(civil.DateOf(episode.ClosedAt.UTC()).AddDays(cfg.ReopenWindowDays)) {
 			continue
 		}
 		delete(qualified, episode.EpisodeKey)

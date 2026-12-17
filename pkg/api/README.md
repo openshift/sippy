@@ -762,7 +762,11 @@ Lists take exact-match `release`, `state`, `verdict` (latest investigation), and
 `needs_investigation=true` further restricts the list to `open` episodes. Results sort by descending
 `latest_severity`, then ascending `id`. `limit` defaults to 100 (maximum 500), and `offset` defaults
 to zero. Follow `links.next` to fetch the next page with the same filters.
-Closed episodes include `closed_at`. A recurrence outside the reopening window has a new episode ID.
+Closed episodes include `closed_at`. For a recovered episode not closed at GA, qualifying evidence
+before the UTC closure date does not reopen it or start a new episode. A recurrence within the
+reopening window reuses the episode ID; a recurrence on or after the window ends gets a new ID.
+The window does not apply to dismissed episodes, which reopen with the same ID only if evidence grows
+or a new rule matches. Otherwise, they stay dismissed.
 
 An investigation requires `verdict`, `summary`, and a non-null `payload` representable as PostgreSQL
 JSONB. JSONB rejects NUL characters, unpaired Unicode surrogates, and numbers outside PostgreSQL's

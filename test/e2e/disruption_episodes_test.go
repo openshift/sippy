@@ -100,7 +100,7 @@ func TestDisruptionEpisodesRoundTrip(t *testing.T) {
 		}
 	})
 
-	begin := civil.DateOf(time.Now().UTC()).AddDays(-20)
+	begin := civil.DateOf(time.Now().UTC()).AddDays(-30)
 	key := disruptionscan.EpisodeKey{Release: "9.98", SeriesKey: disruptionscan.SeriesKey{
 		BackendName: "ingress", Platform: "aws", Architecture: "amd64", Topology: "ha", Network: "ovn",
 		IPMode: "ipv4", UpgradeType: "minor", MasterNodesUpdated: "Y", FeatureSet: "default",
@@ -151,7 +151,11 @@ func TestDisruptionEpisodesRoundTrip(t *testing.T) {
 		report(14, disruptionscan.FreshnessFresh, false, true, false),
 		report(15, disruptionscan.FreshnessFresh, false, true, false),
 		report(16, disruptionscan.FreshnessFresh, true, false, false),
-		report(17, "", false, false, true),
+		report(17, disruptionscan.FreshnessFresh, false, true, false),
+		report(18, disruptionscan.FreshnessFresh, false, true, false),
+		report(19, disruptionscan.FreshnessFresh, true, false, false),
+		report(20, disruptionscan.FreshnessFresh, true, false, false),
+		report(21, "", false, false, true),
 	} {
 		reports.reports[begin.AddDays(index)] = fixture
 	}
@@ -314,6 +318,7 @@ func TestDisruptionEpisodesRoundTrip(t *testing.T) {
 	call(http.MethodGet, episodePath+"?release=9.98&backend=ingress&state=open", "", "", "", http.StatusOK, &list)
 	require.Len(t, list.Episodes, 2)
 	assert.NotEqual(t, id, list.Episodes[0].ID)
+	historicalPath := path
 	path = fmt.Sprintf("%s/%d", episodePath, list.Episodes[0].ID)
 	detail.Detail = disruptionepisodes.Detail{}
 	call(http.MethodGet, path, "", "", "", http.StatusOK, &detail)
@@ -323,7 +328,23 @@ func TestDisruptionEpisodesRoundTrip(t *testing.T) {
 	assert.Empty(t, detail.JiraLink)
 	assert.Empty(t, detail.Investigations)
 	require.Len(t, detail.Snapshots, 1)
-	call(http.MethodPatch, path, fmt.Sprintf(`{"state":"fix_pending","recheck_after":%q}`, begin.AddDays(18)), "jane", "", http.StatusOK, nil)
+	advance(17)
+	advance(18)
+	require.Equal(t, disruptionepisodes.Recovered, detail.State)
+	call(http.MethodPatch, historicalPath, `{"state":"dismissed"}`, "jane", "", http.StatusOK, nil)
+	advance(19)
+	require.Equal(t, disruptionepisodes.Open, detail.State, "editing an older closure does not redirect a recurrence")
+	call(http.MethodPatch, path, `{"state":"recovered"}`, "jane", "", http.StatusOK, nil)
+	advance(20)
+	assert.Equal(t, disruptionepisodes.Recovered, detail.State)
+	require.Len(t, detail.Snapshots, 4)
+	assert.Equal(t, begin.AddDays(19), detail.Snapshots[0].ReportDate.Date)
+	active, err = store.Active(t.Context())
+	require.NoError(t, err)
+	for _, episode := range active {
+		assert.NotEqual(t, key, episode.EpisodeKey, "pre-closure evidence must not create a new episode")
+	}
+	call(http.MethodPatch, path, fmt.Sprintf(`{"state":"fix_pending","recheck_after":%q}`, begin.AddDays(22)), "jane", "", http.StatusOK, nil)
 	reports.latest = civil.Date{}
 	reports.graduated = sets.New(key.Release)
 	previousReads := len(reports.read)
@@ -339,9 +360,9 @@ func TestDisruptionEpisodesRoundTrip(t *testing.T) {
 	assert.Nil(t, detail.RecheckAfter)
 	assert.Equal(t, "ga-reconciliation", detail.UpdatedBy)
 	assert.NotNil(t, detail.ClosedAt)
-	require.Len(t, detail.Snapshots, 1)
-	assert.Equal(t, begin.AddDays(16), detail.Snapshots[0].ReportDate.Date)
-	advance(17)
+	require.Len(t, detail.Snapshots, 4)
+	assert.Equal(t, begin.AddDays(19), detail.Snapshots[0].ReportDate.Date)
+	advance(21)
 	assert.Equal(t, disruptionepisodes.Recovered, detail.State)
 	assert.Equal(t, disruptionepisodes.ReleaseGA, detail.CloseReason)
 	active, err = store.Active(t.Context())
