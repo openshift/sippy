@@ -179,7 +179,8 @@ leaves the scan off. The fields are documented on the `Config` types in
 
 ### Episode reconciliation
 
-The `episodes` section sets `recovery_reports` (default `3` assessable non-qualifying reports),
+The `episodes` section sets `recovery_reports` (default `3` fresh, assessable non-qualifying reports
+to recover an active episode or end a dismissed occurrence),
 `reopen_window_days` (default `5` UTC report days after recovery; the date at the end of the window starts a new episode),
 `reopen_delta_seconds` (default `5` seconds of growth on a matched rule), and `reopen_severity_delta`
 (default `1` unit of growth in threshold-normalized severity). Growth must exceed either delta,

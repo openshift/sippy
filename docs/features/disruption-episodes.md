@@ -19,8 +19,10 @@ non-qualifying, assessable reports. Rules missing their baseline on the report d
 at least one other rule can be assessed. A missing or non-fresh release, a missing current row,
 or a series below the relevance floor cannot advance or reset the streak. For a held rule to count as
 non-qualifying, some assessable report in its hold must be below threshold. Qualification resets the
-streak. An investigated, filed, or dismissed episode can reopen when a rule newly matches or evidence
-grows past either configured delta relative to the last acknowledgement, regardless of the recovery
+streak. An investigated or filed episode can reopen when a rule newly matches or evidence grows
+past either configured delta relative to the last acknowledgement. A dismissed episode can reopen
+on the same basis until its quiet streak reaches the recovery threshold. At that point it stays
+dismissed, and the next qualifying report starts a new episode without waiting for a reopening
 window. For each series, reconciliation considers the active episode first, otherwise the newest
 episode by ID. Editing a historical closure does not change that order. Qualifying evidence from
 before a recovered episode's UTC closure date does not reopen it or start a new episode. Qualification

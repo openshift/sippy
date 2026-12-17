@@ -137,9 +137,11 @@ func reconcile(tx *gorm.DB, report disruptionscan.EpisodeReport, cfg disruptions
 	snapshots := make([]Snapshot, 0, len(episodes)+len(qualified))
 	for _, episode := range episodes {
 		evidence := qualified[episode.EpisodeKey]
-		if evidence != nil && episode.State == Recovered && episode.CloseReason != ReleaseGA && episode.ClosedAt != nil &&
-			!date.Before(civil.DateOf(episode.ClosedAt.UTC()).AddDays(cfg.ReopenWindowDays)) {
-			continue
+		if evidence != nil {
+			if episode.dismissalSpent(cfg) || (episode.State == Recovered && episode.CloseReason != ReleaseGA && episode.ClosedAt != nil &&
+				!date.Before(civil.DateOf(episode.ClosedAt.UTC()).AddDays(cfg.ReopenWindowDays))) {
+				continue
+			}
 		}
 		delete(qualified, episode.EpisodeKey)
 		if episode.CloseReason == ReleaseGA {

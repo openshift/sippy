@@ -765,8 +765,11 @@ to zero. Follow `links.next` to fetch the next page with the same filters.
 Closed episodes include `closed_at`. For a recovered episode not closed at GA, qualifying evidence
 before the UTC closure date does not reopen it or start a new episode. A recurrence within the
 reopening window reuses the episode ID; a recurrence on or after the window ends gets a new ID.
-The window does not apply to dismissed episodes, which reopen with the same ID only if evidence grows
-or a new rule matches. Otherwise, they stay dismissed.
+Dismissed episodes do not use the reopening window. Before `recovery_reports` fresh, assessable
+non-qualifying reports accumulate, qualification resets the quiet streak. The episode stays dismissed
+unless evidence grows materially or a new rule matches, in which case it reopens with the same ID.
+Once the quiet streak reaches `recovery_reports`, the original episode stays dismissed and the next
+qualifying report starts a new episode with its own history and no inherited verdict or Jira link.
 
 An investigation requires `verdict`, `summary`, and a non-null `payload` representable as PostgreSQL
 JSONB. JSONB rejects NUL characters, unpaired Unicode surrogates, and numbers outside PostgreSQL's

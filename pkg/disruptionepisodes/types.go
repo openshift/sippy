@@ -118,7 +118,7 @@ type evidenceAnchor struct {
 // TableName shares the versioned migration's table name across all episode queries.
 func (Episode) TableName() string { return "disruption_episodes" }
 
-// Snapshot records what happened to an active or newly reopened episode on one report date.
+// Snapshot records an episode's observation and state on one report date.
 type Snapshot struct {
 	EpisodeID     uint64                             `json:"-" gorm:"primaryKey"`
 	ReportDate    dateColumn                         `json:"report_date" gorm:"primaryKey;type:date"`

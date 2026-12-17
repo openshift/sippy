@@ -55,6 +55,11 @@ func (episode Episode) recoveryWindowContains(date civil.Date, windowDays int) b
 	return !date.Before(closed) && date.Before(closed.AddDays(windowDays))
 }
 
+// dismissalSpent reports whether a quiet streak ended the dismissed occurrence.
+func (episode Episode) dismissalSpent(cfg disruptionscan.EpisodeConfig) bool {
+	return episode.State == Dismissed && episode.RecoveryCount >= cfg.RecoveryReports
+}
+
 // advance applies one ordered report observation and reports whether to persist the episode change.
 func (episode *Episode) advance(date civil.Date, kind observation, evidence *disruptionscan.Series, cfg disruptionscan.EpisodeConfig) bool {
 	switch kind {
@@ -64,11 +69,11 @@ func (episode *Episode) advance(date civil.Date, kind observation, evidence *dis
 		}
 		episode.close(Recovered, ReleaseGA, date.In(time.UTC))
 	case quiet:
-		if episode.State.closed() {
+		if episode.State == Recovered || episode.dismissalSpent(cfg) {
 			return false
 		}
 		episode.RecoveryCount++
-		if episode.RecoveryCount >= cfg.RecoveryReports {
+		if episode.State != Dismissed && episode.RecoveryCount >= cfg.RecoveryReports {
 			episode.close(Recovered, string(Recovered), date.In(time.UTC))
 		}
 	case qualifying:
@@ -76,6 +81,14 @@ func (episode *Episode) advance(date civil.Date, kind observation, evidence *dis
 		switch episode.State {
 		case Recovered:
 			reopen = episode.recoveryWindowContains(date, cfg.ReopenWindowDays)
+		case Dismissed:
+			if episode.dismissalSpent(cfg) {
+				return false
+			}
+			if !reopen && episode.RecoveryCount > 0 {
+				episode.RecoveryCount = 0
+				return true
+			}
 		case FixPending:
 			reopen = episode.RecheckAfter != nil && !date.Before(episode.RecheckAfter.Date)
 		}
