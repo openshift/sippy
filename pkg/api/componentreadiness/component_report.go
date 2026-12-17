@@ -701,25 +701,8 @@ func sortReportTests(tests []crtype.ReportTestSummary) {
 		if tests[i].TestID != tests[j].TestID {
 			return tests[i].TestID < tests[j].TestID
 		}
-		return variantsKey(tests[i].Variants) < variantsKey(tests[j].Variants)
+		return crtest.EncodeVariants(tests[i].Variants) < crtest.EncodeVariants(tests[j].Variants)
 	})
-}
-
-// variantsKey renders a variant map in a stable order so summaries can be compared.
-func variantsKey(variants map[string]string) string {
-	keys := make([]string, 0, len(variants))
-	for key := range variants {
-		keys = append(keys, key)
-	}
-	sort.Strings(keys)
-	var b strings.Builder
-	for _, key := range keys {
-		b.WriteString(key)
-		b.WriteByte('=')
-		b.WriteString(variants[key])
-		b.WriteByte('\x00')
-	}
-	return b.String()
 }
 
 func sortRowIdentifications(allRows map[crtest.RowIdentification]struct{}) []crtest.RowIdentification {
