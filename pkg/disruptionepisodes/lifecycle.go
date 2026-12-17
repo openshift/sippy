@@ -85,19 +85,15 @@ func (episode *Episode) advance(date civil.Date, kind observation, evidence *dis
 		switch episode.State {
 		case Recovered:
 			reopen, _ = episode.recoveryWindow(date, cfg.ReopenWindowDays)
-		case Dismissed:
-			if episode.dismissalSpent(cfg) {
+			if !reopen {
 				return false
 			}
-			if !reopen && episode.RecoveryCount > 0 {
-				episode.RecoveryCount = 0
-				return true
+		case Dismissed:
+			if episode.dismissalSpent(cfg) || (!reopen && episode.RecoveryCount == 0) {
+				return false
 			}
 		case FixPending:
 			reopen = episode.RecheckAfter != nil && !date.Before(*episode.RecheckAfter)
-		}
-		if episode.State.closed() && !reopen {
-			return false
 		}
 		episode.Latest.Data, episode.LatestSeverity, episode.RecoveryCount = *evidence, evidence.Severity, 0
 		if reopen || episode.ID == 0 {

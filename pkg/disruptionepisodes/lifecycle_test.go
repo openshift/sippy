@@ -44,7 +44,7 @@ func TestAdvance(t *testing.T) {
 		{name: "dismissed stays closed at the quiet threshold", initial: Dismissed, count: 2, observation: quiet, state: Dismissed, wantCount: 3, reason: "dismissed", changed: true},
 		{name: "spent dismissal ignores more quiet reports", initial: Dismissed, count: 3, observation: quiet, state: Dismissed, wantCount: 3, reason: "dismissed"},
 		{name: "unavailable report preserves dismissed streak", initial: Dismissed, count: 1, observation: unavailable, state: Dismissed, wantCount: 1, reason: "dismissed"},
-		{name: "qualifying report resets dismissed streak", initial: Dismissed, count: 2, observation: qualifying, evidence: old, state: Dismissed, reason: "dismissed", changed: true},
+		{name: "qualifying report refreshes evidence and resets dismissed streak", initial: Dismissed, count: 2, observation: qualifying, evidence: ruleEvidence("prev-ga", 11, 2.5), state: Dismissed, reason: "dismissed", changed: true},
 		{name: "growth reopens dismissal before quiet threshold", initial: Dismissed, count: 2, observation: qualifying, evidence: ruleEvidence("prev-ga", 14, 2), state: Open, changed: true},
 		{name: "new rule reopens dismissal before quiet threshold", initial: Dismissed, count: 2, observation: qualifying, evidence: ruleEvidence("days-ago", 8, 2), state: Open, changed: true},
 		{name: "qualifying recurrence leaves spent dismissal unchanged even with growth", initial: Dismissed, count: 3, observation: qualifying, evidence: ruleEvidence("days-ago", 14, 4), state: Dismissed, wantCount: 3, reason: "dismissed"},
@@ -64,7 +64,7 @@ func TestAdvance(t *testing.T) {
 		{name: "GA closes fix pending", initial: FixPending, observation: graduated, recheck: &nextDay, state: Recovered, reason: ReleaseGA, changed: true},
 	} {
 		t.Run(test.name, func(t *testing.T) {
-			episode := Episode{ID: 1, State: test.initial, RecoveryCount: test.count, Latest: jsonColumn[disruptionscan.Series]{*old}, RecheckAfter: test.recheck}
+			episode := Episode{ID: 1, State: test.initial, RecoveryCount: test.count, Latest: jsonColumn[disruptionscan.Series]{*old}, LatestSeverity: old.Severity, RecheckAfter: test.recheck}
 			switch test.initial {
 			case Recovered:
 				episode.close(Recovered, Recovery, date.AddDays(-test.closedDays).In(time.UTC))
@@ -72,11 +72,22 @@ func TestAdvance(t *testing.T) {
 				episode.close(Dismissed, Dismissal, date.In(time.UTC))
 			}
 			episode.remember()
+			anchor, closedAt := episode.Anchor, episode.ClosedAt
 			assert.Equal(t, test.changed, episode.advance(date, test.observation, test.evidence, settings))
 			assert.Equal(t, test.state, episode.State)
 			assert.Equal(t, test.reason, episode.CloseReason)
 			assert.Equal(t, test.wantCount, episode.RecoveryCount)
 			assert.Equal(t, test.state.closed(), episode.ClosedAt != nil)
+			wantLatest := old
+			if test.changed && test.observation == qualifying {
+				wantLatest = test.evidence
+			}
+			assert.Equal(t, *wantLatest, episode.Latest.Data)
+			assert.Equal(t, wantLatest.Severity, episode.LatestSeverity)
+			if test.state == Dismissed {
+				assert.Equal(t, anchor, episode.Anchor)
+				assert.Equal(t, closedAt, episode.ClosedAt)
+			}
 			if test.state != FixPending {
 				assert.Nil(t, episode.RecheckAfter)
 			}

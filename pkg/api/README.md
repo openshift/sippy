@@ -768,6 +768,8 @@ and authentication, and audit changes under the effective user (via `X-Acting-Fo
 
 Manual writes and report reconciliation do not overlap. A report selects the active episode for its
 series, or the newest episode by ID if none is active, after any in-progress manual write commits.
+If a qualifying report interrupts a dismissed episode's quiet streak without reopening it, the
+episode stays dismissed and its latest evidence and severity reflect the report.
 
 ## Component Readiness Test Details
 
