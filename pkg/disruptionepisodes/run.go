@@ -12,7 +12,7 @@ import (
 
 // ReportSource prepares a consistent set of scans using the current report date as an upper bound.
 type ReportSource interface {
-	EpisodeScans(context.Context) (civil.Date, func(context.Context, civil.Date) (disruptionscan.EpisodeReport, error), error)
+	EpisodeScans(context.Context) (disruptionscan.EpisodeScanPlan, error)
 	EpisodeSettings() disruptionscan.EpisodeConfig
 }
 
@@ -22,19 +22,20 @@ type RunResult struct {
 	Processed  []civil.Date `json:"processed_report_dates"`
 }
 
-// Run processes each date since the last committed report through the latest available date.
+// Run processes outstanding reports in order, then closes episodes for releases that reached GA by today.
 // A forced run can only write the current, unfiltered report and never skips a checkpoint.
 func (store *Store) Run(ctx context.Context, scanner ReportSource, forced bool, asOf *civil.Date, actor string) (RunResult, error) {
 	result := RunResult{Processed: []civil.Date{}}
-	latest, evaluate, err := scanner.EpisodeScans(ctx)
+	scans, err := scanner.EpisodeScans(ctx)
 	if err != nil {
 		return result, err
 	}
+	latest := scans.Latest
 	if forced && asOf != nil && *asOf != latest {
 		return result, invalid("only the current report date can update episodes")
 	}
 	if latest.IsZero() {
-		return result, nil
+		return result, store.closeGraduated(ctx, scans.Graduated, actor)
 	}
 	result.ReportDate = &latest
 	last, err := latestReport(store.db.WithContext(ctx))
@@ -50,7 +51,7 @@ func (store *Store) Run(ctx context.Context, scanner ReportSource, forced bool, 
 		return result, err
 	}
 	for date := first; !date.After(latest); date = date.AddDays(1) {
-		report, err := evaluate(ctx, date)
+		report, err := scans.Evaluate(ctx, date)
 		if err != nil {
 			return result, err
 		}
@@ -66,7 +67,7 @@ func (store *Store) Run(ctx context.Context, scanner ReportSource, forced bool, 
 			log.WithFields(log.Fields{"report_date": date, "source": source, "actor": actor, "status": report.Scan.Status}).Info("processed disruption episodes")
 		}
 	}
-	return result, nil
+	return result, store.closeGraduated(ctx, scans.Graduated, actor)
 }
 
 // firstReportDate bootstraps from latest, or continues immediately after the last commit.

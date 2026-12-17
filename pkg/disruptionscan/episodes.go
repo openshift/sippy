@@ -6,6 +6,8 @@ import (
 
 	"cloud.google.com/go/civil"
 	"k8s.io/apimachinery/pkg/util/sets"
+
+	v1 "github.com/openshift/sippy/pkg/apis/sippy/v1"
 )
 
 // EpisodeKey is the full series identity, including the release being compared.
@@ -22,25 +24,34 @@ type EpisodeReport struct {
 	GA    sets.Set[string]
 }
 
-// EpisodeScans pins release metadata and the latest report date for one run.
-// The returned evaluator reads the same source as GET scans, without their output cache.
-func (s *Scanner) EpisodeScans(ctx context.Context) (civil.Date, func(context.Context, civil.Date) (EpisodeReport, error), error) {
+// EpisodeScanPlan pins the latest available report and today's GA releases for a reconciliation run.
+type EpisodeScanPlan struct {
+	Latest    civil.Date
+	Graduated sets.Set[string]
+	Evaluate  func(context.Context, civil.Date) (EpisodeReport, error)
+}
+
+// EpisodeScans loads GA metadata even without tracked releases or reports.
+// The plan's evaluator reads the same source as GET scans, without their output cache.
+func (s *Scanner) EpisodeScans(ctx context.Context) (EpisodeScanPlan, error) {
 	now := s.now().UTC()
 	today := civil.DateOf(now)
 	releases, err := s.loaders.releases(ctx)
 	if err != nil {
-		return civil.Date{}, nil, fmt.Errorf("load episode releases: %w", err)
+		return EpisodeScanPlan{}, fmt.Errorf("load episode releases: %w", err)
 	}
+	scans := EpisodeScanPlan{Graduated: graduatedReleases(releases, today)}
 	tracked, err := trackedReleases(releases, "")
 	if err != nil || len(tracked) == 0 {
-		return civil.Date{}, nil, err
+		return scans, err
 	}
 	dates, err := s.loaders.reportDates(ctx, tracked, &today)
 	if err != nil {
-		return civil.Date{}, nil, fmt.Errorf("load current episode report date: %w", err)
+		return EpisodeScanPlan{}, fmt.Errorf("load current episode report date: %w", err)
 	}
 	latest := newPlan(s.cfg, Request{}, releases, tracked, dates).ReportDate
-	return latest, func(ctx context.Context, date civil.Date) (EpisodeReport, error) {
+	scans.Latest = latest
+	scans.Evaluate = func(ctx context.Context, date civil.Date) (EpisodeReport, error) {
 		req, dateMetadata := Request{}, dates
 		if date != latest {
 			req.AsOf = &date
@@ -59,14 +70,21 @@ func (s *Scanner) EpisodeScans(ctx context.Context) (civil.Date, func(context.Co
 				return EpisodeReport{}, fmt.Errorf("load episode input for %s: %w", date, err)
 			}
 		}
-		quiet, ga := sets.New[EpisodeKey](), sets.New[string]()
-		for _, release := range releases {
-			if release.GADate != nil && !date.Before(*release.GADate) {
-				ga.Insert(release.Release)
-			}
+		quiet := sets.New[EpisodeKey]()
+		return EpisodeReport{Scan: evaluatePlan(s.cfg, plan, input, now, quiet), Quiet: quiet, GA: graduatedReleases(releases, date)}, nil
+	}
+	return scans, nil
+}
+
+// graduatedReleases uses release dates rather than tracking capability to identify GA by the given UTC date.
+func graduatedReleases(releases []v1.Release, date civil.Date) sets.Set[string] {
+	graduated := sets.New[string]()
+	for _, release := range releases {
+		if release.GADate != nil && !date.Before(*release.GADate) {
+			graduated.Insert(release.Release)
 		}
-		return EpisodeReport{Scan: evaluatePlan(s.cfg, plan, input, now, quiet), Quiet: quiet, GA: ga}, nil
-	}, nil
+	}
+	return graduated
 }
 
 // EpisodeSettings returns the validated lifecycle settings used by this scanner.

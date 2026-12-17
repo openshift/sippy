@@ -748,9 +748,10 @@ previous GA baseline is the highest version. Field meanings are documented on th
 `POST /api/disruption/scan` forces reconciliation of the latest all-release report. An optional
 `as_of` must equal the current report date, otherwise the request returns `400`. `release` is not
 supported. This endpoint bypasses the read-only scan cache. The response contains `report_date`,
-`processed_report_dates`, and links. An already-processed date returns an empty processed list and
-changes nothing. If catch-up is needed, the endpoint returns `409`; the daily command must process
-the intervening dates. Historical `GET` replays never change episodes.
+`processed_report_dates`, and links. If no new report is available, the processed list is empty.
+GA closure can still occur from current release metadata without recording a report. If catch-up is
+needed, the endpoint returns `409`; the daily command must process the intervening dates.
+Historical `GET` replays never change episodes.
 
 ## Disruption Episodes
 
@@ -770,14 +771,17 @@ Lists take exact-match `release`, `state`, `verdict` (latest investigation), and
 `latest_severity`, then ascending `id`. `limit` defaults to 100 (maximum 500), and `offset` defaults
 to zero. Follow `links.next` to fetch the next page with the same filters.
 
-An investigation requires `verdict`, `summary`, and a non-null `payload` (any JSON value).
+An investigation requires `verdict`, `summary`, and a non-null `payload` representable as PostgreSQL
+JSONB. JSONB rejects NUL characters, unpaired Unicode surrogates, and numbers outside PostgreSQL's
+numeric range. `verdict`, `summary`, and `request_id` must not contain NUL characters.
 `request_id` is an optional caller run identifier for correlation, not an idempotency key.
 `jira_link` is optional and accepts a Jira issue key or an absolute HTTP(S) URL. An investigation
 acknowledges an `open` episode as `investigated`; it does not automatically change other states.
 
 The partial update accepts `state`, `recheck_after`, and `jira_link`. States are `open`,
 `investigated`, `filed`, `fix_pending`, `recovered`, and `dismissed`. Entering `fix_pending`
-requires a `recheck_after` UTC report date (`YYYY-MM-DD`). Send `"jira_link": ""` to clear
+requires a `recheck_after` UTC report date (`YYYY-MM-DD`). Sending the current state preserves the
+recovery streak and acknowledged evidence. Send `"jira_link": ""` to clear
 the association. An episode with `close_reason: "release_ga"` cannot change state.
 Malformed input returns `400`; a missing episode returns `404`.
 

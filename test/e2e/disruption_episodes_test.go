@@ -47,9 +47,10 @@ func TestDisruptionEpisodesRequireCapability(t *testing.T) {
 
 // episodeReports supplies deterministic report dates to exercise the real REST router and PostgreSQL.
 type episodeReports struct {
-	latest  civil.Date
-	reports map[civil.Date]disruptionscan.EpisodeReport
-	read    []civil.Date
+	latest    civil.Date
+	graduated sets.Set[string]
+	reports   map[civil.Date]disruptionscan.EpisodeReport
+	read      []civil.Date
 }
 
 // Scan serves a side-effect-free historical GET from the same fixtures as the report source.
@@ -69,10 +70,13 @@ func (source *episodeReports) EpisodeSettings() disruptionscan.EpisodeConfig {
 }
 
 // EpisodeScans records the actual order of date evaluation, independent of the store checkpoint.
-func (source *episodeReports) EpisodeScans(context.Context) (civil.Date, func(context.Context, civil.Date) (disruptionscan.EpisodeReport, error), error) {
-	return source.latest, func(_ context.Context, date civil.Date) (disruptionscan.EpisodeReport, error) {
-		source.read = append(source.read, date)
-		return source.reports[date], nil
+func (source *episodeReports) EpisodeScans(context.Context) (disruptionscan.EpisodeScanPlan, error) {
+	return disruptionscan.EpisodeScanPlan{
+		Latest: source.latest, Graduated: source.graduated,
+		Evaluate: func(_ context.Context, date civil.Date) (disruptionscan.EpisodeReport, error) {
+			source.read = append(source.read, date)
+			return source.reports[date], nil
+		},
 	}, nil
 }
 
@@ -186,6 +190,20 @@ func TestDisruptionEpisodesRoundTrip(t *testing.T) {
 	call(http.MethodPatch, path, `{"state":"filed"}`, "", "spoof", http.StatusUnauthorized, nil)
 	call(http.MethodPatch, path, `{"state":"filed"}`, util.TrustedDelegator, "", http.StatusBadRequest, nil)
 
+	for _, body := range []string{
+		`{"verdict":"noise","summary":"Checked history","payload":"\u0000"}`,
+		`{"verdict":"noise","summary":"Checked history","payload":"\ud800"}`,
+		`{"verdict":"noise","summary":"Checked history","payload":1e1000000}`,
+		`{"verdict":"noise\u0000","summary":"Checked history","payload":{}}`,
+		`{"verdict":"noise","summary":"Checked\u0000 history","payload":{}}`,
+		`{"verdict":"noise","summary":"Checked history","request_id":"run\u0000id","payload":{}}`,
+	} {
+		call(http.MethodPost, path+"/investigations", body, util.TrustedDelegator, "jane", http.StatusBadRequest, nil)
+	}
+	var unchanged disruptionepisodes.Detail
+	call(http.MethodGet, path, "", "", "", http.StatusOK, &unchanged)
+	assert.Equal(t, disruptionepisodes.Open, unchanged.State)
+	assert.Empty(t, unchanged.Investigations)
 	const evidence = `{"verdict":"noise","summary":"Checked history","request_id":"chai-request-7","payload":{"rows":[1,2]}}`
 	call(http.MethodPost, path+"/investigations", evidence, util.TrustedDelegator, "jane", http.StatusOK, nil)
 	call(http.MethodGet, episodePath+"?release=9.98&state=investigated&verdict=noise&backend=ingress", "", "", "", http.StatusOK, &list)
@@ -221,6 +239,7 @@ func TestDisruptionEpisodesRoundTrip(t *testing.T) {
 	assert.Equal(t, 1, detail.RecoveryCount, "unavailable reports neither recover nor reset")
 	require.Len(t, detail.Snapshots, 6)
 	assert.Equal(t, begin.AddDays(5), detail.Snapshots[0].ReportDate.Date)
+	call(http.MethodPatch, path, `{"state":"investigated"}`, "jane", "", http.StatusOK, nil)
 
 	advance := func(offset int) {
 		t.Helper()
@@ -247,6 +266,23 @@ func TestDisruptionEpisodesRoundTrip(t *testing.T) {
 	active, err := store.Active(t.Context())
 	require.NoError(t, err)
 	require.Len(t, active, 2)
+	call(http.MethodPatch, path, fmt.Sprintf(`{"state":"fix_pending","recheck_after":%q}`, begin.AddDays(11)), "jane", "", http.StatusOK, nil)
+	reports.latest = civil.Date{}
+	reports.graduated = sets.New(key.Release)
+	previousReads := len(reports.read)
+	noReport, err := store.Run(t.Context(), reports, false, nil, "ga-reconciliation")
+	require.NoError(t, err)
+	assert.Nil(t, noReport.ReportDate)
+	assert.Empty(t, noReport.Processed)
+	assert.Len(t, reports.read, previousReads)
+	detail.Detail = disruptionepisodes.Detail{}
+	call(http.MethodGet, path, "", "", "", http.StatusOK, &detail)
+	assert.Equal(t, disruptionepisodes.Recovered, detail.State)
+	assert.Equal(t, disruptionepisodes.ReleaseGA, detail.CloseReason)
+	assert.Nil(t, detail.RecheckAfter)
+	assert.Equal(t, "ga-reconciliation", detail.UpdatedBy)
+	require.Len(t, detail.Snapshots, 10)
+	assert.Equal(t, begin.AddDays(9), detail.Snapshots[0].ReportDate.Date)
 	advance(10)
 	assert.Equal(t, disruptionepisodes.Recovered, detail.State)
 	assert.Equal(t, disruptionepisodes.ReleaseGA, detail.CloseReason)

@@ -66,18 +66,41 @@ func TestEpisodeScansPinsReportDateAndGAMetadata(t *testing.T) {
 		},
 		loads: loadLimiter{inputSlots: semaphore.NewWeighted(1), timeout: time.Minute},
 	}
-	latest, scan, err := scanner.EpisodeScans(t.Context())
+	plan, err := scanner.EpisodeScans(t.Context())
 	require.NoError(t, err)
-	assert.Equal(t, day, latest)
-	current, err := scan(t.Context(), day)
+	assert.Equal(t, day, plan.Latest)
+	assert.True(t, plan.Graduated.Has(gaRelease))
+	current, err := plan.Evaluate(t.Context(), day)
 	require.NoError(t, err)
 	assert.False(t, current.Scan.Replay)
 	assert.True(t, current.GA.Has(gaRelease), "GA closure works even if a release lost tracking capability")
 	assert.True(t, current.Quiet.Has(EpisodeKey{Release: trackedRelease, SeriesKey: awsKey}))
-	historical, err := scan(t.Context(), day.AddDays(-1))
+	historical, err := plan.Evaluate(t.Context(), day.AddDays(-1))
 	require.NoError(t, err)
 	assert.True(t, historical.Scan.Replay)
 	assert.Equal(t, day.AddDays(-1), *historical.Scan.ReportDate)
 	assert.Equal(t, []civil.Date{day.AddDays(1), day.AddDays(-1)}, bounds)
 	assert.Equal(t, fixture.cfg.Episodes, scanner.EpisodeSettings())
+}
+
+func TestEpisodeScansReturnsGAWithNoTrackedReleases(t *testing.T) {
+	today := date(reportDay)
+	tomorrow := today.AddDays(1)
+	scanner := Scanner{
+		now: func() time.Time { return today.In(time.UTC) },
+		loaders: scanLoaders{
+			releases: func(context.Context) ([]v1.Release, error) {
+				return []v1.Release{
+					{Release: gaRelease, GADate: &today},
+					{Release: trackedRelease, GADate: &tomorrow},
+					{Release: "untracked"},
+				}, nil
+			},
+		},
+	}
+	plan, err := scanner.EpisodeScans(t.Context())
+	require.NoError(t, err)
+	assert.True(t, plan.Latest.IsZero())
+	assert.Equal(t, sets.New(gaRelease), plan.Graduated)
+	assert.Nil(t, plan.Evaluate)
 }

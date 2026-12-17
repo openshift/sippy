@@ -143,3 +143,27 @@ func TestMutationValidation(t *testing.T) {
 		})
 	}
 }
+
+func TestUpdateRefreshesAcknowledgementOnlyOnStateChange(t *testing.T) {
+	jira := "TRT-3169"
+	for _, test := range []struct {
+		name         string
+		state        State
+		wantRecovery int
+		wantSeverity float64
+	}{
+		{name: "same state keeps streak and anchor", state: Investigated, wantRecovery: 1, wantSeverity: 3},
+		{name: "changed state resets streak and anchor", state: Filed, wantRecovery: 0, wantSeverity: 5},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			episode := Episode{State: Investigated, RecoveryCount: 1}
+			episode.Anchor.Data.Severity = 3
+			episode.Latest.Data.Severity = 5
+			require.NoError(t, (UpdateInput{State: &test.state, JiraLink: &jira}).apply(&episode))
+			assert.Equal(t, test.state, episode.State)
+			assert.Equal(t, jira, episode.JiraLink)
+			assert.Equal(t, test.wantRecovery, episode.RecoveryCount)
+			assert.Equal(t, test.wantSeverity, episode.Anchor.Data.Severity)
+		})
+	}
+}

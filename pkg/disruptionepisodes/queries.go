@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/url"
 	"regexp"
@@ -11,6 +12,7 @@ import (
 	"time"
 
 	"cloud.google.com/go/civil"
+	"github.com/jackc/pgconn"
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
 )
@@ -115,21 +117,41 @@ func validJiraLink(link string) bool {
 	return err == nil && (parsed.Scheme == "https" || parsed.Scheme == "http") && parsed.Hostname() != "" && parsed.User == nil
 }
 
-// validate checks indexed text lengths in bytes and requires a non-null JSON payload.
+// validate checks caller metadata and requires a non-null JSON payload before the database checks JSONB compatibility.
 func (input InvestigationInput) validate() error {
 	switch {
 	case strings.TrimSpace(input.Verdict) == "" || len(input.Verdict) > 100:
 		return invalid("verdict is required and must be at most 100 bytes")
+	case strings.ContainsRune(input.Verdict, 0):
+		return invalid("verdict must not contain a NUL character")
 	case strings.TrimSpace(input.Summary) == "" || len(input.Summary) > 1000:
 		return invalid("summary is required and must be at most 1000 bytes")
+	case strings.ContainsRune(input.Summary, 0):
+		return invalid("summary must not contain a NUL character")
 	case len(input.RequestID) > 256:
 		return invalid("request_id must be at most 256 bytes")
+	case strings.ContainsRune(input.RequestID, 0):
+		return invalid("request_id must not contain a NUL character")
 	case !validJiraLink(input.JiraLink):
 		return invalid("jira_link must be a Jira issue key or an absolute HTTP(S) URL")
 	case !json.Valid(input.Payload) || bytes.Equal(bytes.TrimSpace(input.Payload), []byte("null")):
 		return invalid("payload must contain a non-null JSON value")
 	}
 	return nil
+}
+
+// investigationInsertError translates only value errors from PostgreSQL's input conversion.
+func investigationInsertError(err error) error {
+	var pgErr *pgconn.PgError
+	if errors.As(err, &pgErr) {
+		switch pgErr.Code {
+		case "22003", "22P02", "22P05":
+			return invalid("payload must be representable as PostgreSQL JSONB")
+		case "22021":
+			return invalid("investigation contains invalid text or JSON characters")
+		}
+	}
+	return err
 }
 
 // RecordInvestigation adds one immutable investigation and acknowledges an open episode.
@@ -150,7 +172,7 @@ func (store *Store) RecordInvestigation(ctx context.Context, id uint64, input In
 		if input.JiraLink != "" {
 			episode.JiraLink = input.JiraLink
 		}
-		return tx.Create(&item).Error
+		return investigationInsertError(tx.Create(&item).Error)
 	})
 	if err != nil {
 		return Investigation{}, fmt.Errorf("record investigation for episode %d: %w", id, err)
@@ -201,7 +223,7 @@ func (input UpdateInput) apply(episode *Episode) error {
 		}
 		episode.JiraLink = *input.JiraLink
 	}
-	if input.State != nil && episode.CloseReason != ReleaseGA {
+	if state != episode.State {
 		episode.State, episode.CloseReason, episode.RecoveryCount = state, "", 0
 		if state.closed() {
 			episode.CloseReason = string(state)

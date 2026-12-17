@@ -15,7 +15,7 @@ import (
 	"github.com/openshift/sippy/pkg/disruptionscan"
 )
 
-// reportLock serializes daily and forced checkpoints across Sippy instances ("SIPPYDEP").
+// reportLock serializes daily and forced reconciliation across Sippy instances ("SIPPYDEP").
 const reportLock int64 = 0x5349505059444550
 
 // ErrReportGap is returned when a write would jump past unprocessed dates.
@@ -39,6 +39,14 @@ func latestReport(tx *gorm.DB) (civil.Date, error) {
 	return checkpoint.ReportDate.Date, nil
 }
 
+// lockReconciliation prevents report application and date-independent GA closure from racing.
+func lockReconciliation(tx *gorm.DB) error {
+	if err := tx.Exec("SELECT pg_advisory_xact_lock(?)", reportLock).Error; err != nil {
+		return fmt.Errorf("lock disruption episode reconciliation: %w", err)
+	}
+	return nil
+}
+
 // ApplyReport writes a report, its snapshots, and its episode changes atomically.
 // Already processed or older dates are no-ops, even when the report content changed.
 func (store *Store) ApplyReport(ctx context.Context, report disruptionscan.EpisodeReport, cfg disruptionscan.EpisodeConfig, source, actor string) (bool, error) {
@@ -48,8 +56,8 @@ func (store *Store) ApplyReport(ctx context.Context, report disruptionscan.Episo
 	date := *report.Scan.ReportDate
 	applied := false
 	err := store.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
-		if err := tx.Exec("SELECT pg_advisory_xact_lock(?)", reportLock).Error; err != nil {
-			return fmt.Errorf("lock disruption scan checkpoint: %w", err)
+		if err := lockReconciliation(tx); err != nil {
+			return err
 		}
 		last, err := latestReport(tx)
 		if err != nil {
@@ -82,6 +90,27 @@ func (store *Store) ApplyReport(ctx context.Context, report disruptionscan.Episo
 		return false, fmt.Errorf("persist disruption report %s: %w", date, err)
 	}
 	return applied, nil
+}
+
+// closeGraduated closes active episodes without writing a report checkpoint or synthetic snapshots.
+func (store *Store) closeGraduated(ctx context.Context, releases sets.Set[string], actor string) error {
+	if len(releases) == 0 {
+		return nil
+	}
+	err := store.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		if err := lockReconciliation(tx); err != nil {
+			return err
+		}
+		return tx.Model(&Episode{}).Where("release IN ? AND state NOT IN ?", sets.List(releases), []State{Recovered, Dismissed}).
+			Updates(map[string]any{
+				"state": Recovered, "close_reason": ReleaseGA, "recheck_after": nil,
+				"updated_at": time.Now().UTC(), "updated_by": actor,
+			}).Error
+	})
+	if err != nil {
+		return fmt.Errorf("close disruption episodes at GA: %w", err)
+	}
+	return nil
 }
 
 // reconcile observes existing episodes, then opens any remaining fresh, qualifying series.

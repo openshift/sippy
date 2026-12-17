@@ -22,10 +22,14 @@ streak. An investigated, filed, or dismissed episode can reopen when a rule newl
 grows past either configured delta relative to the last acknowledgement. A recovered episode reopens
 on renewed qualification. While `fix_pending`, growth and new rules are suppressed until the UTC
 `recheck_after` report date; qualification on or after that date reopens the episode. When a release
-leaves the scan at GA, its active episodes close with `close_reason: release_ga`.
+leaves the scan at GA, its active episodes close with `close_reason: release_ga`. Current GA
+metadata can close episodes even if no new report or tracked release is available, without creating
+a report checkpoint or snapshot. Patching an episode without changing its state preserves its
+recovery streak and acknowledged evidence.
 
 The [REST API](../../pkg/api/README.md#disruption-episodes) and [MCP tools](../../mcp/sippy/README.md#disruption)
-are available on the disruption-enabled deployment. Investigation payloads are stored as opaque JSON.
+are available on the disruption-enabled deployment. Investigation payloads must be representable as
+PostgreSQL JSONB, and are stored as opaque evidence.
 Indexed metadata includes verdict, summary and optional Jira link; an optional `request_id` lets Chai
 correlate the investigation with an existing usage row, without recording run telemetry in Sippy.
 
