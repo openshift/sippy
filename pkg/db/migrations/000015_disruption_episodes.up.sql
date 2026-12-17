@@ -30,12 +30,16 @@ CREATE TABLE disruption_episodes (
     verdict TEXT NOT NULL,
     jira_link TEXT NOT NULL,
     opened_at TIMESTAMP WITH TIME ZONE NOT NULL,
+    closed_at TIMESTAMP WITH TIME ZONE,
     updated_at TIMESTAMP WITH TIME ZONE NOT NULL,
     updated_by TEXT NOT NULL,
-    UNIQUE (release, backend_name, platform, architecture, topology, network, ip_mode, upgrade_type, master_nodes_updated, feature_set),
+    CHECK ((state IN ('recovered', 'dismissed')) = (closed_at IS NOT NULL)),
     CHECK ((state = 'fix_pending') = (recheck_after IS NOT NULL))
 );
 
+CREATE UNIQUE INDEX disruption_episodes_active_series_idx ON disruption_episodes
+    (release, backend_name, platform, architecture, topology, network, ip_mode, upgrade_type, master_nodes_updated, feature_set)
+    WHERE closed_at IS NULL;
 CREATE INDEX disruption_episodes_backend_idx ON disruption_episodes (backend_name);
 CREATE INDEX disruption_episodes_verdict_idx ON disruption_episodes (verdict);
 CREATE INDEX disruption_episodes_state_severity_idx ON disruption_episodes (state, latest_severity DESC, id);
@@ -65,5 +69,4 @@ CREATE TABLE disruption_investigations (
 CREATE INDEX disruption_investigations_episode_idx ON disruption_investigations (episode_id, id);
 CREATE INDEX disruption_investigations_request_idx ON disruption_investigations (request_id) WHERE request_id <> '';
 CREATE INDEX disruption_investigations_verdict_idx ON disruption_investigations (verdict);
-CREATE INDEX disruption_investigations_summary_idx ON disruption_investigations (summary);
 CREATE INDEX disruption_investigations_jira_idx ON disruption_investigations (jira_link);

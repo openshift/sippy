@@ -38,6 +38,7 @@ freshness:
   history_reports: 14
 episodes:
   recovery_reports: 3
+  reopen_window_days: 5
   reopen_delta_seconds: 5
   reopen_severity_delta: 1
 rules:

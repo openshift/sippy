@@ -200,33 +200,6 @@ func (s *Server) jsonUpdateDisruptionEpisode(w http.ResponseWriter, req *http.Re
 	}{id, s.episodeLinks(id)})
 }
 
-// jsonApplyDisruptionScan forces the current all-release scan to update episodes, if not processed yet.
-func (s *Server) jsonApplyDisruptionScan(w http.ResponseWriter, req *http.Request) {
-	actor, ok := episodeActor(w, req)
-	if !ok {
-		return
-	}
-	scanReq, err := parseDisruptionScanRequest(req.URL.Query())
-	if err != nil || scanReq.Release != "" {
-		failureResponse(w, http.StatusBadRequest, "use a report date in YYYY-MM-DD format without a release filter to update episodes")
-		return
-	}
-	source, ok := s.disruptionScanner.(disruptionepisodes.ReportSource)
-	if !ok {
-		failureResponse(w, http.StatusNotImplemented, "disruption episode updates require a configured scanner")
-		return
-	}
-	result, err := disruptionepisodes.NewStore(s.db.DB).Run(req.Context(), source, true, scanReq.AsOf, actor)
-	if err != nil {
-		episodeError(w, err)
-		return
-	}
-	api.RespondWithJSON(http.StatusOK, w, struct {
-		disruptionepisodes.RunResult
-		Links disruptionscan.Links `json:"links"`
-	}{result, disruptionscan.Links{"self": disruptionScanPath, "episodes": disruptionEpisodesPath}})
-}
-
 // episodeError keeps dependency errors out of client responses.
 func episodeError(w http.ResponseWriter, err error) {
 	var invalid disruptionepisodes.InvalidInput
@@ -235,8 +208,6 @@ func episodeError(w http.ResponseWriter, err error) {
 		failureResponse(w, http.StatusBadRequest, invalid.Error())
 	case errors.Is(err, gorm.ErrRecordNotFound):
 		failureResponse(w, http.StatusNotFound, "disruption episode not found")
-	case errors.Is(err, disruptionepisodes.ErrReportGap):
-		failureResponse(w, http.StatusConflict, disruptionepisodes.ErrReportGap.Error())
 	default:
 		log.WithError(err).Error("disruption episode request failed")
 		failureResponse(w, http.StatusInternalServerError, "disruption episode request failed")

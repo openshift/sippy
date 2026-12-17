@@ -397,13 +397,22 @@ func (ix *rowIndex) evaluateRelease(release string, series []releaseSeries, now 
 	return rel, qualifying
 }
 
-// confirmedQuiet requires current evidence for every rule. A held rule can be
-// ruled out by any assessable interval below threshold, but not by missing data.
+// confirmedQuiet requires at least one comparable rule and ignores only rules missing a baseline today.
+// A held rule can be ruled out by any assessable interval below threshold, but not by missing hold data.
 func (ix *rowIndex) confirmedQuiet(series releaseSeries) bool {
 	if ix.cfg.excludesBackend(series.Key.BackendName) {
 		return false
 	}
+	assessable := false
 	for _, rule := range ix.cfg.Rules {
+		current, found := ix.current[series][ix.plan.ReportDate][rule.LookbackDays]
+		if !found || current.Relevance < ix.cfg.Filters.MinRelevance {
+			return false
+		}
+		if _, found := ix.baselineRow(series, ix.plan.ReportDate, rule.Baseline); !found {
+			continue
+		}
+		assessable = true
 		threshold := rule.threshold(series.Key.Platform)
 		below := false
 		for offset := 0; offset < rule.HoldReports; offset++ {
@@ -423,7 +432,7 @@ func (ix *rowIndex) confirmedQuiet(series releaseSeries) bool {
 			return false
 		}
 	}
-	return len(ix.cfg.Rules) > 0
+	return assessable
 }
 
 // skippedRelease reports a tracked release the plan does not evaluate on the report date.

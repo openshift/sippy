@@ -24,8 +24,9 @@ func TestConfirmedQuiet(t *testing.T) {
 		quiet   bool
 	}{
 		{name: "complete and below threshold", jobRuns: 100, quiet: true},
-		{name: "no previous GA baseline", jobRuns: 100, remove: func(row PercentileRow) bool { return row.Release == gaRelease }},
-		{name: "no days ago baseline", jobRuns: 100, remove: func(row PercentileRow) bool { return row.LookbackDays == 14 }},
+		{name: "no previous GA baseline", jobRuns: 100, remove: func(row PercentileRow) bool { return row.Release == gaRelease }, quiet: true},
+		{name: "no days ago baseline", jobRuns: 100, remove: func(row PercentileRow) bool { return row.LookbackDays == 14 }, quiet: true},
+		{name: "no usable baseline", jobRuns: 100, remove: func(row PercentileRow) bool { return row.Release == gaRelease || row.LookbackDays == 14 }},
 		{name: "no current long lookback", jobRuns: 100, remove: func(row PercentileRow) bool { return row.LookbackDays == 7 }},
 		{name: "below relevance", jobRuns: 1},
 		{name: "missing hold evidence cannot rule out a match", jobRuns: 100, current: map[int]Percentiles{0: {P50: 1, P75: 12, P95: 1}},
@@ -41,6 +42,29 @@ func TestConfirmedQuiet(t *testing.T) {
 			evaluatePlan(fixture.cfg, fixture.plan(false), Input{Rows: fixture.rows}, date(reportDay).In(time.UTC), quiet)
 			assert.Equal(t, test.quiet, quiet.Has(EpisodeKey{Release: trackedRelease, SeriesKey: awsKey}))
 		})
+	}
+}
+
+func TestDaysAgoSeriesCanQualifyThenBeQuietWithoutPreviousGA(t *testing.T) {
+	for _, qualifies := range []bool{true, false} {
+		fixture := newFixture(t)
+		current := map[int]Percentiles{}
+		if qualifies {
+			current[0] = Percentiles{P50: 50, P75: 50, P95: 50}
+		}
+		fixture.series(awsKey, 100, current)
+		fixture.rows = slices.DeleteFunc(fixture.rows, func(row PercentileRow) bool { return row.Release == gaRelease })
+		quiet := sets.New[EpisodeKey]()
+		scan := evaluatePlan(fixture.cfg, fixture.plan(false), Input{Rows: fixture.rows}, date(reportDay).In(time.UTC), quiet)
+		if qualifies {
+			require.Len(t, scan.Series, 1)
+			for _, match := range scan.Series[0].Matches {
+				assert.Equal(t, BaselineDaysAgo, match.Baseline)
+			}
+		} else {
+			assert.Empty(t, scan.Series)
+		}
+		assert.Equal(t, !qualifies, quiet.Has(EpisodeKey{Release: trackedRelease, SeriesKey: awsKey}))
 	}
 }
 

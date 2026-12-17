@@ -90,7 +90,7 @@ func (column *jsonColumn[T]) Scan(value any) error {
 	}
 }
 
-// Episode is the durable record for one release and series, including the latest qualifying evidence.
+// Episode is one disruption occurrence for a release and series, including its latest qualifying evidence.
 type Episode struct {
 	ID                        uint64 `json:"id"`
 	disruptionscan.EpisodeKey `gorm:"embedded"`
@@ -104,6 +104,7 @@ type Episode struct {
 	Verdict                   string                            `json:"verdict,omitempty"`
 	JiraLink                  string                            `json:"jira_link,omitempty"`
 	OpenedAt                  time.Time                         `json:"opened_at"`
+	ClosedAt                  *time.Time                        `json:"closed_at,omitempty"`
 	UpdatedAt                 time.Time                         `json:"updated_at"`
 	UpdatedBy                 string                            `json:"updated_by"`
 }

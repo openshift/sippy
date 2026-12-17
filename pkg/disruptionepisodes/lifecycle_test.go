@@ -3,6 +3,7 @@ package disruptionepisodes
 import (
 	"encoding/json"
 	"testing"
+	"time"
 
 	"cloud.google.com/go/civil"
 	"github.com/stretchr/testify/assert"
@@ -26,7 +27,7 @@ func ruleEvidence(rule string, seconds, severity float64) *disruptionscan.Series
 
 func TestAdvance(t *testing.T) {
 	date := testDate(t, "2026-12-10")
-	settings := disruptionscan.EpisodeConfig{RecoveryReports: 3, ReopenDeltaSeconds: 5, ReopenSeverityDelta: 1}
+	settings := disruptionscan.EpisodeConfig{RecoveryReports: 3, ReopenWindowDays: 5, ReopenDeltaSeconds: 5, ReopenSeverityDelta: 1}
 	old := ruleEvidence("prev-ga", 8, 2)
 	for _, test := range []struct {
 		name        string
@@ -39,9 +40,10 @@ func TestAdvance(t *testing.T) {
 		wantCount   int
 		reason      string
 		changed     bool
+		closedDays  int
 	}{
 		{name: "unchanged investigated", initial: Investigated, observation: qualifying, evidence: old, state: Investigated, changed: true},
-		{name: "unchanged dismissed", initial: Dismissed, observation: qualifying, evidence: old, state: Dismissed, changed: false},
+		{name: "unchanged dismissed", initial: Dismissed, observation: qualifying, evidence: old, state: Dismissed, reason: "dismissed", changed: false},
 		{name: "threshold equality does not reopen", initial: Filed, observation: qualifying, evidence: ruleEvidence("prev-ga", 13, 3), state: Filed, changed: true},
 		{name: "growth in delta", initial: Filed, observation: qualifying, evidence: ruleEvidence("prev-ga", 14, 3), state: Open, changed: true},
 		{name: "growth in severity", initial: Investigated, observation: qualifying, evidence: ruleEvidence("prev-ga", 9, 3.1), state: Open, changed: true},
@@ -50,7 +52,8 @@ func TestAdvance(t *testing.T) {
 		{name: "qualifying report resets streak", initial: Filed, count: 2, observation: qualifying, evidence: old, state: Filed, changed: true},
 		{name: "quiet report counts", initial: Investigated, count: 1, observation: quiet, state: Investigated, wantCount: 2, changed: true},
 		{name: "quiet enough recovers", initial: Investigated, count: 2, observation: quiet, state: Recovered, wantCount: 3, reason: "recovered", changed: true},
-		{name: "renewed qualification", initial: Recovered, count: 3, observation: qualifying, evidence: old, state: Open, changed: true},
+		{name: "renewed qualification within window", initial: Recovered, count: 3, observation: qualifying, evidence: old, state: Open, changed: true, closedDays: 4},
+		{name: "renewed qualification at window end leaves historical episode unchanged", initial: Recovered, count: 3, observation: qualifying, evidence: old, state: Recovered, wantCount: 3, reason: "recovered", closedDays: 5},
 		{name: "fix pending suppresses growth and new rules", initial: FixPending, observation: qualifying, evidence: ruleEvidence("days-ago", 28, 10), recheck: &dateColumn{date.AddDays(1)}, state: FixPending, changed: true},
 		{name: "qualifying at recheck", initial: FixPending, observation: qualifying, evidence: old, recheck: &dateColumn{date}, state: Open, changed: true},
 		{name: "unavailable at recheck", initial: FixPending, observation: unavailable, recheck: &dateColumn{date}, state: FixPending},
@@ -58,11 +61,15 @@ func TestAdvance(t *testing.T) {
 	} {
 		t.Run(test.name, func(t *testing.T) {
 			episode := Episode{ID: 1, State: test.initial, RecoveryCount: test.count, Latest: jsonColumn[disruptionscan.Series]{*old}, RecheckAfter: test.recheck}
+			if test.initial.closed() {
+				episode.close(test.initial, string(test.initial), date.AddDays(-test.closedDays).In(time.UTC))
+			}
 			episode.remember()
 			assert.Equal(t, test.changed, episode.advance(date, test.observation, test.evidence, settings))
 			assert.Equal(t, test.state, episode.State)
 			assert.Equal(t, test.reason, episode.CloseReason)
 			assert.Equal(t, test.wantCount, episode.RecoveryCount)
+			assert.Equal(t, test.state.closed(), episode.ClosedAt != nil)
 			if test.state != FixPending {
 				assert.Nil(t, episode.RecheckAfter)
 			}
@@ -73,26 +80,16 @@ func TestAdvance(t *testing.T) {
 func TestFirstReportDate(t *testing.T) {
 	latest := testDate(t, "2026-12-10")
 	for _, test := range []struct {
-		name   string
-		last   civil.Date
-		forced bool
-		want   civil.Date
-		gap    bool
+		name string
+		last civil.Date
+		want civil.Date
 	}{
-		{"bootstrap at latest", civil.Date{}, false, latest, false},
-		{"start at earliest gap", latest.AddDays(-4), false, latest.AddDays(-3), false},
-		{"idempotent latest", latest, true, latest.AddDays(1), false},
-		{"force just current", latest.AddDays(-1), true, latest, false},
-		{"force cannot skip missing dates", latest.AddDays(-2), true, civil.Date{}, true},
+		{"bootstrap at latest", civil.Date{}, latest},
+		{"start at earliest gap", latest.AddDays(-4), latest.AddDays(-3)},
+		{"idempotent latest", latest, latest.AddDays(1)},
 	} {
 		t.Run(test.name, func(t *testing.T) {
-			date, err := firstReportDate(test.last, latest, test.forced)
-			if test.gap {
-				require.ErrorIs(t, err, ErrReportGap)
-			} else {
-				require.NoError(t, err)
-			}
-			assert.Equal(t, test.want, date)
+			assert.Equal(t, test.want, firstReportDate(test.last, latest))
 		})
 	}
 }
@@ -116,7 +113,7 @@ func TestMutationValidation(t *testing.T) {
 		{"Jira link without state change", UpdateInput{JiraLink: &jira}, Episode{State: Open, RecoveryCount: 2}, true},
 	} {
 		t.Run(test.name, func(t *testing.T) {
-			err := test.input.apply(&test.episode)
+			err := test.input.apply(&test.episode, date.In(time.UTC))
 			assert.Equal(t, test.valid, err == nil, "%v", err)
 			if test.valid && test.input.State != nil {
 				assert.Equal(t, *test.input.State, test.episode.State)
@@ -159,7 +156,7 @@ func TestUpdateRefreshesAcknowledgementOnlyOnStateChange(t *testing.T) {
 			episode := Episode{State: Investigated, RecoveryCount: 1}
 			episode.Anchor.Data.Severity = 3
 			episode.Latest.Data.Severity = 5
-			require.NoError(t, (UpdateInput{State: &test.state, JiraLink: &jira}).apply(&episode))
+			require.NoError(t, (UpdateInput{State: &test.state, JiraLink: &jira}).apply(&episode, time.Now().UTC()))
 			assert.Equal(t, test.state, episode.State)
 			assert.Equal(t, jira, episode.JiraLink)
 			assert.Equal(t, test.wantRecovery, episode.RecoveryCount)

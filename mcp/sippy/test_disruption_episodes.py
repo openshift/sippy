@@ -1,4 +1,4 @@
-"""Contract tests for the disruption episode MCP tools and capability discovery."""
+"""Contract tests for the disruption episode MCP tools."""
 
 import asyncio
 import json
@@ -9,7 +9,7 @@ from fastmcp import Client
 
 from sippy_mcp.client import HTTPResponse, SippyAPIConfig, SippyClient
 from sippy_mcp.episodes import PATH
-from sippy_mcp.server import build_server, discover_capabilities
+from sippy_mcp.server import build_server
 from test_triage_api import API_URL, TOKEN
 
 READS = {"list_disruption_episodes", "get_disruption_episode"}
@@ -39,32 +39,24 @@ def upstream(tmp_path):
     return SippyClient(SippyAPIConfig(api_url=API_URL, token_file=str(token)), transport=fake), fake
 
 
-@pytest.mark.parametrize(
-    ("capabilities", "expected"),
-    [
-        (["local_db", "write_endpoints"], set()),
-        (["disruption_scan", "local_db"], READS),
-        (["disruption_scan", "local_db", "write_endpoints"], READS | WRITES),
-    ],
-)
-def test_episode_capability_discovery(upstream, capabilities, expected):
+def test_episode_tools_register_without_discovery(upstream):
     client, fake = upstream
-    fake.response = capabilities
 
     async def list_tools():
-        server = build_server(client, capabilities=await discover_capabilities(client))
+        server = build_server(client)
         return {tool.name: tool for tool in await server.list_tools()}
 
     tools = asyncio.run(list_tools())
-    assert set(tools) & (READS | WRITES) == expected
-    for name in expected & WRITES:
+    assert (READS | WRITES) <= set(tools)
+    for name in WRITES:
         assert "acting_for" in tools[name].parameters["required"]
-    assert fake.calls == [("GET", "/api/capabilities", {}, None, None)]
+    assert not fake.calls
+    assert set(tools["run_disruption_scan"].parameters["properties"]) == {"as_of", "release", "limit"}
 
 
 def test_episode_tool_requests(upstream):
     client, fake = upstream
-    server = build_server(client, capabilities=frozenset({"disruption_scan", "local_db", "write_endpoints"}))
+    server = build_server(client)
 
     async def exercise():
         async with Client(server) as mcp:
@@ -98,27 +90,12 @@ def test_episode_tool_requests(upstream):
             result = await mcp.call_tool("get_disruption_episode", {"episode_id": 9})
             assert result.structured_content["error"]["code"] == "not_found"
 
+            fake.status, fake.response = 501, {"message": "capability unavailable"}
+            result = await mcp.call_tool("get_disruption_episode", {"episode_id": 5})
+            assert result.structured_content["error"]["code"] == "unsupported"
+
             result = await mcp.call_tool("update_disruption_episode", {"episode_id": 5, "acting_for": " ", **changes})
             assert result.structured_content["error"]["code"] == "invalid_input"
-            assert len(fake.calls) == 5
-
-    asyncio.run(exercise())
-
-
-def test_force_scan_requires_capability_and_acting_for(upstream):
-    client, fake = upstream
-    fake.response = {"report_date": "2026-12-16", "processed_report_dates": ["2026-12-16"]}
-
-    async def exercise():
-        public_tools = {tool.name: tool for tool in await build_server(client).list_tools()}
-        assert "update_episodes" not in public_tools["run_disruption_scan"].parameters["properties"]
-        assert "acting_for" not in public_tools["run_disruption_scan"].parameters["properties"]
-        async with Client(build_server(client, capabilities=frozenset({"disruption_scan", "local_db", "write_endpoints"}))) as mcp:
-            arguments = {"as_of": "2026-12-16", "update_episodes": True}
-            result = await mcp.call_tool("run_disruption_scan", arguments)
-            assert result.structured_content["error"]["code"] == "invalid_input"
-            result = await mcp.call_tool("run_disruption_scan", {**arguments, "acting_for": "jane"})
-            assert result.structured_content == fake.response
-        assert fake.calls == [("POST", "/api/disruption/scan", {"as_of": "2026-12-16"}, "jane", None)]
+            assert len(fake.calls) == 6
 
     asyncio.run(exercise())

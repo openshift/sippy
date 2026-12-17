@@ -2,7 +2,6 @@ package disruptionepisodes
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"time"
 
@@ -15,11 +14,11 @@ import (
 	"github.com/openshift/sippy/pkg/disruptionscan"
 )
 
-// reportLock serializes daily and forced reconciliation across Sippy instances ("SIPPYDEP").
+// reportLock serializes daily reconciliation across Sippy instances ("SIPPYDEP").
 const reportLock int64 = 0x5349505059444550
 
-// ErrReportGap is returned when a write would jump past unprocessed dates.
-var ErrReportGap = errors.New("run daily disruption episode catch-up before updating the current report")
+// episodeSeriesColumns identifies a series across active and historical episodes.
+const episodeSeriesColumns = "release, backend_name, platform, architecture, topology, network, ip_mode, upgrade_type, master_nodes_updated, feature_set"
 
 // Store persists episodes in the shared PostgreSQL database.
 type Store struct{ db *gorm.DB }
@@ -49,7 +48,7 @@ func lockReconciliation(tx *gorm.DB) error {
 
 // ApplyReport writes a report, its snapshots, and its episode changes atomically.
 // Already processed or older dates are no-ops, even when the report content changed.
-func (store *Store) ApplyReport(ctx context.Context, report disruptionscan.EpisodeReport, cfg disruptionscan.EpisodeConfig, source, actor string) (bool, error) {
+func (store *Store) ApplyReport(ctx context.Context, report disruptionscan.EpisodeReport, cfg disruptionscan.EpisodeConfig, actor string) (bool, error) {
 	if report.Scan.ReportDate == nil || !report.Scan.ReportDate.IsValid() {
 		return false, fmt.Errorf("episode report requires a valid report date")
 	}
@@ -68,14 +67,14 @@ func (store *Store) ApplyReport(ctx context.Context, report disruptionscan.Episo
 				return nil
 			}
 			if date != last.AddDays(1) {
-				return ErrReportGap
+				return fmt.Errorf("disruption episode checkpoint %s must follow %s without a gap", date, last)
 			}
 		}
 		now := time.Now().UTC()
 		checkpoint := scanRun{
 			ReportDate: dateColumn{date}, GeneratedAt: report.Scan.GeneratedAt,
 			ProcessedAt: now, Status: report.Scan.Status, Releases: jsonColumn[[]disruptionscan.Release]{report.Scan.Releases},
-			Source: source, Actor: actor,
+			Source: "daily", Actor: actor,
 		}
 		if err := tx.Create(&checkpoint).Error; err != nil {
 			return fmt.Errorf("insert disruption scan checkpoint: %w", err)
@@ -101,10 +100,11 @@ func (store *Store) closeGraduated(ctx context.Context, releases sets.Set[string
 		if err := lockReconciliation(tx); err != nil {
 			return err
 		}
-		return tx.Model(&Episode{}).Where("release IN ? AND state NOT IN ?", sets.List(releases), []State{Recovered, Dismissed}).
+		now := time.Now().UTC()
+		return tx.Model(&Episode{}).Where("release IN ? AND closed_at IS NULL", sets.List(releases)).
 			Updates(map[string]any{
 				"state": Recovered, "close_reason": ReleaseGA, "recheck_after": nil,
-				"updated_at": time.Now().UTC(), "updated_by": actor,
+				"closed_at": now, "updated_at": now, "updated_by": actor,
 			}).Error
 	})
 	if err != nil {
@@ -129,12 +129,18 @@ func reconcile(tx *gorm.DB, report disruptionscan.EpisodeReport, cfg disruptions
 		}
 	}
 	var episodes []Episode
-	if err := tx.Clauses(clause.Locking{Strength: "UPDATE"}).Order("id").Find(&episodes).Error; err != nil {
+	preferred := tx.Model(&Episode{}).Select("DISTINCT ON (" + episodeSeriesColumns + ") id").
+		Order(episodeSeriesColumns + ", closed_at DESC NULLS FIRST, id DESC")
+	if err := tx.Where("id IN (?)", preferred).Clauses(clause.Locking{Strength: "UPDATE"}).Order("id").Find(&episodes).Error; err != nil {
 		return fmt.Errorf("load disruption episodes for reconciliation: %w", err)
 	}
 	snapshots := make([]Snapshot, 0, len(episodes)+len(qualified))
 	for _, episode := range episodes {
 		evidence := qualified[episode.EpisodeKey]
+		if evidence != nil && episode.State == Recovered && episode.CloseReason != ReleaseGA &&
+			!episode.recoveryWindowContains(date, cfg.ReopenWindowDays) {
+			continue
+		}
 		delete(qualified, episode.EpisodeKey)
 		if episode.CloseReason == ReleaseGA {
 			continue
@@ -162,7 +168,7 @@ func reconcile(tx *gorm.DB, report disruptionscan.EpisodeReport, cfg disruptions
 		key := disruptionscan.EpisodeKey{Release: series.Release, SeriesKey: series.SeriesKey}
 		if evidence, exists := qualified[key]; exists {
 			delete(qualified, key)
-			episode := Episode{EpisodeKey: key, OpenedAt: now, UpdatedAt: now, UpdatedBy: actor}
+			episode := Episode{EpisodeKey: key, OpenedAt: date.In(time.UTC), UpdatedAt: now, UpdatedBy: actor}
 			episode.advance(date, qualifying, evidence, cfg)
 			if err := tx.Create(&episode).Error; err != nil {
 				return fmt.Errorf("open disruption episode: %w", err)

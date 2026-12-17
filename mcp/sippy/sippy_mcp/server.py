@@ -12,7 +12,6 @@ See README.md in the parent directory.
 
 from __future__ import annotations
 
-import asyncio
 import logging
 import os
 import sys
@@ -24,7 +23,7 @@ from starlette.requests import Request
 from starlette.responses import JSONResponse
 
 from sippy_mcp import disruption, episodes, triage
-from sippy_mcp.client import ConfigurationError, SippyAPIConfig, SippyClient, ToolFailure, decode_json, read_token
+from sippy_mcp.client import ConfigurationError, SippyAPIConfig, SippyClient, read_token
 
 logger = logging.getLogger(__name__)
 
@@ -64,43 +63,22 @@ class Toolset:
 TOOLSETS: tuple[Toolset, ...] = (
     Toolset(name="triage", instructions=triage.INSTRUCTIONS, register=triage.register_tools),
     Toolset(name="disruption", instructions=disruption.INSTRUCTIONS, register=disruption.register_tools),
+    Toolset(name="episodes", instructions=episodes.INSTRUCTIONS, register=episodes.register_tools),
 )
 
 
-def build_server(
-    client: SippyClient, toolsets: tuple[Toolset, ...] = TOOLSETS, *, capabilities: frozenset[str] = frozenset()
-) -> FastMCP:
-    episode_reads = {"disruption_scan", "local_db"} <= capabilities
-    episode_writes = episode_reads and "write_endpoints" in capabilities
-    instructions = "\n".join([_INSTRUCTIONS, *(t.instructions for t in toolsets), *([episodes.INSTRUCTIONS] if episode_reads else [])])
+def build_server(client: SippyClient, toolsets: tuple[Toolset, ...] = TOOLSETS) -> FastMCP:
+    instructions = "\n".join([_INSTRUCTIONS, *(toolset.instructions for toolset in toolsets)])
     # Strict validation stops type coercion (for example true -> 1 for an id) before a tool runs.
     server = FastMCP(SERVER_NAME, instructions=instructions, strict_input_validation=True)
     for toolset in toolsets:
-        if toolset.register is disruption.register_tools:
-            disruption.register_tools(server, client, episode_updates=episode_writes)
-            if episode_reads:
-                episodes.register_tools(server, client, writes=episode_writes)
-        else:
-            toolset.register(server, client)
+        toolset.register(server, client)
 
     @server.custom_route("/healthz", methods=["GET"], include_in_schema=False)
     async def healthz(_: Request) -> JSONResponse:
         return JSONResponse({"status": "ok"})
 
     return server
-
-
-async def discover_capabilities(client: SippyClient) -> frozenset[str]:
-    """Fail closed for capability-gated tools if the upstream cannot advertise them."""
-    try:
-        result = decode_json(await client.send("GET", "/api/capabilities", subject="Sippy capabilities"))
-    except (ConfigurationError, ToolFailure):
-        logger.warning("Could not discover Sippy capabilities; capability-gated episode tools are disabled")
-        return frozenset()
-    if not isinstance(result, list) or not all(isinstance(capability, str) for capability in result):
-        logger.warning("Unexpected Sippy capabilities response; capability-gated episode tools are disabled")
-        return frozenset()
-    return frozenset(result)
 
 
 @dataclass(frozen=True)
@@ -153,7 +131,7 @@ def main() -> int:
         print(f"{SERVER_NAME}: configuration error: {e}", file=sys.stderr)
         return 2
 
-    server = build_server(client, capabilities=asyncio.run(discover_capabilities(client)))
+    server = build_server(client)
     logger.info("starting %s (transport=%s, api=%s)", SERVER_NAME, settings.transport, client.config.api_url)
     if settings.transport == "stdio":
         server.run(transport="stdio", show_banner=False)

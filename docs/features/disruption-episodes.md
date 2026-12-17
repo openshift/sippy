@@ -1,8 +1,8 @@
 # Disruption Episodes
 
 Episodes give Chai a durable investigation queue and Grafana a record of current disruption
-regressions. One episode follows a release and the nine disruption series dimensions across
-report dates. Reopening keeps the same episode and its investigation history.
+regressions. Only one episode per release and series can be active at a time; closed episodes
+remain available with their history and closure time.
 
 ## Data Flow
 
@@ -11,16 +11,20 @@ the disruption API. For each report date it commits the run checkpoint, episode 
 snapshots in one PostgreSQL transaction. A transaction lock serializes the checkpoint across pods.
 On first run the command starts at the latest report; afterward it scans each outstanding date with
 historical `as_of` semantics through the current report. Processed or older dates cannot be rewritten.
-The API's forced mode can process only the current date, and ordinary reads and replays never change
-state. See [configuration](../../config/README.md#episode-reconciliation) for scheduling and flags.
+The scan API is read-only. Rerun a missed or failed reconciliation from the CronJob.
+See [configuration](../../config/README.md#episode-reconciliation) for scheduling and flags.
 
 Only fresh releases open or advance episodes. Recovery requires a configurable number of
-non-qualifying, assessable reports. A missing or non-fresh release, an unavailable current comparison,
+non-qualifying, assessable reports. Rules missing their baseline on the report date are skipped if
+at least one other rule can be assessed. A missing or non-fresh release, a missing current row,
 or a series below the relevance floor cannot advance or reset the streak. For a held rule to count as
 non-qualifying, some assessable report in its hold must be below threshold. Qualification resets the
 streak. An investigated, filed, or dismissed episode can reopen when a rule newly matches or evidence
-grows past either configured delta relative to the last acknowledgement. A recovered episode reopens
-on renewed qualification. While `fix_pending`, growth and new rules are suppressed until the UTC
+grows past either configured delta relative to the last acknowledgement. Renewed qualification
+reopens a recovered episode only before the configured window ends (five UTC report days by default).
+A later recurrence starts a new episode without the previous verdict, Jira link, or investigations.
+Report-driven openings and closures use UTC report dates, so catch-up runs preserve the timing.
+While `fix_pending`, growth and new rules are suppressed until the UTC
 `recheck_after` report date; qualification on or after that date reopens the episode. When a release
 leaves the scan at GA, its active episodes close with `close_reason: release_ga`. Current GA
 metadata can close episodes even if no new report or tracked release is available, without creating
@@ -30,8 +34,10 @@ recovery streak and acknowledged evidence.
 The [REST API](../../pkg/api/README.md#disruption-episodes) and [MCP tools](../../mcp/sippy/README.md#disruption)
 are available on the disruption-enabled deployment. Investigation payloads must be representable as
 PostgreSQL JSONB, and are stored as opaque evidence.
-Indexed metadata includes verdict, summary and optional Jira link; an optional `request_id` lets Chai
-correlate the investigation with an existing usage row, without recording run telemetry in Sippy.
+Investigation metadata includes verdict, summary and optional Jira link; an optional `request_id` lets
+Chai correlate the investigation with an existing usage row, without recording run telemetry in Sippy.
+Manual edits and investigation-driven changes to episode fields write old and new values with the
+effective user to the shared audit log. Scheduled report changes are tracked separately in snapshots.
 
 ## Metrics
 

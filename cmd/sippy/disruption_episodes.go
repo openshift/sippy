@@ -40,7 +40,7 @@ func NewDisruptionEpisodesCommand() *cobra.Command {
 			if err != nil {
 				return fmt.Errorf("initialize disruption PostgreSQL client: %w", err)
 			}
-			if _, err := disruptionepisodes.NewStore(database.DB).Run(ctx, scanner, false, nil, "disruption-episodes"); err != nil {
+			if _, err := disruptionepisodes.NewStore(database.DB).Run(ctx, scanner, "disruption-episodes"); err != nil {
 				return fmt.Errorf("reconcile disruption episodes: %w", err)
 			}
 			return nil

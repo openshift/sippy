@@ -142,6 +142,7 @@ func TestParseConfigRejectsInvalid(t *testing.T) {
 		{"negative ratio", func(s string) string { return strings.Replace(s, "min_series_ratio: 0.8", "min_series_ratio: -0.1", 1) }, "min_series_ratio"},
 		{"zero history reports", func(s string) string { return strings.Replace(s, "history_reports: 14", "history_reports: 0", 1) }, "history_reports"},
 		{"zero recovery reports", func(s string) string { return strings.Replace(s, "recovery_reports: 3", "recovery_reports: 0", 1) }, "episodes"},
+		{"zero reopen window", func(s string) string { return strings.Replace(s, "reopen_window_days: 5", "reopen_window_days: 0", 1) }, "episodes"},
 		{"NaN episode threshold", func(s string) string {
 			return strings.Replace(s, "reopen_delta_seconds: 5", "reopen_delta_seconds: .nan", 1)
 		}, "episodes"},

@@ -21,7 +21,7 @@ const disruptionScanPath = "/api/disruption/scan"
 
 // disruptionScanCapabilities limits the route to servers started with --disruption-scan-config, so
 // public Sippy neither serves it (cached or not) nor advertises it in /api.
-var disruptionScanCapabilities = []string{DisruptionScanCapability}
+var disruptionScanCapabilities = []string{ComponentReadinessCapability, DisruptionScanCapability}
 
 // disruptionScanRunner runs disruption scans; *disruptionscan.Scanner implements it.
 type disruptionScanRunner interface {

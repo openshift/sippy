@@ -743,15 +743,7 @@ previous GA baseline is the highest version. Field meanings are documented on th
 | as_of   | String | Report date to replay (`YYYY-MM-DD`), with no side effects. Future dates return `400`. |
 | release | String | Scan only this release. A release without the `disruptionTracking` capability returns `400`. |
 
-### Update episodes from the current report
-
-`POST /api/disruption/scan` forces reconciliation of the latest all-release report. An optional
-`as_of` must equal the current report date, otherwise the request returns `400`. `release` is not
-supported. This endpoint bypasses the read-only scan cache. The response contains `report_date`,
-`processed_report_dates`, and links. If no new report is available, the processed list is empty.
-GA closure can still occur from current release metadata without recording a report. If catch-up is
-needed, the endpoint returns `409`; the daily command must process the intervening dates.
-Historical `GET` replays never change episodes.
+The scan is read-only. The daily CronJob reconciles episodes from scan reports.
 
 ## Disruption Episodes
 
@@ -770,6 +762,7 @@ Lists take exact-match `release`, `state`, `verdict` (latest investigation), and
 `needs_investigation=true` further restricts the list to `open` episodes. Results sort by descending
 `latest_severity`, then ascending `id`. `limit` defaults to 100 (maximum 500), and `offset` defaults
 to zero. Follow `links.next` to fetch the next page with the same filters.
+Closed episodes include `closed_at`. A recurrence outside the reopening window has a new episode ID.
 
 An investigation requires `verdict`, `summary`, and a non-null `payload` representable as PostgreSQL
 JSONB. JSONB rejects NUL characters, unpaired Unicode surrogates, and numbers outside PostgreSQL's
@@ -782,7 +775,9 @@ The partial update accepts `state`, `recheck_after`, and `jira_link`. States are
 `investigated`, `filed`, `fix_pending`, `recovered`, and `dismissed`. Entering `fix_pending`
 requires a `recheck_after` UTC report date (`YYYY-MM-DD`). Sending the current state preserves the
 recovery streak and acknowledged evidence. Send `"jira_link": ""` to clear
-the association. An episode with `close_reason: "release_ga"` cannot change state.
+the association. An episode with `close_reason: "release_ga"` cannot change state, and a historical
+episode cannot become active while another episode for the series is active. Both manual mutation
+routes write before-and-after episode data to the audit log under the effective user.
 Malformed input returns `400`; a missing episode returns `404`.
 
 ## Component Readiness Test Details

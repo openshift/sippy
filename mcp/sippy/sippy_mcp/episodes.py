@@ -125,11 +125,11 @@ class EpisodeService:
         return await self._request("PATCH", f"{PATH}/{episode_id}", key="id", acting_for=validate_acting_for(acting_for), body=body)
 
 
-def register_tools(server: FastMCP, client: SippyClient, *, writes: bool) -> None:
-    """Register the episode tools only after Sippy advertises the capability."""
+def register_tools(server: FastMCP, client: SippyClient) -> None:
+    """Register episode tools and let Sippy enforce capabilities on each request."""
     service = EpisodeService(client)
-    for tool in (service.list_disruption_episodes, service.get_disruption_episode):
+    for tool in (
+        service.list_disruption_episodes, service.get_disruption_episode,
+        service.record_disruption_investigation, service.update_disruption_episode,
+    ):
         server.tool(tool)
-    if writes:
-        for tool in (service.record_disruption_investigation, service.update_disruption_episode):
-            server.tool(tool)

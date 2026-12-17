@@ -1,6 +1,8 @@
 package disruptionepisodes
 
 import (
+	"time"
+
 	"cloud.google.com/go/civil"
 
 	"github.com/openshift/sippy/pkg/disruptionscan"
@@ -39,6 +41,20 @@ func (anchor evidenceAnchor) grew(series disruptionscan.Series, cfg disruptionsc
 	return false
 }
 
+// close records the reason and time while clearing fields that apply only to active episodes.
+func (episode *Episode) close(state State, reason string, at time.Time) {
+	episode.State, episode.CloseReason, episode.ClosedAt, episode.RecheckAfter = state, reason, &at, nil
+}
+
+// recoveryWindowContains uses report dates so delayed catch-up behaves like daily processing.
+func (episode Episode) recoveryWindowContains(date civil.Date, windowDays int) bool {
+	if episode.CloseReason == ReleaseGA || episode.ClosedAt == nil {
+		return false
+	}
+	closed := civil.DateOf(episode.ClosedAt.UTC())
+	return !date.Before(closed) && date.Before(closed.AddDays(windowDays))
+}
+
 // advance applies one ordered report observation and reports whether to persist the episode change.
 func (episode *Episode) advance(date civil.Date, kind observation, evidence *disruptionscan.Series, cfg disruptionscan.EpisodeConfig) bool {
 	switch kind {
@@ -46,18 +62,21 @@ func (episode *Episode) advance(date civil.Date, kind observation, evidence *dis
 		if episode.State.closed() {
 			return false
 		}
-		episode.State, episode.CloseReason, episode.RecheckAfter = Recovered, ReleaseGA, nil
+		episode.close(Recovered, ReleaseGA, date.In(time.UTC))
 	case quiet:
 		if episode.State.closed() {
 			return false
 		}
 		episode.RecoveryCount++
 		if episode.RecoveryCount >= cfg.RecoveryReports {
-			episode.State, episode.CloseReason, episode.RecheckAfter = Recovered, string(Recovered), nil
+			episode.close(Recovered, string(Recovered), date.In(time.UTC))
 		}
 	case qualifying:
-		reopen := episode.State == Recovered || episode.Anchor.Data.grew(*evidence, cfg)
-		if episode.State == FixPending {
+		reopen := episode.Anchor.Data.grew(*evidence, cfg)
+		switch episode.State {
+		case Recovered:
+			reopen = episode.recoveryWindowContains(date, cfg.ReopenWindowDays)
+		case FixPending:
 			reopen = episode.RecheckAfter != nil && !date.Before(episode.RecheckAfter.Date)
 		}
 		if episode.State.closed() && !reopen {
@@ -65,7 +84,7 @@ func (episode *Episode) advance(date civil.Date, kind observation, evidence *dis
 		}
 		episode.Latest.Data, episode.LatestSeverity, episode.RecoveryCount = *evidence, evidence.Severity, 0
 		if reopen || episode.ID == 0 {
-			episode.State, episode.CloseReason, episode.RecheckAfter = Open, "", nil
+			episode.State, episode.CloseReason, episode.RecheckAfter, episode.ClosedAt = Open, "", nil, nil
 			episode.remember()
 		}
 	default:

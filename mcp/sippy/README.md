@@ -86,14 +86,10 @@ row but no baseline row are counted per rule in `coverage.held_baseline_gaps`. S
 joins a baseline the rules use. The one exception is a release that first reported after the
 days-ago baseline date, which has no days-ago row to join yet.
 
-With `update_episodes=true`, `run_disruption_scan` instead calls `POST /api/disruption/scan`.
-Supply `acting_for` and the current `as_of` (or `null` for the current report date), and omit
-`release`. This mode returns the processed dates and links instead of a scan summary. Older dates
-cannot update episodes.
-
-At startup, MCP discovers Sippy's capabilities from `/api/capabilities`. Episode tools are advertised
-only with `disruption_scan` and `local_db`. Mutations, including the forced scan mode, additionally
-require `write_endpoints`. Restart MCP if capabilities change or discovery failed at startup.
+`run_disruption_scan` is read-only. The daily CronJob reconciles episodes from scan reports.
+Episode tools are registered regardless of upstream availability. Sippy checks `disruption_scan`
+and `local_db` on each call and also requires `write_endpoints` for mutations. If a required
+capability is absent, the tool returns `unsupported`.
 
 | Tool | REST mapping | Notes |
 | --- | --- | --- |

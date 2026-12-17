@@ -2989,15 +2989,6 @@ func (s *Server) Handler() http.Handler {
 			RateLimitPeriod:   1 * time.Hour,
 		},
 		{
-			EndpointPath:      disruptionScanPath,
-			Description:       "Updates episodes from the current disruption report",
-			Capabilities:      episodeWriteCapabilities,
-			HandlerFunc:       s.jsonApplyDisruptionScan,
-			Methods:           []string{http.MethodPost},
-			RateLimitRequests: 50,
-			RateLimitPeriod:   time.Hour,
-		},
-		{
 			EndpointPath: disruptionEpisodesPath,
 			Description:  "Lists disruption episodes by latest severity",
 			Capabilities: episodeReadCapabilities,
