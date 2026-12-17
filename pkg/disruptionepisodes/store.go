@@ -14,7 +14,7 @@ import (
 	"github.com/openshift/sippy/pkg/disruptionscan"
 )
 
-// reportLock serializes daily reconciliation across Sippy instances ("SIPPYDEP").
+// reportLock serializes reconciliation across Sippy instances and with manual writes ("SIPPYDEP").
 const reportLock int64 = 0x5349505059444550
 
 // episodeSeriesColumns identifies a series across active and historical episodes.
@@ -38,7 +38,7 @@ func latestReport(tx *gorm.DB) (civil.Date, error) {
 	return checkpoint.ReportDate, nil
 }
 
-// lockReconciliation prevents report application and date-independent GA closure from racing.
+// lockReconciliation waits for manual writes before reading candidate episodes and excludes other reconciliation runs.
 func lockReconciliation(tx *gorm.DB) error {
 	if err := tx.Exec("SELECT pg_advisory_xact_lock(?)", reportLock).Error; err != nil {
 		return fmt.Errorf("lock disruption episode reconciliation: %w", err)

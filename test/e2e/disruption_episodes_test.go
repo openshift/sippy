@@ -14,6 +14,7 @@ import (
 	"cloud.google.com/go/civil"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"gorm.io/gorm"
 	"k8s.io/apimachinery/pkg/util/sets"
 
 	"github.com/openshift/sippy/pkg/api/componentreadiness/dataprovider/postgres"
@@ -45,6 +46,85 @@ func TestDisruptionEpisodesRequireCapability(t *testing.T) {
 	for _, endpoint := range endpoints {
 		assert.False(t, strings.HasPrefix(endpoint.Path, episodePath))
 	}
+}
+
+// TestDisruptionEpisodesReconcileAfterConcurrentClosure checks that report selection sees a manual closure committed while reconciliation waits.
+func TestDisruptionEpisodesReconcileAfterConcurrentClosure(t *testing.T) {
+	database := util.CreateE2EPostgresConnection(t).DB
+	prepareEpisodeTables(t, database)
+	store := disruptionepisodes.NewStore(database)
+	date := civil.DateOf(time.Now().UTC())
+	closedAt := date.AddDays(-1).In(time.UTC)
+	key := disruptionscan.EpisodeKey{Release: "9.98", SeriesKey: disruptionscan.SeriesKey{BackendName: "ingress"}}
+	older := disruptionepisodes.Episode{
+		EpisodeKey: key, State: disruptionepisodes.Open, OpenedAt: date.AddDays(-10).In(time.UTC), UpdatedBy: "daily",
+	}
+	newer := disruptionepisodes.Episode{
+		EpisodeKey: key, State: disruptionepisodes.Recovered, CloseReason: disruptionepisodes.Recovery,
+		OpenedAt: date.AddDays(-2).In(time.UTC), ClosedAt: &closedAt, UpdatedBy: "daily",
+	}
+	older.Latest.Data = disruptionscan.Series{Release: key.Release, SeriesKey: key.SeriesKey, ReportDate: civil.DateOf(older.OpenedAt)}
+	newer.Latest.Data = disruptionscan.Series{Release: key.Release, SeriesKey: key.SeriesKey, ReportDate: civil.DateOf(newer.OpenedAt)}
+	require.NoError(t, database.Create(&older).Error)
+	require.NoError(t, database.Create(&newer).Error)
+	report := disruptionscan.EpisodeReport{Scan: disruptionscan.Scan{
+		Provenance: disruptionscan.Provenance{ReportDate: &date, GeneratedAt: date.In(time.UTC)},
+		Status:     disruptionscan.StatusQualifying,
+		Releases:   []disruptionscan.Release{{Release: key.Release, Freshness: disruptionscan.Freshness{State: disruptionscan.FreshnessFresh}}},
+		Series: []disruptionscan.Series{{
+			Release: key.Release, SeriesKey: key.SeriesKey, ReportDate: date, Severity: 5,
+			Matches: []disruptionscan.RuleMatch{{Rule: "prev-ga", DeltaSeconds: 5}},
+		}},
+	}}
+	cfg := (&episodeReports{}).EpisodeSettings()
+	ctx, cancel := context.WithTimeout(t.Context(), 15*time.Second)
+	var reconciled chan struct{}
+	var reconcileErr error
+	defer func() {
+		cancel()
+		if reconciled != nil {
+			<-reconciled
+		}
+	}()
+	require.NoError(t, database.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		var writerPID int
+		require.NoError(t, tx.Raw("SELECT pg_backend_pid()").Scan(&writerPID).Error)
+		dismissed := disruptionepisodes.Dismissed
+		_, err := disruptionepisodes.NewStore(tx).Update(ctx, older.ID, disruptionepisodes.UpdateInput{State: &dismissed}, "jane")
+		require.NoError(t, err)
+
+		reconciled = make(chan struct{})
+		go func() {
+			defer close(reconciled)
+			applied, err := store.ApplyReport(ctx, report, cfg, "daily")
+			if err == nil && !applied {
+				err = fmt.Errorf("disruption report was not applied")
+			}
+			reconcileErr = err
+		}()
+		require.EventuallyWithT(t, func(collect *assert.CollectT) {
+			var blocked bool
+			err := database.WithContext(ctx).Raw(`SELECT EXISTS (
+				SELECT FROM pg_stat_activity WHERE ? = ANY(pg_blocking_pids(pid))
+			)`, writerPID).Scan(&blocked).Error
+			if assert.NoError(collect, err) {
+				assert.True(collect, blocked, "reconciliation has not blocked on the manual write")
+			}
+		}, 5*time.Second, 10*time.Millisecond)
+		return nil
+	}))
+	<-reconciled
+	require.NoError(t, reconcileErr)
+
+	closed, err := store.Get(t.Context(), older.ID)
+	require.NoError(t, err)
+	assert.Equal(t, disruptionepisodes.Dismissed, closed.State)
+	assert.Empty(t, closed.Snapshots)
+	reopened, err := store.Get(t.Context(), newer.ID)
+	require.NoError(t, err)
+	assert.Equal(t, disruptionepisodes.Open, reopened.State)
+	require.Len(t, reopened.Snapshots, 1)
+	assert.Equal(t, date, reopened.Snapshots[0].ReportDate)
 }
 
 // episodeReports supplies deterministic report dates to exercise the real REST router and PostgreSQL.
@@ -82,24 +162,29 @@ func (source *episodeReports) EpisodeScans(context.Context) (disruptionscan.Epis
 	}, nil
 }
 
+// prepareEpisodeTables checks the fixture starts without report history and cleans up after it.
+func prepareEpisodeTables(t *testing.T, database *gorm.DB) {
+	t.Helper()
+	var count int64
+	require.NoError(t, database.Table("disruption_scan_runs").Count(&count).Error)
+	require.Zero(t, count, "requires a test database without processed disruption scan reports")
+	t.Cleanup(func() {
+		assert.NoError(t, database.Where("table_name = ?", "disruption_episodes").Delete(&models.AuditLog{}).Error)
+		for _, statement := range []string{
+			"DELETE FROM disruption_investigations", "DELETE FROM disruption_episode_snapshots",
+			"DELETE FROM disruption_episodes", "DELETE FROM disruption_scan_runs",
+		} {
+			assert.NoError(t, database.Exec(statement).Error)
+		}
+	})
+}
+
 // TestDisruptionEpisodesRoundTrip verifies enabled endpoints without requiring BigQuery credentials.
 func TestDisruptionEpisodesRoundTrip(t *testing.T) {
 	t.Setenv("DEV_MODE", "0")
 	database := util.CreateE2EPostgresConnection(t)
 	store := disruptionepisodes.NewStore(database.DB)
-	var count int64
-	require.NoError(t, database.DB.Table("disruption_scan_runs").Count(&count).Error)
-	require.Zero(t, count, "requires a test database without processed disruption scan reports")
-	t.Cleanup(func() {
-		assert.NoError(t, database.DB.Where("table_name = ?", "disruption_episodes").Delete(&models.AuditLog{}).Error)
-		for _, statement := range []string{
-			"DELETE FROM disruption_investigations", "DELETE FROM disruption_episode_snapshots",
-			"DELETE FROM disruption_episodes", "DELETE FROM disruption_scan_runs",
-		} {
-			assert.NoError(t, database.DB.Exec(statement).Error)
-		}
-	})
-
+	prepareEpisodeTables(t, database.DB)
 	begin := civil.DateOf(time.Now().UTC()).AddDays(-30)
 	key := disruptionscan.EpisodeKey{Release: "9.98", SeriesKey: disruptionscan.SeriesKey{
 		BackendName: "ingress", Platform: "aws", Architecture: "amd64", Topology: "ha", Network: "ovn",

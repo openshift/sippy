@@ -243,13 +243,17 @@ func (store *Store) Update(ctx context.Context, id uint64, input UpdateInput, ac
 	return store.mutate(ctx, id, actor, func(_ *gorm.DB, episode *Episode) error { return input.apply(episode, time.Now().UTC()) })
 }
 
-// mutate locks the episode and commits the manual change and audit record together.
+// mutate takes the shared report lock before the episode row lock so reconciliation sees committed manual changes.
+// It commits the change and its audit record together.
 func (store *Store) mutate(ctx context.Context, id uint64, actor string, change func(*gorm.DB, *Episode) error) (Episode, error) {
 	if actor == "" {
 		return Episode{}, fmt.Errorf("current user missing for episode audit")
 	}
 	var episode Episode
 	err := store.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		if err := tx.Exec("SELECT pg_advisory_xact_lock_shared(?)", reportLock).Error; err != nil {
+			return fmt.Errorf("lock manual disruption episode write: %w", err)
+		}
 		if err := tx.Clauses(clause.Locking{Strength: "UPDATE"}).First(&episode, id).Error; err != nil {
 			return err
 		}

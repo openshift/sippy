@@ -766,6 +766,9 @@ and authentication, and audit changes under the effective user (via `X-Acting-Fo
   date (`YYYY-MM-DD`). Send an empty `jira_link` to clear it. A GA closure cannot change state,
   and only one episode per series can be active.
 
+Manual writes and report reconciliation do not overlap. A report selects the active episode for its
+series, or the newest episode by ID if none is active, after any in-progress manual write commits.
+
 ## Component Readiness Test Details
 
 Endpoint: `GET /api/component_readiness/test_details`
