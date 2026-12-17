@@ -39119,30 +39119,6 @@ periodic-ci-openshift-hypershift-release-4.16-periodics-mce-e2e-kubevirt-metal-o
     Suite: unknown
     Topology: external
     Upgrade: none
-periodic-ci-openshift-hypershift-release-4.16-periodics-mce-e2e-kubevirt-metal-ovn-multinet-default-net:
-    Aggregation: none
-    Architecture: amd64
-    CGroupMode: v2
-    ContainerRuntime: runc
-    FeatureSet: default
-    Installer: hypershift
-    JobTier: candidate
-    LayeredProduct: virt
-    Network: ovn
-    NetworkAccess: default
-    NetworkStack: ipv4
-    OS: rhcos9
-    Owner: eng
-    Platform: metal
-    Procedure: none
-    Release: "4.16"
-    ReleaseMajor: "4"
-    ReleaseMinor: "16"
-    Scheduler: default
-    SecurityMode: default
-    Suite: unknown
-    Topology: external
-    Upgrade: none
 periodic-ci-openshift-hypershift-release-4.16-periodics-mce-e2e-power-ovn-conformance:
     Aggregation: none
     Architecture: amd64
@@ -40527,30 +40503,6 @@ periodic-ci-openshift-hypershift-release-4.18-periodics-mce-e2e-kubevirt-metal-o
     Suite: unknown
     Topology: external
     Upgrade: none
-periodic-ci-openshift-hypershift-release-4.18-periodics-mce-e2e-kubevirt-metal-ovn-multinet-default-net:
-    Aggregation: none
-    Architecture: amd64
-    CGroupMode: v2
-    ContainerRuntime: crun
-    FeatureSet: default
-    Installer: hypershift
-    JobTier: candidate
-    LayeredProduct: virt
-    Network: ovn
-    NetworkAccess: default
-    NetworkStack: ipv4
-    OS: rhcos9
-    Owner: eng
-    Platform: metal
-    Procedure: none
-    Release: "4.18"
-    ReleaseMajor: "4"
-    ReleaseMinor: "18"
-    Scheduler: default
-    SecurityMode: default
-    Suite: unknown
-    Topology: external
-    Upgrade: none
 periodic-ci-openshift-hypershift-release-4.18-periodics-mce-e2e-power-ovn-conformance:
     Aggregation: none
     Architecture: amd64
@@ -41389,30 +41341,6 @@ periodic-ci-openshift-hypershift-release-4.19-periodics-mce-e2e-kubevirt-metal-o
     Topology: external
     Upgrade: none
 periodic-ci-openshift-hypershift-release-4.19-periodics-mce-e2e-kubevirt-metal-ovn-multinet:
-    Aggregation: none
-    Architecture: amd64
-    CGroupMode: v2
-    ContainerRuntime: crun
-    FeatureSet: default
-    Installer: hypershift
-    JobTier: candidate
-    LayeredProduct: virt
-    Network: ovn
-    NetworkAccess: default
-    NetworkStack: ipv4
-    OS: rhcos9
-    Owner: eng
-    Platform: metal
-    Procedure: none
-    Release: "4.19"
-    ReleaseMajor: "4"
-    ReleaseMinor: "19"
-    Scheduler: default
-    SecurityMode: default
-    Suite: unknown
-    Topology: external
-    Upgrade: none
-periodic-ci-openshift-hypershift-release-4.19-periodics-mce-e2e-kubevirt-metal-ovn-multinet-default-net:
     Aggregation: none
     Architecture: amd64
     CGroupMode: v2
@@ -42417,30 +42345,6 @@ periodic-ci-openshift-hypershift-release-4.20-periodics-mce-e2e-kubevirt-metal-o
     Topology: external
     Upgrade: none
 periodic-ci-openshift-hypershift-release-4.20-periodics-mce-e2e-kubevirt-metal-ovn-multinet:
-    Aggregation: none
-    Architecture: amd64
-    CGroupMode: v2
-    ContainerRuntime: crun
-    FeatureSet: default
-    Installer: hypershift
-    JobTier: candidate
-    LayeredProduct: virt
-    Network: ovn
-    NetworkAccess: default
-    NetworkStack: ipv4
-    OS: rhcos9
-    Owner: eng
-    Platform: metal
-    Procedure: none
-    Release: "4.20"
-    ReleaseMajor: "4"
-    ReleaseMinor: "20"
-    Scheduler: default
-    SecurityMode: default
-    Suite: unknown
-    Topology: external
-    Upgrade: none
-periodic-ci-openshift-hypershift-release-4.20-periodics-mce-e2e-kubevirt-metal-ovn-multinet-default-net:
     Aggregation: none
     Architecture: amd64
     CGroupMode: v2
@@ -43564,30 +43468,6 @@ periodic-ci-openshift-hypershift-release-4.21-periodics-mce-e2e-kubevirt-metal-o
     Topology: external
     Upgrade: none
 periodic-ci-openshift-hypershift-release-4.21-periodics-mce-e2e-kubevirt-metal-ovn-multinet:
-    Aggregation: none
-    Architecture: amd64
-    CGroupMode: v2
-    ContainerRuntime: crun
-    FeatureSet: default
-    Installer: hypershift
-    JobTier: candidate
-    LayeredProduct: virt
-    Network: ovn
-    NetworkAccess: default
-    NetworkStack: ipv4
-    OS: rhcos9
-    Owner: eng
-    Platform: metal
-    Procedure: none
-    Release: "4.21"
-    ReleaseMajor: "4"
-    ReleaseMinor: "21"
-    Scheduler: default
-    SecurityMode: default
-    Suite: unknown
-    Topology: external
-    Upgrade: none
-periodic-ci-openshift-hypershift-release-4.21-periodics-mce-e2e-kubevirt-metal-ovn-multinet-default-net:
     Aggregation: none
     Architecture: amd64
     CGroupMode: v2
@@ -44926,30 +44806,6 @@ periodic-ci-openshift-hypershift-release-4.22-periodics-mce-e2e-kubevirt-metal-o
     Topology: external
     Upgrade: none
 periodic-ci-openshift-hypershift-release-4.22-periodics-mce-e2e-kubevirt-metal-ovn-multinet:
-    Aggregation: none
-    Architecture: amd64
-    CGroupMode: v2
-    ContainerRuntime: crun
-    FeatureSet: default
-    Installer: hypershift
-    JobTier: candidate
-    LayeredProduct: virt
-    Network: ovn
-    NetworkAccess: default
-    NetworkStack: ipv4
-    OS: rhcos9
-    Owner: eng
-    Platform: metal
-    Procedure: none
-    Release: "4.22"
-    ReleaseMajor: "4"
-    ReleaseMinor: "22"
-    Scheduler: default
-    SecurityMode: default
-    Suite: unknown
-    Topology: external
-    Upgrade: none
-periodic-ci-openshift-hypershift-release-4.22-periodics-mce-e2e-kubevirt-metal-ovn-multinet-default-net:
     Aggregation: none
     Architecture: amd64
     CGroupMode: v2
@@ -47254,30 +47110,6 @@ periodic-ci-openshift-hypershift-release-5.0-periodics-mce-e2e-kubevirt-metal-ov
     Suite: unknown
     Topology: external
     Upgrade: none
-periodic-ci-openshift-hypershift-release-5.0-periodics-mce-e2e-kubevirt-metal-ovn-multinet-default-net:
-    Aggregation: none
-    Architecture: amd64
-    CGroupMode: v2
-    ContainerRuntime: crun
-    FeatureSet: default
-    Installer: hypershift
-    JobTier: candidate
-    LayeredProduct: virt
-    Network: ovn
-    NetworkAccess: default
-    NetworkStack: ipv4
-    OS: rhcos10
-    Owner: eng
-    Platform: metal
-    Procedure: none
-    Release: "5.0"
-    ReleaseMajor: "5"
-    ReleaseMinor: "0"
-    Scheduler: default
-    SecurityMode: default
-    Suite: unknown
-    Topology: external
-    Upgrade: none
 periodic-ci-openshift-hypershift-release-5.0-periodics-mce-e2e-power-ovn-conformance:
     Aggregation: none
     Architecture: amd64
@@ -49100,30 +48932,6 @@ periodic-ci-openshift-hypershift-release-5.1-periodics-mce-e2e-kubevirt-metal-ov
     Suite: unknown
     Topology: external
     Upgrade: none
-periodic-ci-openshift-hypershift-release-5.1-periodics-mce-e2e-kubevirt-metal-ovn-multinet-default-net:
-    Aggregation: none
-    Architecture: amd64
-    CGroupMode: v2
-    ContainerRuntime: crun
-    FeatureSet: default
-    Installer: hypershift
-    JobTier: candidate
-    LayeredProduct: virt
-    Network: ovn
-    NetworkAccess: default
-    NetworkStack: ipv4
-    OS: rhcos10
-    Owner: eng
-    Platform: metal
-    Procedure: none
-    Release: "5.1"
-    ReleaseMajor: "5"
-    ReleaseMinor: "1"
-    Scheduler: default
-    SecurityMode: default
-    Suite: unknown
-    Topology: external
-    Upgrade: none
 periodic-ci-openshift-hypershift-release-5.1-periodics-mce-e2e-power-ovn-conformance:
     Aggregation: none
     Architecture: amd64
@@ -50875,30 +50683,6 @@ periodic-ci-openshift-hypershift-release-5.2-periodics-mce-e2e-kubevirt-metal-ov
     Topology: external
     Upgrade: none
 periodic-ci-openshift-hypershift-release-5.2-periodics-mce-e2e-kubevirt-metal-ovn-multinet:
-    Aggregation: none
-    Architecture: amd64
-    CGroupMode: v2
-    ContainerRuntime: crun
-    FeatureSet: default
-    Installer: hypershift
-    JobTier: candidate
-    LayeredProduct: virt
-    Network: ovn
-    NetworkAccess: default
-    NetworkStack: ipv4
-    OS: rhcos10
-    Owner: eng
-    Platform: metal
-    Procedure: none
-    Release: "5.2"
-    ReleaseMajor: "5"
-    ReleaseMinor: "2"
-    Scheduler: default
-    SecurityMode: default
-    Suite: unknown
-    Topology: external
-    Upgrade: none
-periodic-ci-openshift-hypershift-release-5.2-periodics-mce-e2e-kubevirt-metal-ovn-multinet-default-net:
     Aggregation: none
     Architecture: amd64
     CGroupMode: v2
@@ -57969,6 +57753,24 @@ periodic-ci-openshift-kueue-operator-main-test-e2e-downstream-4-22:
     Suite: unknown
     Topology: ha
     Upgrade: none
+periodic-ci-openshift-kueue-operator-main-test-e2e-downstream-4-23:
+    Aggregation: none
+    Architecture: amd64
+    CGroupMode: v2
+    FeatureSet: default
+    Installer: ipi
+    JobTier: candidate
+    LayeredProduct: none
+    NetworkAccess: default
+    NetworkStack: ipv4
+    OS: rhcos10
+    Owner: eng
+    Procedure: none
+    Scheduler: default
+    SecurityMode: default
+    Suite: unknown
+    Topology: ha
+    Upgrade: none
 periodic-ci-openshift-kueue-operator-main-test-e2e-downstream-5-0:
     Aggregation: none
     Architecture: amd64
@@ -58060,6 +57862,24 @@ periodic-ci-openshift-kueue-operator-main-test-e2e-upstream-4-21:
     Topology: ha
     Upgrade: none
 periodic-ci-openshift-kueue-operator-main-test-e2e-upstream-4-22:
+    Aggregation: none
+    Architecture: amd64
+    CGroupMode: v2
+    FeatureSet: default
+    Installer: ipi
+    JobTier: candidate
+    LayeredProduct: none
+    NetworkAccess: default
+    NetworkStack: ipv4
+    OS: rhcos10
+    Owner: eng
+    Procedure: none
+    Scheduler: default
+    SecurityMode: default
+    Suite: unknown
+    Topology: ha
+    Upgrade: none
+periodic-ci-openshift-kueue-operator-main-test-e2e-upstream-4-23:
     Aggregation: none
     Architecture: amd64
     CGroupMode: v2
@@ -58274,6 +58094,29 @@ periodic-ci-openshift-kueue-operator-release-1.4-art-test-e2e-downstream-4-22:
     Suite: unknown
     Topology: ha
     Upgrade: none
+periodic-ci-openshift-kueue-operator-release-1.4-art-test-e2e-downstream-4-23:
+    Aggregation: none
+    Architecture: amd64
+    CGroupMode: v2
+    ContainerRuntime: runc
+    FeatureSet: default
+    Installer: ipi
+    JobTier: candidate
+    LayeredProduct: none
+    Network: sdn
+    NetworkAccess: default
+    NetworkStack: ipv4
+    OS: unknown
+    Owner: eng
+    Procedure: none
+    Release: "1.4"
+    ReleaseMajor: "1"
+    ReleaseMinor: "4"
+    Scheduler: default
+    SecurityMode: default
+    Suite: unknown
+    Topology: ha
+    Upgrade: none
 periodic-ci-openshift-kueue-operator-release-1.4-art-test-e2e-downstream-5-0:
     Aggregation: none
     Architecture: amd64
@@ -58436,6 +58279,29 @@ periodic-ci-openshift-kueue-operator-release-1.4-art-test-e2e-upstream-4-21:
     Topology: ha
     Upgrade: none
 periodic-ci-openshift-kueue-operator-release-1.4-art-test-e2e-upstream-4-22:
+    Aggregation: none
+    Architecture: amd64
+    CGroupMode: v2
+    ContainerRuntime: runc
+    FeatureSet: default
+    Installer: ipi
+    JobTier: candidate
+    LayeredProduct: none
+    Network: sdn
+    NetworkAccess: default
+    NetworkStack: ipv4
+    OS: unknown
+    Owner: eng
+    Procedure: none
+    Release: "1.4"
+    ReleaseMajor: "1"
+    ReleaseMinor: "4"
+    Scheduler: default
+    SecurityMode: default
+    Suite: unknown
+    Topology: ha
+    Upgrade: none
+periodic-ci-openshift-kueue-operator-release-1.4-art-test-e2e-upstream-4-23:
     Aggregation: none
     Architecture: amd64
     CGroupMode: v2
@@ -59436,6 +59302,29 @@ periodic-ci-openshift-kueue-operator-release-1.5-art-test-e2e-downstream-4-22:
     Suite: unknown
     Topology: ha
     Upgrade: none
+periodic-ci-openshift-kueue-operator-release-1.5-art-test-e2e-downstream-4-23:
+    Aggregation: none
+    Architecture: amd64
+    CGroupMode: v2
+    ContainerRuntime: runc
+    FeatureSet: default
+    Installer: ipi
+    JobTier: candidate
+    LayeredProduct: none
+    Network: sdn
+    NetworkAccess: default
+    NetworkStack: ipv4
+    OS: unknown
+    Owner: eng
+    Procedure: none
+    Release: "1.5"
+    ReleaseMajor: "1"
+    ReleaseMinor: "5"
+    Scheduler: default
+    SecurityMode: default
+    Suite: unknown
+    Topology: ha
+    Upgrade: none
 periodic-ci-openshift-kueue-operator-release-1.5-art-test-e2e-downstream-5-0:
     Aggregation: none
     Architecture: amd64
@@ -59621,6 +59510,29 @@ periodic-ci-openshift-kueue-operator-release-1.5-art-test-e2e-upstream-4-21:
     Topology: ha
     Upgrade: none
 periodic-ci-openshift-kueue-operator-release-1.5-art-test-e2e-upstream-4-22:
+    Aggregation: none
+    Architecture: amd64
+    CGroupMode: v2
+    ContainerRuntime: runc
+    FeatureSet: default
+    Installer: ipi
+    JobTier: candidate
+    LayeredProduct: none
+    Network: sdn
+    NetworkAccess: default
+    NetworkStack: ipv4
+    OS: unknown
+    Owner: eng
+    Procedure: none
+    Release: "1.5"
+    ReleaseMajor: "1"
+    ReleaseMinor: "5"
+    Scheduler: default
+    SecurityMode: default
+    Suite: unknown
+    Topology: ha
+    Upgrade: none
+periodic-ci-openshift-kueue-operator-release-1.5-art-test-e2e-upstream-4-23:
     Aggregation: none
     Architecture: amd64
     CGroupMode: v2
@@ -93818,7 +93730,7 @@ periodic-ci-openshift-must-gather-operator-release-5.0-multi-e2e-hypershift-oper
     Suite: unknown
     Topology: external
     Upgrade: none
-periodic-ci-openshift-network-observability-operator-release-2.0-nightly-4.14-netobserv-aws-ipi-amd-f60:
+periodic-ci-openshift-network-observability-operator-release-2.1-nightly-4.14-netobserv-aws-ipi-amd-f60:
     Aggregation: none
     Architecture: amd64
     CGroupMode: v2
@@ -93842,7 +93754,7 @@ periodic-ci-openshift-network-observability-operator-release-2.0-nightly-4.14-ne
     Suite: unknown
     Topology: ha
     Upgrade: none
-periodic-ci-openshift-network-observability-operator-release-2.0-nightly-4.14-netobserv-aws-ipi-arm-f60:
+periodic-ci-openshift-network-observability-operator-release-2.1-nightly-4.14-netobserv-aws-ipi-arm-f60:
     Aggregation: none
     Architecture: arm64
     CGroupMode: v2
@@ -93866,7 +93778,7 @@ periodic-ci-openshift-network-observability-operator-release-2.0-nightly-4.14-ne
     Suite: unknown
     Topology: ha
     Upgrade: none
-periodic-ci-openshift-network-observability-operator-release-2.0-nightly-4.16-netobserv-aws-ipi-amd-f28:
+periodic-ci-openshift-network-observability-operator-release-2.1-nightly-4.16-netobserv-aws-ipi-amd-f28:
     Aggregation: none
     Architecture: amd64
     CGroupMode: v2
@@ -93890,7 +93802,7 @@ periodic-ci-openshift-network-observability-operator-release-2.0-nightly-4.16-ne
     Suite: unknown
     Topology: ha
     Upgrade: none
-periodic-ci-openshift-network-observability-operator-release-2.0-nightly-4.16-netobserv-aws-ipi-arm-f28:
+periodic-ci-openshift-network-observability-operator-release-2.1-nightly-4.16-netobserv-aws-ipi-arm-f28:
     Aggregation: none
     Architecture: arm64
     CGroupMode: v2
@@ -93914,7 +93826,7 @@ periodic-ci-openshift-network-observability-operator-release-2.0-nightly-4.16-ne
     Suite: unknown
     Topology: ha
     Upgrade: none
-periodic-ci-openshift-network-observability-operator-release-2.0-nightly-4.18-netobserv-aws-ipi-arm-f28:
+periodic-ci-openshift-network-observability-operator-release-2.1-nightly-4.18-netobserv-aws-ipi-arm-f28:
     Aggregation: none
     Architecture: arm64
     CGroupMode: v2
@@ -93938,7 +93850,7 @@ periodic-ci-openshift-network-observability-operator-release-2.0-nightly-4.18-ne
     Suite: unknown
     Topology: ha
     Upgrade: none
-periodic-ci-openshift-network-observability-operator-release-2.0-nightly-4.18-netobserv-azure-ipi-amd-f14:
+periodic-ci-openshift-network-observability-operator-release-2.1-nightly-4.18-netobserv-azure-ipi-amd-f14:
     Aggregation: none
     Architecture: amd64
     CGroupMode: v2
@@ -93962,7 +93874,7 @@ periodic-ci-openshift-network-observability-operator-release-2.0-nightly-4.18-ne
     Suite: unknown
     Topology: ha
     Upgrade: none
-? periodic-ci-openshift-network-observability-operator-release-2.0-nightly-4.18-netobserv-metal-ds-ipi-ovn-dualstack-primaryv6-f60-ipv6
+? periodic-ci-openshift-network-observability-operator-release-2.1-nightly-4.18-netobserv-metal-ds-ipi-ovn-dualstack-primaryv6-f60-ipv6
 :   Aggregation: none
     Architecture: amd64
     CGroupMode: v2
@@ -93986,7 +93898,7 @@ periodic-ci-openshift-network-observability-operator-release-2.0-nightly-4.18-ne
     Suite: unknown
     Topology: ha
     Upgrade: none
-periodic-ci-openshift-network-observability-operator-release-2.0-nightly-4.18-netobserv-metal-ds-ipi-ovn-ipv4-f60-virt:
+periodic-ci-openshift-network-observability-operator-release-2.1-nightly-4.18-netobserv-metal-ds-ipi-ovn-ipv4-f60-virt:
     Aggregation: none
     Architecture: amd64
     CGroupMode: v2
@@ -94010,7 +93922,7 @@ periodic-ci-openshift-network-observability-operator-release-2.0-nightly-4.18-ne
     Suite: unknown
     Topology: ha
     Upgrade: none
-periodic-ci-openshift-network-observability-operator-release-2.0-nightly-4.18-netobserv-vsphere-ipi-amd-f28:
+periodic-ci-openshift-network-observability-operator-release-2.1-nightly-4.18-netobserv-vsphere-ipi-amd-f28:
     Aggregation: none
     Architecture: amd64
     CGroupMode: v2
@@ -94034,7 +93946,7 @@ periodic-ci-openshift-network-observability-operator-release-2.0-nightly-4.18-ne
     Suite: unknown
     Topology: ha
     Upgrade: none
-periodic-ci-openshift-network-observability-operator-release-2.0-nightly-4.19-netobserv-aws-ipi-arm-f28:
+periodic-ci-openshift-network-observability-operator-release-2.1-nightly-4.19-netobserv-aws-ipi-arm-f28:
     Aggregation: none
     Architecture: arm64
     CGroupMode: v2
@@ -94058,7 +93970,7 @@ periodic-ci-openshift-network-observability-operator-release-2.0-nightly-4.19-ne
     Suite: unknown
     Topology: ha
     Upgrade: none
-periodic-ci-openshift-network-observability-operator-release-2.0-nightly-4.19-netobserv-gcp-ipi-amd-f14:
+periodic-ci-openshift-network-observability-operator-release-2.1-nightly-4.19-netobserv-gcp-ipi-amd-f14:
     Aggregation: none
     Architecture: amd64
     CGroupMode: v2
@@ -94082,7 +93994,7 @@ periodic-ci-openshift-network-observability-operator-release-2.0-nightly-4.19-ne
     Suite: unknown
     Topology: ha
     Upgrade: none
-? periodic-ci-openshift-network-observability-operator-release-2.0-nightly-4.19-netobserv-metal-ds-ipi-ovn-dualstack-primaryv6-f28-ipv6
+? periodic-ci-openshift-network-observability-operator-release-2.1-nightly-4.19-netobserv-metal-ds-ipi-ovn-dualstack-primaryv6-f28-ipv6
 :   Aggregation: none
     Architecture: amd64
     CGroupMode: v2
@@ -94106,7 +94018,7 @@ periodic-ci-openshift-network-observability-operator-release-2.0-nightly-4.19-ne
     Suite: unknown
     Topology: ha
     Upgrade: none
-periodic-ci-openshift-network-observability-operator-release-2.0-nightly-4.19-netobserv-metal-ds-ipi-ovn-ipv4-f28-virt:
+periodic-ci-openshift-network-observability-operator-release-2.1-nightly-4.19-netobserv-metal-ds-ipi-ovn-ipv4-f28-virt:
     Aggregation: none
     Architecture: amd64
     CGroupMode: v2
@@ -94130,7 +94042,7 @@ periodic-ci-openshift-network-observability-operator-release-2.0-nightly-4.19-ne
     Suite: unknown
     Topology: ha
     Upgrade: none
-periodic-ci-openshift-network-observability-operator-release-2.0-nightly-4.19-netobserv-vsphere-ipi-amd-f28:
+periodic-ci-openshift-network-observability-operator-release-2.1-nightly-4.19-netobserv-vsphere-ipi-amd-f28:
     Aggregation: none
     Architecture: amd64
     CGroupMode: v2
@@ -94154,7 +94066,7 @@ periodic-ci-openshift-network-observability-operator-release-2.0-nightly-4.19-ne
     Suite: unknown
     Topology: ha
     Upgrade: none
-periodic-ci-openshift-network-observability-operator-release-2.0-nightly-4.20-netobserv-aws-ipi-arm-f28:
+periodic-ci-openshift-network-observability-operator-release-2.1-nightly-4.20-netobserv-aws-ipi-arm-f28:
     Aggregation: none
     Architecture: arm64
     CGroupMode: v2
@@ -94178,7 +94090,7 @@ periodic-ci-openshift-network-observability-operator-release-2.0-nightly-4.20-ne
     Suite: unknown
     Topology: ha
     Upgrade: none
-periodic-ci-openshift-network-observability-operator-release-2.0-nightly-4.20-netobserv-azure-ipi-amd-f14:
+periodic-ci-openshift-network-observability-operator-release-2.1-nightly-4.20-netobserv-azure-ipi-amd-f14:
     Aggregation: none
     Architecture: amd64
     CGroupMode: v2
@@ -94202,7 +94114,7 @@ periodic-ci-openshift-network-observability-operator-release-2.0-nightly-4.20-ne
     Suite: unknown
     Topology: ha
     Upgrade: none
-? periodic-ci-openshift-network-observability-operator-release-2.0-nightly-4.20-netobserv-metal-ds-ipi-ovn-dualstack-primaryv6-f28-ipv6
+? periodic-ci-openshift-network-observability-operator-release-2.1-nightly-4.20-netobserv-metal-ds-ipi-ovn-dualstack-primaryv6-f28-ipv6
 :   Aggregation: none
     Architecture: amd64
     CGroupMode: v2
@@ -94226,7 +94138,7 @@ periodic-ci-openshift-network-observability-operator-release-2.0-nightly-4.20-ne
     Suite: unknown
     Topology: ha
     Upgrade: none
-periodic-ci-openshift-network-observability-operator-release-2.0-nightly-4.20-netobserv-metal-ds-ipi-ovn-ipv4-f28-virt:
+periodic-ci-openshift-network-observability-operator-release-2.1-nightly-4.20-netobserv-metal-ds-ipi-ovn-ipv4-f28-virt:
     Aggregation: none
     Architecture: amd64
     CGroupMode: v2
@@ -94250,7 +94162,7 @@ periodic-ci-openshift-network-observability-operator-release-2.0-nightly-4.20-ne
     Suite: unknown
     Topology: ha
     Upgrade: none
-periodic-ci-openshift-network-observability-operator-release-2.0-nightly-4.20-netobserv-vsphere-ipi-amd-f28:
+periodic-ci-openshift-network-observability-operator-release-2.1-nightly-4.20-netobserv-vsphere-ipi-amd-f28:
     Aggregation: none
     Architecture: amd64
     CGroupMode: v2
@@ -94274,7 +94186,7 @@ periodic-ci-openshift-network-observability-operator-release-2.0-nightly-4.20-ne
     Suite: unknown
     Topology: ha
     Upgrade: none
-periodic-ci-openshift-network-observability-operator-release-2.0-nightly-4.21-netobserv-aws-ipi-arm-f28:
+periodic-ci-openshift-network-observability-operator-release-2.1-nightly-4.21-netobserv-aws-ipi-arm-f28:
     Aggregation: none
     Architecture: arm64
     CGroupMode: v2
@@ -94298,7 +94210,7 @@ periodic-ci-openshift-network-observability-operator-release-2.0-nightly-4.21-ne
     Suite: unknown
     Topology: ha
     Upgrade: none
-periodic-ci-openshift-network-observability-operator-release-2.0-nightly-4.21-netobserv-gcp-ipi-amd-f14:
+periodic-ci-openshift-network-observability-operator-release-2.1-nightly-4.21-netobserv-gcp-ipi-amd-f14:
     Aggregation: none
     Architecture: amd64
     CGroupMode: v2
@@ -94322,7 +94234,7 @@ periodic-ci-openshift-network-observability-operator-release-2.0-nightly-4.21-ne
     Suite: unknown
     Topology: ha
     Upgrade: none
-? periodic-ci-openshift-network-observability-operator-release-2.0-nightly-4.21-netobserv-metal-ds-ipi-ovn-dualstack-primaryv6-f28-ipv6
+? periodic-ci-openshift-network-observability-operator-release-2.1-nightly-4.21-netobserv-metal-ds-ipi-ovn-dualstack-primaryv6-f28-ipv6
 :   Aggregation: none
     Architecture: amd64
     CGroupMode: v2
@@ -94346,7 +94258,7 @@ periodic-ci-openshift-network-observability-operator-release-2.0-nightly-4.21-ne
     Suite: unknown
     Topology: ha
     Upgrade: none
-periodic-ci-openshift-network-observability-operator-release-2.0-nightly-4.21-netobserv-metal-ds-ipi-ovn-ipv4-f28-virt:
+periodic-ci-openshift-network-observability-operator-release-2.1-nightly-4.21-netobserv-metal-ds-ipi-ovn-ipv4-f28-virt:
     Aggregation: none
     Architecture: amd64
     CGroupMode: v2
@@ -94370,7 +94282,7 @@ periodic-ci-openshift-network-observability-operator-release-2.0-nightly-4.21-ne
     Suite: unknown
     Topology: ha
     Upgrade: none
-periodic-ci-openshift-network-observability-operator-release-2.0-nightly-4.21-netobserv-vsphere-ipi-amd-f28:
+periodic-ci-openshift-network-observability-operator-release-2.1-nightly-4.21-netobserv-vsphere-ipi-amd-f28:
     Aggregation: none
     Architecture: amd64
     CGroupMode: v2
@@ -94394,7 +94306,7 @@ periodic-ci-openshift-network-observability-operator-release-2.0-nightly-4.21-ne
     Suite: unknown
     Topology: ha
     Upgrade: none
-periodic-ci-openshift-network-observability-operator-release-2.0-nightly-4.22-netobserv-aws-ipi-arm-f28:
+periodic-ci-openshift-network-observability-operator-release-2.1-nightly-4.22-netobserv-aws-ipi-arm-f28:
     Aggregation: none
     Architecture: arm64
     CGroupMode: v2
@@ -94418,7 +94330,7 @@ periodic-ci-openshift-network-observability-operator-release-2.0-nightly-4.22-ne
     Suite: unknown
     Topology: ha
     Upgrade: none
-periodic-ci-openshift-network-observability-operator-release-2.0-nightly-4.22-netobserv-azure-ipi-amd-f7:
+periodic-ci-openshift-network-observability-operator-release-2.1-nightly-4.22-netobserv-azure-ipi-amd-f7:
     Aggregation: none
     Architecture: amd64
     CGroupMode: v2
@@ -94442,7 +94354,7 @@ periodic-ci-openshift-network-observability-operator-release-2.0-nightly-4.22-ne
     Suite: unknown
     Topology: ha
     Upgrade: none
-? periodic-ci-openshift-network-observability-operator-release-2.0-nightly-4.22-netobserv-metal-ds-ipi-ovn-dualstack-primaryv6-f28-ipv6
+? periodic-ci-openshift-network-observability-operator-release-2.1-nightly-4.22-netobserv-metal-ds-ipi-ovn-dualstack-primaryv6-f28-ipv6
 :   Aggregation: none
     Architecture: amd64
     CGroupMode: v2
@@ -94466,7 +94378,7 @@ periodic-ci-openshift-network-observability-operator-release-2.0-nightly-4.22-ne
     Suite: unknown
     Topology: ha
     Upgrade: none
-periodic-ci-openshift-network-observability-operator-release-2.0-nightly-4.22-netobserv-metal-ds-ipi-ovn-ipv4-f28-virt:
+periodic-ci-openshift-network-observability-operator-release-2.1-nightly-4.22-netobserv-metal-ds-ipi-ovn-ipv4-f28-virt:
     Aggregation: none
     Architecture: amd64
     CGroupMode: v2
@@ -94490,7 +94402,7 @@ periodic-ci-openshift-network-observability-operator-release-2.0-nightly-4.22-ne
     Suite: unknown
     Topology: ha
     Upgrade: none
-periodic-ci-openshift-network-observability-operator-release-2.0-nightly-4.22-netobserv-vsphere-ipi-amd-f28:
+periodic-ci-openshift-network-observability-operator-release-2.1-nightly-4.22-netobserv-vsphere-ipi-amd-f28:
     Aggregation: none
     Architecture: amd64
     CGroupMode: v2
@@ -94514,7 +94426,7 @@ periodic-ci-openshift-network-observability-operator-release-2.0-nightly-4.22-ne
     Suite: unknown
     Topology: ha
     Upgrade: none
-periodic-ci-openshift-network-observability-operator-release-2.0-nightly-5.0-netobserv-aws-ipi-amd-f7:
+periodic-ci-openshift-network-observability-operator-release-2.1-nightly-5.0-netobserv-aws-ipi-amd-f7:
     Aggregation: none
     Architecture: amd64
     CGroupMode: v2
@@ -94538,7 +94450,7 @@ periodic-ci-openshift-network-observability-operator-release-2.0-nightly-5.0-net
     Suite: unknown
     Topology: ha
     Upgrade: none
-periodic-ci-openshift-network-observability-operator-release-2.0-nightly-5.0-netobserv-aws-ipi-arm-f28:
+periodic-ci-openshift-network-observability-operator-release-2.1-nightly-5.0-netobserv-aws-ipi-arm-f28:
     Aggregation: none
     Architecture: arm64
     CGroupMode: v2
@@ -94562,7 +94474,7 @@ periodic-ci-openshift-network-observability-operator-release-2.0-nightly-5.0-net
     Suite: unknown
     Topology: ha
     Upgrade: none
-periodic-ci-openshift-network-observability-operator-release-2.0-nightly-5.0-netobserv-azure-ipi-amd-f7:
+periodic-ci-openshift-network-observability-operator-release-2.1-nightly-5.0-netobserv-azure-ipi-amd-f7:
     Aggregation: none
     Architecture: amd64
     CGroupMode: v2
@@ -94586,7 +94498,7 @@ periodic-ci-openshift-network-observability-operator-release-2.0-nightly-5.0-net
     Suite: unknown
     Topology: ha
     Upgrade: none
-periodic-ci-openshift-network-observability-operator-release-2.0-nightly-5.0-netobserv-gcp-ipi-amd-f7:
+periodic-ci-openshift-network-observability-operator-release-2.1-nightly-5.0-netobserv-gcp-ipi-amd-f7:
     Aggregation: none
     Architecture: amd64
     CGroupMode: v2
@@ -94610,7 +94522,7 @@ periodic-ci-openshift-network-observability-operator-release-2.0-nightly-5.0-net
     Suite: unknown
     Topology: ha
     Upgrade: none
-? periodic-ci-openshift-network-observability-operator-release-2.0-nightly-5.0-netobserv-metal-ds-ipi-ovn-dualstack-primaryv6-f28-ipv6
+? periodic-ci-openshift-network-observability-operator-release-2.1-nightly-5.0-netobserv-metal-ds-ipi-ovn-dualstack-primaryv6-f28-ipv6
 :   Aggregation: none
     Architecture: amd64
     CGroupMode: v2
@@ -94634,7 +94546,7 @@ periodic-ci-openshift-network-observability-operator-release-2.0-nightly-5.0-net
     Suite: unknown
     Topology: ha
     Upgrade: none
-periodic-ci-openshift-network-observability-operator-release-2.0-nightly-5.0-netobserv-metal-ds-ipi-ovn-ipv4-f28-virt:
+periodic-ci-openshift-network-observability-operator-release-2.1-nightly-5.0-netobserv-metal-ds-ipi-ovn-ipv4-f28-virt:
     Aggregation: none
     Architecture: amd64
     CGroupMode: v2
@@ -94658,7 +94570,7 @@ periodic-ci-openshift-network-observability-operator-release-2.0-nightly-5.0-net
     Suite: unknown
     Topology: ha
     Upgrade: none
-periodic-ci-openshift-network-observability-operator-release-2.0-nightly-5.0-netobserv-vsphere-ipi-amd-f28:
+periodic-ci-openshift-network-observability-operator-release-2.1-nightly-5.0-netobserv-vsphere-ipi-amd-f28:
     Aggregation: none
     Architecture: amd64
     CGroupMode: v2
@@ -94682,7 +94594,7 @@ periodic-ci-openshift-network-observability-operator-release-2.0-nightly-5.0-net
     Suite: unknown
     Topology: ha
     Upgrade: none
-periodic-ci-openshift-network-observability-operator-release-2.0-nightly-5.1-netobserv-aws-ipi-amd-f7:
+periodic-ci-openshift-network-observability-operator-release-2.1-nightly-5.1-netobserv-aws-ipi-amd-f7:
     Aggregation: none
     Architecture: amd64
     CGroupMode: v2
@@ -94706,7 +94618,7 @@ periodic-ci-openshift-network-observability-operator-release-2.0-nightly-5.1-net
     Suite: unknown
     Topology: ha
     Upgrade: none
-periodic-ci-openshift-network-observability-operator-release-2.0-nightly-5.1-netobserv-aws-ipi-arm-f28:
+periodic-ci-openshift-network-observability-operator-release-2.1-nightly-5.1-netobserv-aws-ipi-arm-f28:
     Aggregation: none
     Architecture: arm64
     CGroupMode: v2
@@ -94730,7 +94642,7 @@ periodic-ci-openshift-network-observability-operator-release-2.0-nightly-5.1-net
     Suite: unknown
     Topology: ha
     Upgrade: none
-periodic-ci-openshift-network-observability-operator-release-2.0-nightly-5.1-netobserv-azure-ipi-amd-f7:
+periodic-ci-openshift-network-observability-operator-release-2.1-nightly-5.1-netobserv-azure-ipi-amd-f7:
     Aggregation: none
     Architecture: amd64
     CGroupMode: v2
@@ -94754,7 +94666,7 @@ periodic-ci-openshift-network-observability-operator-release-2.0-nightly-5.1-net
     Suite: unknown
     Topology: ha
     Upgrade: none
-periodic-ci-openshift-network-observability-operator-release-2.0-nightly-5.1-netobserv-gcp-ipi-amd-f7:
+periodic-ci-openshift-network-observability-operator-release-2.1-nightly-5.1-netobserv-gcp-ipi-amd-f7:
     Aggregation: none
     Architecture: amd64
     CGroupMode: v2
@@ -94778,7 +94690,7 @@ periodic-ci-openshift-network-observability-operator-release-2.0-nightly-5.1-net
     Suite: unknown
     Topology: ha
     Upgrade: none
-? periodic-ci-openshift-network-observability-operator-release-2.0-nightly-5.1-netobserv-metal-ds-ipi-ovn-dualstack-primaryv6-f28-ipv6
+? periodic-ci-openshift-network-observability-operator-release-2.1-nightly-5.1-netobserv-metal-ds-ipi-ovn-dualstack-primaryv6-f28-ipv6
 :   Aggregation: none
     Architecture: amd64
     CGroupMode: v2
@@ -94802,7 +94714,7 @@ periodic-ci-openshift-network-observability-operator-release-2.0-nightly-5.1-net
     Suite: unknown
     Topology: ha
     Upgrade: none
-periodic-ci-openshift-network-observability-operator-release-2.0-nightly-5.1-netobserv-metal-ds-ipi-ovn-ipv4-f28-virt:
+periodic-ci-openshift-network-observability-operator-release-2.1-nightly-5.1-netobserv-metal-ds-ipi-ovn-ipv4-f28-virt:
     Aggregation: none
     Architecture: amd64
     CGroupMode: v2
@@ -94826,7 +94738,7 @@ periodic-ci-openshift-network-observability-operator-release-2.0-nightly-5.1-net
     Suite: unknown
     Topology: ha
     Upgrade: none
-periodic-ci-openshift-network-observability-operator-release-2.0-nightly-5.1-netobserv-vsphere-ipi-amd-f28:
+periodic-ci-openshift-network-observability-operator-release-2.1-nightly-5.1-netobserv-vsphere-ipi-amd-f28:
     Aggregation: none
     Architecture: amd64
     CGroupMode: v2
@@ -94850,7 +94762,7 @@ periodic-ci-openshift-network-observability-operator-release-2.0-nightly-5.1-net
     Suite: unknown
     Topology: ha
     Upgrade: none
-periodic-ci-openshift-network-observability-operator-release-2.0-nightly-5.2-netobserv-aws-ipi-amd-f7:
+periodic-ci-openshift-network-observability-operator-release-2.1-nightly-5.2-netobserv-aws-ipi-amd-f7:
     Aggregation: none
     Architecture: amd64
     CGroupMode: v2
@@ -94874,7 +94786,7 @@ periodic-ci-openshift-network-observability-operator-release-2.0-nightly-5.2-net
     Suite: unknown
     Topology: ha
     Upgrade: none
-periodic-ci-openshift-network-observability-operator-release-2.0-nightly-5.2-netobserv-aws-ipi-arm-f28:
+periodic-ci-openshift-network-observability-operator-release-2.1-nightly-5.2-netobserv-aws-ipi-arm-f28:
     Aggregation: none
     Architecture: arm64
     CGroupMode: v2
@@ -94898,7 +94810,7 @@ periodic-ci-openshift-network-observability-operator-release-2.0-nightly-5.2-net
     Suite: unknown
     Topology: ha
     Upgrade: none
-periodic-ci-openshift-network-observability-operator-release-2.0-nightly-5.2-netobserv-azure-ipi-amd-f7:
+periodic-ci-openshift-network-observability-operator-release-2.1-nightly-5.2-netobserv-azure-ipi-amd-f7:
     Aggregation: none
     Architecture: amd64
     CGroupMode: v2
@@ -94922,7 +94834,7 @@ periodic-ci-openshift-network-observability-operator-release-2.0-nightly-5.2-net
     Suite: unknown
     Topology: ha
     Upgrade: none
-periodic-ci-openshift-network-observability-operator-release-2.0-nightly-5.2-netobserv-gcp-ipi-amd-f7:
+periodic-ci-openshift-network-observability-operator-release-2.1-nightly-5.2-netobserv-gcp-ipi-amd-f7:
     Aggregation: none
     Architecture: amd64
     CGroupMode: v2
@@ -94946,7 +94858,7 @@ periodic-ci-openshift-network-observability-operator-release-2.0-nightly-5.2-net
     Suite: unknown
     Topology: ha
     Upgrade: none
-? periodic-ci-openshift-network-observability-operator-release-2.0-nightly-5.2-netobserv-metal-ds-ipi-ovn-dualstack-primaryv6-f28-ipv6
+? periodic-ci-openshift-network-observability-operator-release-2.1-nightly-5.2-netobserv-metal-ds-ipi-ovn-dualstack-primaryv6-f28-ipv6
 :   Aggregation: none
     Architecture: amd64
     CGroupMode: v2
@@ -94970,7 +94882,7 @@ periodic-ci-openshift-network-observability-operator-release-2.0-nightly-5.2-net
     Suite: unknown
     Topology: ha
     Upgrade: none
-periodic-ci-openshift-network-observability-operator-release-2.0-nightly-5.2-netobserv-metal-ds-ipi-ovn-ipv4-f28-virt:
+periodic-ci-openshift-network-observability-operator-release-2.1-nightly-5.2-netobserv-metal-ds-ipi-ovn-ipv4-f28-virt:
     Aggregation: none
     Architecture: amd64
     CGroupMode: v2
@@ -94994,7 +94906,7 @@ periodic-ci-openshift-network-observability-operator-release-2.0-nightly-5.2-net
     Suite: unknown
     Topology: ha
     Upgrade: none
-periodic-ci-openshift-network-observability-operator-release-2.0-nightly-5.2-netobserv-vsphere-ipi-amd-f28:
+periodic-ci-openshift-network-observability-operator-release-2.1-nightly-5.2-netobserv-vsphere-ipi-amd-f28:
     Aggregation: none
     Architecture: amd64
     CGroupMode: v2
@@ -214231,6 +214143,30 @@ periodic-ci-openshift-openshift-tests-private-release-5.0-amd64-nightly-metal-ds
     Suite: unknown
     Topology: ha
     Upgrade: none
+periodic-ci-openshift-openshift-tests-private-release-5.0-amd64-nightly-metal-ipi-ovn-vmedia-cbo-disruptive-f28:
+    Aggregation: none
+    Architecture: amd64
+    CGroupMode: v2
+    ContainerRuntime: crun
+    FeatureSet: default
+    Installer: ipi
+    JobTier: hidden
+    LayeredProduct: none
+    Network: ovn
+    NetworkAccess: default
+    NetworkStack: ipv4
+    OS: rhcos10
+    Owner: qe
+    Platform: metal
+    Procedure: none
+    Release: "5.0"
+    ReleaseMajor: "5"
+    ReleaseMinor: "0"
+    Scheduler: default
+    SecurityMode: default
+    Suite: unknown
+    Topology: ha
+    Upgrade: none
 periodic-ci-openshift-openshift-tests-private-release-5.0-amd64-nightly-metal-ipi-ovn-vmedia-cbo-firmware-update-f28:
     Aggregation: none
     Architecture: amd64
@@ -228991,6 +228927,30 @@ periodic-ci-openshift-openshift-tests-private-release-5.1-arm64-nightly-metal-ip
     Suite: unknown
     Topology: ha
     Upgrade: none
+periodic-ci-openshift-openshift-tests-private-release-5.1-arm64-nightly-metal-ipi-ovn-vmedia-cbo-disruptive-f28:
+    Aggregation: none
+    Architecture: arm64
+    CGroupMode: v2
+    ContainerRuntime: crun
+    FeatureSet: default
+    Installer: ipi
+    JobTier: hidden
+    LayeredProduct: none
+    Network: ovn
+    NetworkAccess: default
+    NetworkStack: ipv4
+    OS: rhcos10
+    Owner: qe
+    Platform: metal
+    Procedure: none
+    Release: "5.1"
+    ReleaseMajor: "5"
+    ReleaseMinor: "1"
+    Scheduler: default
+    SecurityMode: default
+    Suite: unknown
+    Topology: ha
+    Upgrade: none
 periodic-ci-openshift-openshift-tests-private-release-5.1-arm64-nightly-metal-sno-ipv4-disk-etcd-encryption-f7:
     Aggregation: none
     Architecture: arm64
@@ -239890,6 +239850,30 @@ periodic-ci-openshift-openshift-tests-private-release-5.2-amd64-nightly-metal-ds
     Topology: ha
     Upgrade: none
 periodic-ci-openshift-openshift-tests-private-release-5.2-amd64-nightly-metal-ds-ipi-ovn-lvms-f999-file-integrity:
+    Aggregation: none
+    Architecture: amd64
+    CGroupMode: v2
+    ContainerRuntime: crun
+    FeatureSet: default
+    Installer: ipi
+    JobTier: hidden
+    LayeredProduct: none
+    Network: ovn
+    NetworkAccess: default
+    NetworkStack: ipv4
+    OS: rhcos10
+    Owner: qe
+    Platform: metal
+    Procedure: none
+    Release: "5.2"
+    ReleaseMajor: "5"
+    ReleaseMinor: "2"
+    Scheduler: default
+    SecurityMode: default
+    Suite: unknown
+    Topology: ha
+    Upgrade: none
+periodic-ci-openshift-openshift-tests-private-release-5.2-amd64-nightly-metal-ipi-ovn-vmedia-cbo-disruptive-f7:
     Aggregation: none
     Architecture: amd64
     CGroupMode: v2
@@ -353456,102 +353440,6 @@ periodic-ci-openshift-release-main-nightly-5.1-e2e-ibmcloud-ovn:
     Suite: unknown
     Topology: ha
     Upgrade: none
-periodic-ci-openshift-release-main-nightly-5.1-e2e-metal-ipi-bgp-vip-dualstack-techpreview:
-    Aggregation: none
-    Architecture: amd64
-    CGroupMode: v2
-    ContainerRuntime: crun
-    FeatureSet: techpreview
-    Installer: ipi
-    JobTier: candidate
-    LayeredProduct: none
-    Network: ovn
-    NetworkAccess: default
-    NetworkStack: dual
-    OS: rhcos10
-    Owner: eng
-    Platform: metal
-    Procedure: none
-    Release: "5.1"
-    ReleaseMajor: "5"
-    ReleaseMinor: "1"
-    Scheduler: default
-    SecurityMode: default
-    Suite: unknown
-    Topology: ha
-    Upgrade: none
-periodic-ci-openshift-release-main-nightly-5.1-e2e-metal-ipi-bgp-vip-ovn-bgp-evpn-techpreview:
-    Aggregation: none
-    Architecture: amd64
-    CGroupMode: v2
-    ContainerRuntime: crun
-    FeatureSet: techpreview
-    Installer: ipi
-    JobTier: candidate
-    LayeredProduct: none
-    Network: ovn
-    NetworkAccess: default
-    NetworkStack: ipv4
-    OS: rhcos10
-    Owner: eng
-    Platform: metal
-    Procedure: none
-    Release: "5.1"
-    ReleaseMajor: "5"
-    ReleaseMinor: "1"
-    Scheduler: default
-    SecurityMode: default
-    Suite: unknown
-    Topology: ha
-    Upgrade: none
-periodic-ci-openshift-release-main-nightly-5.1-e2e-metal-ipi-bgp-vip-ovn-bgp-metallb-techpreview:
-    Aggregation: none
-    Architecture: amd64
-    CGroupMode: v2
-    ContainerRuntime: crun
-    FeatureSet: techpreview
-    Installer: ipi
-    JobTier: candidate
-    LayeredProduct: none
-    Network: ovn
-    NetworkAccess: default
-    NetworkStack: ipv4
-    OS: rhcos10
-    Owner: eng
-    Platform: metal
-    Procedure: none
-    Release: "5.1"
-    ReleaseMajor: "5"
-    ReleaseMinor: "1"
-    Scheduler: default
-    SecurityMode: default
-    Suite: unknown
-    Topology: ha
-    Upgrade: none
-periodic-ci-openshift-release-main-nightly-5.1-e2e-metal-ipi-bgp-vip-techpreview:
-    Aggregation: none
-    Architecture: amd64
-    CGroupMode: v2
-    ContainerRuntime: crun
-    FeatureSet: techpreview
-    Installer: ipi
-    JobTier: candidate
-    LayeredProduct: none
-    Network: ovn
-    NetworkAccess: default
-    NetworkStack: ipv4
-    OS: rhcos10
-    Owner: eng
-    Platform: metal
-    Procedure: none
-    Release: "5.1"
-    ReleaseMajor: "5"
-    ReleaseMinor: "1"
-    Scheduler: default
-    SecurityMode: default
-    Suite: unknown
-    Topology: ha
-    Upgrade: none
 periodic-ci-openshift-release-main-nightly-5.1-e2e-metal-ipi-ovn-dual-disruptive-longrunning-techpreview-1of2:
     Aggregation: none
     Architecture: amd64
@@ -369837,6 +369725,30 @@ periodic-ci-openshift-rhwa-system-tests-main-5.0-disconnected-e2e-snr-weekly-aws
     Topology: ha
     Upgrade: none
 periodic-ci-openshift-rhwa-system-tests-main-5.0-konflux-e2e-far-weekly-aws:
+    Aggregation: none
+    Architecture: amd64
+    CGroupMode: v2
+    ContainerRuntime: crun
+    FeatureSet: default
+    Installer: ipi
+    JobTier: candidate
+    LayeredProduct: none
+    Network: ovn
+    NetworkAccess: default
+    NetworkStack: ipv4
+    OS: rhcos10
+    Owner: eng
+    Platform: aws
+    Procedure: none
+    Release: "5.0"
+    ReleaseMajor: "5"
+    ReleaseMinor: "0"
+    Scheduler: default
+    SecurityMode: default
+    Suite: unknown
+    Topology: ha
+    Upgrade: none
+periodic-ci-openshift-rhwa-system-tests-main-5.0-konflux-e2e-interop-candidate-daily-aws:
     Aggregation: none
     Architecture: amd64
     CGroupMode: v2
