@@ -331,10 +331,16 @@ func (bl *BugLoader) upsertBugs(conn db.PgxSession) error {
 			affects_versions, fix_versions, target_versions,
 			components, labels, url, release_blocker,
 			NOW(), NOW()
-		FROM tmp_bugs b
-		WHERE EXISTS (SELECT 1 FROM tmp_test_assocs ta WHERE ta.id = b.id)
-		   OR EXISTS (SELECT 1 FROM tmp_job_assocs ja WHERE ja.id = b.id)
-		   OR EXISTS (SELECT 1 FROM triages t WHERE t.url = b.url AND t.url != '')
+		FROM (
+			SELECT DISTINCT ON (id) id, key, status, last_change_time, summary,
+				affects_versions, fix_versions, target_versions,
+				components, labels, url, release_blocker
+			FROM tmp_bugs
+			WHERE EXISTS (SELECT 1 FROM tmp_test_assocs ta WHERE ta.id = tmp_bugs.id)
+			   OR EXISTS (SELECT 1 FROM tmp_job_assocs ja WHERE ja.id = tmp_bugs.id)
+			   OR EXISTS (SELECT 1 FROM triages t WHERE t.url = tmp_bugs.url AND t.url != '')
+			ORDER BY id, last_change_time DESC, id DESC
+		) b
 		ON CONFLICT (id) DO UPDATE SET
 			key              = EXCLUDED.key,
 			status           = EXCLUDED.status,
