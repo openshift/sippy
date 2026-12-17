@@ -101081,6 +101081,26 @@ periodic-ci-openshift-online-rosa-hyperfleet-main-nightly-integration:
     Suite: unknown
     Topology: ha
     Upgrade: none
+periodic-ci-openshift-online-rosa-seaplane-main-periodics-e2e-aws-eks-ovn-conformance:
+    Aggregation: none
+    Architecture: amd64
+    CGroupMode: v2
+    FeatureSet: default
+    Installer: ipi
+    JobTier: candidate
+    LayeredProduct: none
+    Network: ovn
+    NetworkAccess: default
+    NetworkStack: ipv4
+    OS: rhcos10
+    Owner: service-delivery
+    Platform: rosa
+    Procedure: none
+    Scheduler: default
+    SecurityMode: default
+    Suite: parallel
+    Topology: ha
+    Upgrade: none
 periodic-ci-openshift-openshift-tests-private-release-4.12-amd64-nightly-4.12-upgrade-from-aro-4.12-aro-f60:
     Aggregation: none
     Architecture: amd64
@@ -240154,6 +240174,30 @@ periodic-ci-openshift-openshift-tests-private-release-5.2-amd64-nightly-metal-up
     Suite: unknown
     Topology: ha
     Upgrade: none
+periodic-ci-openshift-openshift-tests-private-release-5.2-amd64-nightly-metal-upi-ovn-ipv4-day2-scale-f14:
+    Aggregation: none
+    Architecture: amd64
+    CGroupMode: v2
+    ContainerRuntime: crun
+    FeatureSet: default
+    Installer: upi
+    JobTier: hidden
+    LayeredProduct: none
+    Network: ovn
+    NetworkAccess: default
+    NetworkStack: ipv4
+    OS: rhcos10
+    Owner: qe
+    Platform: metal
+    Procedure: none
+    Release: "5.2"
+    ReleaseMajor: "5"
+    ReleaseMinor: "2"
+    Scheduler: default
+    SecurityMode: default
+    Suite: unknown
+    Topology: ha
+    Upgrade: none
 periodic-ci-openshift-openshift-tests-private-release-5.2-amd64-nightly-metal-upi-ovn-ipv4-disconnected-ipsec-fips-f7:
     Aggregation: none
     Architecture: amd64
@@ -240175,6 +240219,30 @@ periodic-ci-openshift-openshift-tests-private-release-5.2-amd64-nightly-metal-up
     ReleaseMinor: "2"
     Scheduler: default
     SecurityMode: fips
+    Suite: unknown
+    Topology: ha
+    Upgrade: none
+periodic-ci-openshift-openshift-tests-private-release-5.2-amd64-nightly-metal-upi-ovn-ipv4-external-platform-day2-scale-f14:
+    Aggregation: none
+    Architecture: amd64
+    CGroupMode: v2
+    ContainerRuntime: crun
+    FeatureSet: default
+    Installer: upi
+    JobTier: hidden
+    LayeredProduct: none
+    Network: ovn
+    NetworkAccess: default
+    NetworkStack: ipv4
+    OS: rhcos10
+    Owner: qe
+    Platform: metal
+    Procedure: none
+    Release: "5.2"
+    ReleaseMajor: "5"
+    ReleaseMinor: "2"
+    Scheduler: default
+    SecurityMode: default
     Suite: unknown
     Topology: ha
     Upgrade: none
