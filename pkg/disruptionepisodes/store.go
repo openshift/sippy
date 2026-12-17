@@ -1,0 +1,160 @@
+package disruptionepisodes
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"time"
+
+	"cloud.google.com/go/civil"
+	"gorm.io/gorm"
+	"gorm.io/gorm/clause"
+	"gorm.io/gorm/logger"
+	"k8s.io/apimachinery/pkg/util/sets"
+
+	"github.com/openshift/sippy/pkg/disruptionscan"
+)
+
+// reportLock serializes daily and forced checkpoints across Sippy instances ("SIPPYDEP").
+const reportLock int64 = 0x5349505059444550
+
+// ErrReportGap is returned when a write would jump past unprocessed dates.
+var ErrReportGap = errors.New("run daily disruption episode catch-up before updating the current report")
+
+// Store persists episodes in the shared PostgreSQL database.
+type Store struct{ db *gorm.DB }
+
+// NewStore uses Sippy's database without logging SQL parameters containing investigation payloads.
+func NewStore(db *gorm.DB) *Store {
+	return &Store{db: db.Session(&gorm.Session{Logger: db.Logger.LogMode(logger.Silent)})}
+}
+
+// latestReport reads the committed checkpoint, or a zero date before bootstrap.
+func latestReport(tx *gorm.DB) (civil.Date, error) {
+	var checkpoint scanRun
+	result := tx.Select("report_date").Order("report_date DESC").Limit(1).Find(&checkpoint)
+	if result.Error != nil {
+		return civil.Date{}, fmt.Errorf("read disruption scan checkpoint: %w", result.Error)
+	}
+	return checkpoint.ReportDate.Date, nil
+}
+
+// ApplyReport writes a report, its snapshots, and its episode changes atomically.
+// Already processed or older dates are no-ops, even when the report content changed.
+func (store *Store) ApplyReport(ctx context.Context, report disruptionscan.EpisodeReport, cfg disruptionscan.EpisodeConfig, source, actor string) (bool, error) {
+	if report.Scan.ReportDate == nil || !report.Scan.ReportDate.IsValid() {
+		return false, fmt.Errorf("episode report requires a valid report date")
+	}
+	date := *report.Scan.ReportDate
+	applied := false
+	err := store.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		if err := tx.Exec("SELECT pg_advisory_xact_lock(?)", reportLock).Error; err != nil {
+			return fmt.Errorf("lock disruption scan checkpoint: %w", err)
+		}
+		last, err := latestReport(tx)
+		if err != nil {
+			return err
+		}
+		if !last.IsZero() {
+			if !date.After(last) {
+				return nil
+			}
+			if date != last.AddDays(1) {
+				return ErrReportGap
+			}
+		}
+		now := time.Now().UTC()
+		checkpoint := scanRun{
+			ReportDate: dateColumn{date}, GeneratedAt: report.Scan.GeneratedAt,
+			ProcessedAt: now, Status: report.Scan.Status, Releases: jsonColumn[[]disruptionscan.Release]{report.Scan.Releases},
+			Source: source, Actor: actor,
+		}
+		if err := tx.Create(&checkpoint).Error; err != nil {
+			return fmt.Errorf("insert disruption scan checkpoint: %w", err)
+		}
+		if err := reconcile(tx, report, cfg, date, now, actor); err != nil {
+			return err
+		}
+		applied = true
+		return nil
+	})
+	if err != nil {
+		return false, fmt.Errorf("persist disruption report %s: %w", date, err)
+	}
+	return applied, nil
+}
+
+// reconcile observes existing episodes, then opens any remaining fresh, qualifying series.
+func reconcile(tx *gorm.DB, report disruptionscan.EpisodeReport, cfg disruptionscan.EpisodeConfig, date civil.Date, now time.Time, actor string) error {
+	fresh := sets.New[string]()
+	for _, release := range report.Scan.Releases {
+		if release.Freshness.State == disruptionscan.FreshnessFresh {
+			fresh.Insert(release.Release)
+		}
+	}
+	qualified := make(map[disruptionscan.EpisodeKey]*disruptionscan.Series)
+	for index := range report.Scan.Series {
+		series := &report.Scan.Series[index]
+		if fresh.Has(series.Release) && !report.GA.Has(series.Release) {
+			qualified[disruptionscan.EpisodeKey{Release: series.Release, SeriesKey: series.SeriesKey}] = series
+		}
+	}
+	var episodes []Episode
+	if err := tx.Clauses(clause.Locking{Strength: "UPDATE"}).Order("id").Find(&episodes).Error; err != nil {
+		return fmt.Errorf("load disruption episodes for reconciliation: %w", err)
+	}
+	snapshots := make([]Snapshot, 0, len(episodes)+len(qualified))
+	for _, episode := range episodes {
+		evidence := qualified[episode.EpisodeKey]
+		delete(qualified, episode.EpisodeKey)
+		if episode.CloseReason == ReleaseGA {
+			continue
+		}
+		kind := unavailable
+		switch {
+		case report.GA.Has(episode.Release):
+			kind = graduated
+		case evidence != nil:
+			kind = qualifying
+		case fresh.Has(episode.Release) && report.Quiet.Has(episode.EpisodeKey):
+			kind = quiet
+		}
+		if episode.advance(date, kind, evidence, cfg) {
+			episode.UpdatedAt, episode.UpdatedBy = now, actor
+			if err := tx.Save(&episode).Error; err != nil {
+				return fmt.Errorf("update episode %d from report: %w", episode.ID, err)
+			}
+		} else if episode.State.closed() {
+			continue
+		}
+		snapshots = append(snapshots, newSnapshot(episode, date, kind, evidence))
+	}
+	for _, series := range report.Scan.Series {
+		key := disruptionscan.EpisodeKey{Release: series.Release, SeriesKey: series.SeriesKey}
+		if evidence, exists := qualified[key]; exists {
+			delete(qualified, key)
+			episode := Episode{EpisodeKey: key, OpenedAt: now, UpdatedAt: now, UpdatedBy: actor}
+			episode.advance(date, qualifying, evidence, cfg)
+			if err := tx.Create(&episode).Error; err != nil {
+				return fmt.Errorf("open disruption episode: %w", err)
+			}
+			snapshots = append(snapshots, newSnapshot(episode, date, qualifying, evidence))
+		}
+	}
+	if len(snapshots) > 0 {
+		if err := tx.CreateInBatches(snapshots, 500).Error; err != nil {
+			return fmt.Errorf("insert episode snapshots: %w", err)
+		}
+	}
+	return nil
+}
+
+// newSnapshot captures the observation and the post-reconciliation state.
+func newSnapshot(episode Episode, date civil.Date, kind observation, evidence *disruptionscan.Series) Snapshot {
+	snapshot := Snapshot{EpisodeID: episode.ID, ReportDate: dateColumn{date}, State: episode.State,
+		Observation: kind, RecoveryCount: episode.RecoveryCount}
+	if evidence != nil {
+		snapshot.Evidence = &jsonColumn[disruptionscan.Series]{*evidence}
+	}
+	return snapshot
+}

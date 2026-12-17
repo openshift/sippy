@@ -176,3 +176,27 @@ only: every uncached scan runs BigQuery queries. Without the flag no file is rea
 An unreadable or invalid file stops the server; a valid file without BigQuery logs a warning and
 leaves the scan off. The fields are documented on the `Config` types in
 [pkg/disruptionscan/config.go](../pkg/disruptionscan/config.go).
+
+### Episode reconciliation
+
+The `episodes` section sets `recovery_reports` (default `3` assessable non-qualifying reports),
+`reopen_delta_seconds` (default `5` seconds of growth on a matched rule), and `reopen_severity_delta`
+(default `1` unit of growth in threshold-normalized severity). Growth must exceed either delta,
+measured from the last opening or acknowledgement. The same file must be used by the API and daily job.
+
+After applying the PostgreSQL migration, run this command as a CronJob at `30 7 * * *` UTC or later,
+after the BigQuery report lands. Use `concurrencyPolicy: Forbid` for the scheduler; PostgreSQL also
+serializes commits from overlapping jobs or forced API requests. Do not add a `serve` ticker.
+
+```sh
+sippy disruption-episodes \
+  --disruption-scan-config /config/disruption-scan.yaml \
+  --google-service-account-credential-file "$BIGQUERY_CREDENTIALS_FILE" \
+  --database-dsn "$DATABASE_DSN"
+```
+
+The job uses the authenticated API's BigQuery source and shared PostgreSQL database. It bootstraps
+from the current report and catches up every subsequent UTC report date in order. Dates without
+data can be recorded as missing during catch-up; they do not count toward recovery. A committed
+date is immutable. Deploy the CronJob manifest separately in `continuous-release-jobs` at launch.
+See [Disruption Episodes](../docs/features/disruption-episodes.md) for the lifecycle and metrics.

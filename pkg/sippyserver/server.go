@@ -2642,12 +2642,9 @@ func (s *Server) rateLimit(endpointPath string, maxRequests int, period time.Dur
 	}
 }
 
-func (s *Server) Serve() {
+// Handler builds the API and frontend routes with the configured capabilities and identity middleware.
+func (s *Server) Handler() http.Handler {
 	s.determineCapabilities()
-	if mockAuthEnabled(os.Getenv) {
-		log.WithField("mock_user", MockUser).
-			Warn("mock authentication enabled; requests without X-Forwarded-User are attributed to the mock user")
-	}
 
 	router := mux.NewRouter()
 	router.StrictSlash(true)
@@ -2992,6 +2989,43 @@ func (s *Server) Serve() {
 			RateLimitPeriod:   1 * time.Hour,
 		},
 		{
+			EndpointPath:      disruptionScanPath,
+			Description:       "Updates episodes from the current disruption report",
+			Capabilities:      episodeWriteCapabilities,
+			HandlerFunc:       s.jsonApplyDisruptionScan,
+			Methods:           []string{http.MethodPost},
+			RateLimitRequests: 50,
+			RateLimitPeriod:   time.Hour,
+		},
+		{
+			EndpointPath: disruptionEpisodesPath,
+			Description:  "Lists disruption episodes by latest severity",
+			Capabilities: episodeReadCapabilities,
+			HandlerFunc:  s.jsonDisruptionEpisodes,
+			Methods:      []string{http.MethodGet},
+		},
+		{
+			EndpointPath: disruptionEpisodesPath + "/{id}",
+			Description:  "Reads a disruption episode and its history",
+			Capabilities: episodeReadCapabilities,
+			HandlerFunc:  s.jsonDisruptionEpisode,
+			Methods:      []string{http.MethodGet},
+		},
+		{
+			EndpointPath: disruptionEpisodesPath + "/{id}",
+			Description:  "Updates a disruption episode",
+			Capabilities: episodeWriteCapabilities,
+			HandlerFunc:  s.jsonUpdateDisruptionEpisode,
+			Methods:      []string{http.MethodPatch},
+		},
+		{
+			EndpointPath: disruptionEpisodesPath + "/{id}/investigations",
+			Description:  "Records an investigation for a disruption episode",
+			Capabilities: episodeWriteCapabilities,
+			HandlerFunc:  s.jsonRecordDisruptionInvestigation,
+			Methods:      []string{http.MethodPost},
+		},
+		{
 			EndpointPath: "/api/tests/durations",
 			Description:  "Durations of tests",
 			Capabilities: []string{LocalDBCapability},
@@ -3304,13 +3338,22 @@ func (s *Server) Serve() {
 	handler = middlewarestd.Handler("", metricsMiddleware, handler)
 	cors := handlers.CORS(
 		handlers.AllowedOrigins([]string{s.corsAllowedOrigin}),
-		handlers.AllowedMethods([]string{http.MethodGet, http.MethodPost, http.MethodPut, http.MethodDelete, http.MethodOptions}),
+		handlers.AllowedMethods([]string{http.MethodGet, http.MethodPost, http.MethodPut, http.MethodPatch, http.MethodDelete, http.MethodOptions}),
 		handlers.AllowedHeaders([]string{"Content-Type", "X-Forwarded-User", "X-Forwarded-For", "X-Real-IP", "Authorization"}))
+	return cors(handler)
+}
+
+// Serve starts the HTTP listener with the configured Sippy handler.
+func (s *Server) Serve() {
+	if mockAuthEnabled(os.Getenv) {
+		log.WithField("mock_user", MockUser).
+			Warn("mock authentication enabled; requests without X-Forwarded-User are attributed to the mock user")
+	}
 
 	// Store a pointer to the HTTP server for later retrieval.
 	s.httpServer = &http.Server{
 		Addr:              s.listenAddr,
-		Handler:           cors(handler),
+		Handler:           s.Handler(),
 		ReadHeaderTimeout: 10 * time.Second,
 	}
 

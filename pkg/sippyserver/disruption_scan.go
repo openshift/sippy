@@ -21,7 +21,7 @@ const disruptionScanPath = "/api/disruption/scan"
 
 // disruptionScanCapabilities limits the route to servers started with --disruption-scan-config, so
 // public Sippy neither serves it (cached or not) nor advertises it in /api.
-var disruptionScanCapabilities = []string{ComponentReadinessCapability, DisruptionScanCapability}
+var disruptionScanCapabilities = []string{DisruptionScanCapability}
 
 // disruptionScanRunner runs disruption scans; *disruptionscan.Scanner implements it.
 type disruptionScanRunner interface {
@@ -101,6 +101,9 @@ func (s *Server) jsonDisruptionScan(w http.ResponseWriter, req *http.Request) {
 		return
 	}
 	scan.Links = disruptionScanLinks(scanReq, scan, civil.DateOf(time.Now().UTC()))
+	if s.hasCapabilities(episodeReadCapabilities) {
+		scan.Links["episodes"] = disruptionEpisodesPath
+	}
 	// Encoding before the status is written lets an unencodable scan return a 500 rather than a
 	// truncated 200.
 	body, err := json.Marshal(scan)

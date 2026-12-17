@@ -59,6 +59,7 @@ func main() {
 		NewAnnotateJobRunsCommand(),
 		NewSeedDataCommand(),
 		NewVerifyCommand(),
+		NewDisruptionEpisodesCommand(),
 	)
 
 	rootCmd.PersistentFlags().StringVar(&logLevel, "log-level", "info",

@@ -173,7 +173,7 @@ func TestJSONDisruptionScan(t *testing.T) {
 			wantStatus   int
 			wantBody     string
 		}{
-			{"both capabilities reach the handler", []string{ComponentReadinessCapability, DisruptionScanCapability}, http.StatusOK, `"status":"no_qualifying_change"`},
+			{"the scan capability reaches the handler", []string{DisruptionScanCapability}, http.StatusOK, `"status":"no_qualifying_change"`},
 			{"component readiness alone is not enough", []string{ComponentReadinessCapability}, http.StatusNotImplemented, "not capable"},
 			{"capability missing is unsupported", nil, http.StatusNotImplemented, "not capable"},
 			{"other capabilities are not enough", []string{LocalDBCapability}, http.StatusNotImplemented, "not capable"},
@@ -221,8 +221,6 @@ func TestDisruptionScanCapability(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			// The test server has neither BigQuery nor a data provider, so grant component_readiness
-			// to isolate the disruption scan capability.
 			s := &Server{}
 			if tt.scanner != nil {
 				s.SetDisruptionScanner(tt.scanner)
@@ -230,7 +228,6 @@ func TestDisruptionScanCapability(t *testing.T) {
 			s.determineCapabilities()
 			assert.Equal(t, tt.wantCap, slices.Contains(s.capabilities, DisruptionScanCapability))
 
-			s.capabilities = append(s.capabilities, ComponentReadinessCapability)
 			route := s.requireCapabilities(disruptionScanCapabilities, s.jsonDisruptionScan)
 			rec := httptest.NewRecorder()
 			route(rec, httptest.NewRequest(http.MethodGet, disruptionScanPath, nil))

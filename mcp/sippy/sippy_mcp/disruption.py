@@ -1,8 +1,7 @@
 """Disruption scan toolset for the Sippy MCP server.
 
-Read-only access to Sippy's disruption percentile scan (GET /api/disruption/scan), which flags the
-series the DisruptionRegression* alerts would flag plus 7-day and 14-days-ago triggers. Built on the
-shared client in client.py.
+Access to Sippy's disruption percentile scan, which flags the series the DisruptionRegression*
+alerts would flag plus 7-day and 14-days-ago triggers. Read-only by default.
 """
 
 from __future__ import annotations
@@ -13,7 +12,7 @@ from typing import Any
 
 from fastmcp import FastMCP
 
-from sippy_mcp.client import SippyClient, ToolFailure, decode_json, invalid, tool_result
+from sippy_mcp.client import SippyClient, ToolFailure, decode_json, invalid, tool_result, validate_acting_for
 
 SCAN_PATH = "/api/disruption/scan"
 DEFAULT_SERIES_LIMIT = 50
@@ -79,7 +78,7 @@ def summarize_scan(raw: Any, limit: int) -> dict[str, Any]:
 
 
 class DisruptionScanService:
-    """Read-only disruption scan tools."""
+    """Read-only scan tools with opt-in reconciliation when the capability is advertised."""
 
     def __init__(self, client: SippyClient) -> None:
         self._client = client
@@ -109,7 +108,7 @@ class DisruptionScanService:
 
     @tool_result
     async def run_disruption_scan(
-        self, as_of: str, release: str | None = None, limit: int = DEFAULT_SERIES_LIMIT
+        self, as_of: str, release: str | None = None, limit: int = DEFAULT_SERIES_LIMIT,
     ) -> dict[str, Any]:
         """Evaluate the disruption scan for a past report date (GET /api/disruption/scan?as_of=...).
 
@@ -127,9 +126,40 @@ class DisruptionScanService:
             query["release"] = release
         return await self._scan(query, validate_limit(limit))
 
+    @tool_result
+    async def run_disruption_scan_with_episodes(
+        self, as_of: str | None, release: str | None = None, limit: int = DEFAULT_SERIES_LIMIT,
+        update_episodes: bool = False, acting_for: str | None = None,
+    ) -> dict[str, Any]:
+        """Replay a disruption report (GET /api/disruption/scan?as_of=...), without side effects by default.
 
-def register_tools(server: FastMCP, client: SippyClient) -> None:
+        as_of: report date in YYYY-MM-DD format. For ordinary replays, optional release filters one
+        release and limit caps returned series (1 to 500, default 50).
+        update_episodes: use POST to write episodes for the current report only (use its date or
+        null for as_of), without a release filter. Supply acting_for from the authenticated consumer
+        context. The result then contains processed report dates and links instead of a scan summary.
+        """
+        if not update_episodes:
+            if as_of is None:
+                raise invalid("as_of must be a date in YYYY-MM-DD format")
+            return await self.run_disruption_scan(as_of, release, limit)
+        if release is not None:
+            raise invalid("episode updates cannot be restricted to a single release")
+        response = await self._client.send(
+            "POST", SCAN_PATH, validate_acting_for(acting_for), subject="disruption episodes",
+            query={"as_of": validate_as_of(as_of)} if as_of is not None else None,
+        )
+        result = decode_json(response)
+        if not isinstance(result, dict) or "processed_report_dates" not in result:
+            raise ToolFailure("upstream_error", "Sippy returned an unexpected episode update response")
+        return result
+
+
+def register_tools(server: FastMCP, client: SippyClient, episode_updates: bool = False) -> None:
     """Register the disruption tools; each tool's name, docstring, and signature come from its method."""
     service = DisruptionScanService(client)
-    for tool in (service.get_disruption_scan, service.run_disruption_scan):
-        server.tool(tool)
+    server.tool(service.get_disruption_scan)
+    if episode_updates:
+        server.tool(service.run_disruption_scan_with_episodes, name="run_disruption_scan")
+    else:
+        server.tool(service.run_disruption_scan)

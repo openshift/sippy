@@ -1,0 +1,256 @@
+package e2e
+
+import (
+	"context"
+	"encoding/json"
+	"fmt"
+	"net/http"
+	"net/http/httptest"
+	"strings"
+	"testing"
+	"time"
+
+	"cloud.google.com/go/civil"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+	"k8s.io/apimachinery/pkg/util/sets"
+
+	"github.com/openshift/sippy/pkg/disruptionepisodes"
+	"github.com/openshift/sippy/pkg/disruptionscan"
+	"github.com/openshift/sippy/pkg/sippyserver"
+	"github.com/openshift/sippy/test/e2e/util"
+)
+
+// episodePath is the public collection route under test.
+const episodePath = "/api/disruption/episodes"
+
+// TestDisruptionEpisodesRequireCapability verifies all routes (including forced scan) are disabled on a public server.
+func TestDisruptionEpisodesRequireCapability(t *testing.T) {
+	if disruptionScanEnabled(t) {
+		t.Skip("the remote e2e server serves disruption scans")
+	}
+	for _, route := range []struct{ method, path string }{
+		{http.MethodGet, episodePath}, {http.MethodGet, episodePath + "/1"},
+		{http.MethodPatch, episodePath + "/1"}, {http.MethodPost, episodePath + "/1/investigations"},
+		{http.MethodPost, "/api/disruption/scan"},
+	} {
+		status, body, err := util.SippyRequestWithHeaders(route.method, route.path, nil, nil)
+		require.NoError(t, err)
+		assert.Equal(t, http.StatusNotImplemented, status, "%s %s: %s", route.method, route.path, body)
+	}
+	var endpoints []struct{ Path string }
+	require.NoError(t, util.SippyGet("/api", &endpoints))
+	for _, endpoint := range endpoints {
+		assert.False(t, strings.HasPrefix(endpoint.Path, episodePath))
+	}
+}
+
+// episodeReports supplies deterministic report dates to exercise the real REST router and PostgreSQL.
+type episodeReports struct {
+	latest  civil.Date
+	reports map[civil.Date]disruptionscan.EpisodeReport
+	read    []civil.Date
+}
+
+// Scan serves a side-effect-free historical GET from the same fixtures as the report source.
+func (source *episodeReports) Scan(_ context.Context, req disruptionscan.Request) (disruptionscan.Scan, error) {
+	date := source.latest
+	if req.AsOf != nil {
+		date = *req.AsOf
+	}
+	scan := source.reports[date].Scan
+	scan.Replay = req.AsOf != nil
+	return scan, nil
+}
+
+// EpisodeSettings supplies short thresholds so the fixture can exercise the full lifecycle.
+func (source *episodeReports) EpisodeSettings() disruptionscan.EpisodeConfig {
+	return disruptionscan.EpisodeConfig{RecoveryReports: 2, ReopenDeltaSeconds: 5, ReopenSeverityDelta: 1}
+}
+
+// EpisodeScans records the actual order of date evaluation, independent of the store checkpoint.
+func (source *episodeReports) EpisodeScans(context.Context) (civil.Date, func(context.Context, civil.Date) (disruptionscan.EpisodeReport, error), error) {
+	return source.latest, func(_ context.Context, date civil.Date) (disruptionscan.EpisodeReport, error) {
+		source.read = append(source.read, date)
+		return source.reports[date], nil
+	}, nil
+}
+
+// TestDisruptionEpisodesRoundTrip verifies enabled endpoints without requiring BigQuery credentials.
+func TestDisruptionEpisodesRoundTrip(t *testing.T) {
+	t.Setenv("DEV_MODE", "0")
+	database := util.CreateE2EPostgresConnection(t)
+	store := disruptionepisodes.NewStore(database.DB)
+	var count int64
+	require.NoError(t, database.DB.Table("disruption_scan_runs").Count(&count).Error)
+	require.Zero(t, count, "requires a test database without processed disruption scan reports")
+	t.Cleanup(func() {
+		for _, statement := range []string{
+			"DELETE FROM disruption_investigations", "DELETE FROM disruption_episode_snapshots",
+			"DELETE FROM disruption_episodes", "DELETE FROM disruption_scan_runs",
+		} {
+			assert.NoError(t, database.DB.Exec(statement).Error)
+		}
+	})
+
+	begin := civil.DateOf(time.Now().UTC()).AddDays(-15)
+	key := disruptionscan.EpisodeKey{Release: "9.98", SeriesKey: disruptionscan.SeriesKey{
+		BackendName: "ingress", Platform: "aws", Architecture: "amd64", Topology: "ha", Network: "ovn",
+		IPMode: "ipv4", UpgradeType: "minor", MasterNodesUpdated: "Y", FeatureSet: "default",
+	}}
+	otherKey := key
+	otherKey.FeatureSet = "techpreview"
+	report := func(offset int, freshness disruptionscan.FreshnessState, qualifies, assessable, ga bool) disruptionscan.EpisodeReport {
+		date := begin.AddDays(offset)
+		result := disruptionscan.EpisodeReport{
+			Scan: disruptionscan.Scan{
+				Provenance: disruptionscan.Provenance{ReportDate: &date, GeneratedAt: date.In(time.UTC)},
+				Releases:   []disruptionscan.Release{{Release: key.Release, Freshness: disruptionscan.Freshness{State: freshness}}},
+			},
+		}
+		if ga {
+			result.GA = sets.New(key.Release)
+		}
+		if assessable {
+			result.Quiet = sets.New(key, otherKey)
+		}
+		if qualifies {
+			for index, identity := range []disruptionscan.EpisodeKey{key, otherKey} {
+				severity := float64(5 - index)
+				result.Scan.Series = append(result.Scan.Series, disruptionscan.Series{
+					Release: identity.Release, SeriesKey: identity.SeriesKey, ReportDate: date,
+					Severity: severity, Matches: []disruptionscan.RuleMatch{{Rule: "prev-ga", DeltaSeconds: severity}},
+				})
+			}
+		}
+		return result
+	}
+	reports := &episodeReports{latest: begin, reports: map[civil.Date]disruptionscan.EpisodeReport{}}
+	for index, fixture := range []disruptionscan.EpisodeReport{
+		report(0, disruptionscan.FreshnessFresh, true, false, false),
+		report(1, disruptionscan.FreshnessFresh, false, true, false),
+		report(2, disruptionscan.FreshnessStale, false, true, false),
+		report(3, disruptionscan.FreshnessMissing, false, false, false),
+		report(4, disruptionscan.FreshnessIncomplete, true, false, false),
+		report(5, disruptionscan.FreshnessFresh, false, false, false),
+		report(6, disruptionscan.FreshnessFresh, false, true, false),
+		report(7, disruptionscan.FreshnessFresh, true, false, false),
+		report(8, disruptionscan.FreshnessFresh, true, false, false),
+		report(9, disruptionscan.FreshnessFresh, true, false, false),
+		report(10, "", false, false, true),
+	} {
+		reports.reports[begin.AddDays(index)] = fixture
+	}
+	server := sippyserver.NewServer(sippyserver.ModeOpenShift, "", "", nil, nil, nil, nil, database,
+		nil, "", nil, nil, nil, nil, 0, 0, nil, nil, true, nil, []string{util.TrustedDelegator})
+	server.SetDisruptionScanner(reports)
+	handler := server.Handler()
+	call := func(method, path, body, actor, actingFor string, status int, into any) {
+		t.Helper()
+		request := httptest.NewRequest(method, path, strings.NewReader(body))
+		request.Header.Set(util.ForwardedUserHeader, actor)
+		request.Header.Set(util.ActingForHeader, actingFor)
+		response := httptest.NewRecorder()
+		handler.ServeHTTP(response, request)
+		require.Equal(t, status, response.Code, "%s %s: %s", method, path, response.Body.String())
+		if into != nil {
+			require.NoError(t, json.Unmarshal(response.Body.Bytes(), into))
+		}
+	}
+
+	var run disruptionepisodes.RunResult
+	call(http.MethodPost, "/api/disruption/scan", "", util.TrustedDelegator, "jane", http.StatusOK, &run)
+	require.Equal(t, []civil.Date{begin}, run.Processed)
+	call(http.MethodPost, "/api/disruption/scan", "", "jane", "", http.StatusOK, &run)
+	require.Empty(t, run.Processed)
+	require.Equal(t, []civil.Date{begin}, reports.read, "processed dates do not get evaluated again")
+	var list struct {
+		Episodes []disruptionepisodes.Episode
+		Links    disruptionscan.Links
+	}
+	call(http.MethodGet, episodePath+"?release=9.98&backend=ingress&state=open&limit=1&needs_investigation=true", "", "", "", http.StatusOK, &list)
+	require.Len(t, list.Episodes, 1)
+	assert.Equal(t, key, list.Episodes[0].EpisodeKey)
+	require.Len(t, list.Episodes[0].Latest.Data.Matches, 1)
+	assert.Equal(t, 5.0, list.Episodes[0].Latest.Data.Matches[0].DeltaSeconds)
+	assert.Contains(t, list.Links["next"], "offset=1")
+	id := list.Episodes[0].ID
+	path := fmt.Sprintf("%s/%d", episodePath, id)
+	call(http.MethodGet, list.Links["next"], "", "", "", http.StatusOK, &list)
+	require.Len(t, list.Episodes, 1)
+	assert.Equal(t, otherKey, list.Episodes[0].EpisodeKey)
+	call(http.MethodGet, episodePath+"?state=unknown", "", "", "", http.StatusBadRequest, nil)
+	call(http.MethodGet, episodePath+"/bad-id", "", "", "", http.StatusBadRequest, nil)
+	call(http.MethodGet, episodePath+"/9999999", "", "", "", http.StatusNotFound, nil)
+	call(http.MethodPatch, path, `{"state":"fix_pending"}`, "jane", "", http.StatusBadRequest, nil)
+	call(http.MethodPatch, path, `{"state":"filed"}`, "", "spoof", http.StatusUnauthorized, nil)
+	call(http.MethodPatch, path, `{"state":"filed"}`, util.TrustedDelegator, "", http.StatusBadRequest, nil)
+
+	const evidence = `{"verdict":"noise","summary":"Checked history","request_id":"chai-request-7","payload":{"rows":[1,2]}}`
+	call(http.MethodPost, path+"/investigations", evidence, util.TrustedDelegator, "jane", http.StatusOK, nil)
+	call(http.MethodGet, episodePath+"?release=9.98&state=investigated&verdict=noise&backend=ingress", "", "", "", http.StatusOK, &list)
+	require.Len(t, list.Episodes, 1)
+	assert.Equal(t, id, list.Episodes[0].ID)
+	var detail struct {
+		disruptionepisodes.Detail
+		Links disruptionscan.Links
+	}
+	call(http.MethodGet, path, "", "", "", http.StatusOK, &detail)
+	require.Len(t, detail.Snapshots, 1)
+	require.NotNil(t, detail.Snapshots[0].Evidence)
+	assert.Equal(t, begin, detail.Snapshots[0].Evidence.Data.ReportDate)
+	require.Len(t, detail.Investigations, 1)
+	assert.Equal(t, "jane", detail.Investigations[0].Actor)
+	assert.Equal(t, "chai-request-7", detail.Investigations[0].RequestID)
+	assert.Empty(t, detail.Investigations[0].JiraLink)
+	assert.JSONEq(t, `{"rows":[1,2]}`, string(detail.Investigations[0].Payload.Data))
+	assert.Equal(t, path+"/investigations", detail.Links["record_investigation"])
+
+	reports.latest = begin.AddDays(5)
+	call(http.MethodGet, "/api/disruption/scan?as_of="+begin.String(), "", "", "", http.StatusOK, nil)
+	call(http.MethodPost, "/api/disruption/scan?as_of="+begin.String(), "", "jane", "", http.StatusBadRequest, nil)
+	call(http.MethodPost, "/api/disruption/scan", "", "jane", "", http.StatusConflict, nil)
+	processed, err := store.Run(t.Context(), reports, false, nil, "daily")
+	require.NoError(t, err)
+	require.Equal(t, []civil.Date{begin.AddDays(1), begin.AddDays(2), begin.AddDays(3), begin.AddDays(4), begin.AddDays(5)}, processed.Processed)
+	applied, err := store.ApplyReport(t.Context(), reports.reports[begin], reports.EpisodeSettings(), "daily", "daily")
+	require.NoError(t, err)
+	assert.False(t, applied, "even a direct replay cannot rewrite processed dates")
+	call(http.MethodGet, path, "", "", "", http.StatusOK, &detail)
+	assert.Equal(t, disruptionepisodes.Investigated, detail.State)
+	assert.Equal(t, 1, detail.RecoveryCount, "unavailable reports neither recover nor reset")
+	require.Len(t, detail.Snapshots, 6)
+	assert.Equal(t, begin.AddDays(5), detail.Snapshots[0].ReportDate.Date)
+
+	advance := func(offset int) {
+		t.Helper()
+		reports.latest = begin.AddDays(offset)
+		result, err := store.Run(t.Context(), reports, false, nil, "daily")
+		require.NoError(t, err)
+		require.Equal(t, []civil.Date{reports.latest}, result.Processed)
+		detail.Detail = disruptionepisodes.Detail{}
+		call(http.MethodGet, path, "", "", "", http.StatusOK, &detail)
+	}
+	advance(6)
+	assert.Equal(t, disruptionepisodes.Recovered, detail.State)
+	advance(7)
+	assert.Equal(t, disruptionepisodes.Open, detail.State)
+	call(http.MethodPatch, path, fmt.Sprintf(`{"state":"fix_pending","recheck_after":%q,"jira_link":"TRT-3169"}`, begin.AddDays(9)), util.TrustedDelegator, "jane", http.StatusOK, nil)
+	advance(8)
+	assert.Equal(t, disruptionepisodes.FixPending, detail.State)
+	require.NotNil(t, detail.RecheckAfter)
+	assert.Equal(t, begin.AddDays(9), detail.RecheckAfter.Date)
+	assert.Equal(t, "TRT-3169", detail.JiraLink)
+	advance(9)
+	assert.Equal(t, disruptionepisodes.Open, detail.State)
+	assert.Nil(t, detail.RecheckAfter)
+	active, err := store.Active(t.Context())
+	require.NoError(t, err)
+	require.Len(t, active, 2)
+	advance(10)
+	assert.Equal(t, disruptionepisodes.Recovered, detail.State)
+	assert.Equal(t, disruptionepisodes.ReleaseGA, detail.CloseReason)
+	active, err = store.Active(t.Context())
+	require.NoError(t, err)
+	assert.Empty(t, active)
+}

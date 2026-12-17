@@ -65,7 +65,7 @@ validated strictly (no type coercion), and mutations are never retried.
 
 ### Disruption
 
-Read-only tools over Sippy's disruption percentile scan; see
+Tools over Sippy's disruption percentile scan; see
 [pkg/api/README.md](../../pkg/api/README.md#disruption-scan). Only authenticated Sippy serves the
 scan (`--disruption-scan-config`). The flag does not enforce authentication, so set it only on
 deployments protected by authentication, such as an authenticating proxy, because uncached scans
@@ -85,6 +85,22 @@ in `coverage.overflow_gaps`. Series a rule cannot match because a report it hold
 row but no baseline row are counted per rule in `coverage.held_baseline_gaps`. Such partial gaps do not make the release incomplete. A release is `incomplete` when no series
 joins a baseline the rules use. The one exception is a release that first reported after the
 days-ago baseline date, which has no days-ago row to join yet.
+
+With `update_episodes=true`, `run_disruption_scan` instead calls `POST /api/disruption/scan`.
+Supply `acting_for` and the current `as_of` (or `null` for the current report date), and omit
+`release`. This mode returns the processed dates and links instead of a scan summary. Older dates
+cannot update episodes.
+
+At startup, MCP discovers Sippy's capabilities from `/api/capabilities`. Episode tools are advertised
+only with `disruption_scan` and `local_db`. Mutations, including the forced scan mode, additionally
+require `write_endpoints`. Restart MCP if capabilities change or discovery failed at startup.
+
+| Tool | REST mapping | Notes |
+| --- | --- | --- |
+| `list_disruption_episodes` | `GET /api/disruption/episodes` | Exact `release`, `state`, `verdict`, and `backend` filters. Use `needs_investigation=true` for open episodes ordered by latest severity. |
+| `get_disruption_episode` | `GET /api/disruption/episodes/{id}` | Includes snapshots and investigations. |
+| `record_disruption_investigation` | `POST /api/disruption/episodes/{id}/investigations` | Requires `acting_for`, `verdict`, `summary`, and JSON `payload`. Optional `jira_link` and `request_id`. |
+| `update_disruption_episode` | `PATCH /api/disruption/episodes/{id}` | Requires `acting_for`. Updates `state`, `recheck_after`, or `jira_link`. |
 
 ### Error codes
 

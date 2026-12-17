@@ -322,6 +322,11 @@ func Deltas(cfg Config, plan Plan, in Input, kind BaselineKind) map[DeltaKey]Del
 // Evaluate applies the configured rules to the input for a plan. It has no side effects, which is
 // what makes as_of replay safe.
 func Evaluate(cfg Config, plan Plan, in Input, now time.Time) Scan {
+	return evaluatePlan(cfg, plan, in, now, nil)
+}
+
+// evaluatePlan optionally captures per-series recovery evidence without changing the scan response.
+func evaluatePlan(cfg Config, plan Plan, in Input, now time.Time, quiet sets.Set[EpisodeKey]) Scan {
 	scan := Scan{
 		Provenance: Provenance{Replay: plan.Replay, GeneratedAt: now.UTC()},
 		Config:     cfg,
@@ -345,7 +350,7 @@ func Evaluate(cfg Config, plan Plan, in Input, now time.Time) Scan {
 		byRelease[rs.Release] = append(byRelease[rs.Release], rs)
 	}
 	for _, release := range plan.Releases {
-		rel, qualifying := ix.evaluateRelease(release, byRelease[release], now)
+		rel, qualifying := ix.evaluateRelease(release, byRelease[release], now, quiet)
 		scan.Releases = append(scan.Releases, rel)
 		scan.Series = append(scan.Series, qualifying...)
 	}
@@ -360,7 +365,7 @@ func Evaluate(cfg Config, plan Plan, in Input, now time.Time) Scan {
 
 // evaluateRelease evaluates one scanned release's series and returns the release's coverage,
 // freshness and status along with its qualifying series.
-func (ix *rowIndex) evaluateRelease(release string, series []releaseSeries, now time.Time) (Release, []Series) {
+func (ix *rowIndex) evaluateRelease(release string, series []releaseSeries, now time.Time, quiet sets.Set[EpisodeKey]) (Release, []Series) {
 	rel := Release{Release: release}
 	var qualifying []Series
 	for _, rs := range series {
@@ -375,6 +380,8 @@ func (ix *rowIndex) evaluateRelease(release string, series []releaseSeries, now 
 		if out.qualifying {
 			rel.Coverage.Qualifying++
 			qualifying = append(qualifying, out.series)
+		} else if quiet != nil && ix.confirmedQuiet(rs) {
+			quiet.Insert(EpisodeKey{Release: rs.Release, SeriesKey: rs.Key})
 		}
 	}
 	counts := ix.countSeries(series)
@@ -388,6 +395,35 @@ func (ix *rowIndex) evaluateRelease(release string, series []releaseSeries, now 
 	rel.Freshness = ix.freshness(release, counts, now)
 	rel.Status = releaseStatus(rel)
 	return rel, qualifying
+}
+
+// confirmedQuiet requires current evidence for every rule. A held rule can be
+// ruled out by any assessable interval below threshold, but not by missing data.
+func (ix *rowIndex) confirmedQuiet(series releaseSeries) bool {
+	if ix.cfg.excludesBackend(series.Key.BackendName) {
+		return false
+	}
+	for _, rule := range ix.cfg.Rules {
+		threshold := rule.threshold(series.Key.Platform)
+		below := false
+		for offset := 0; offset < rule.HoldReports; offset++ {
+			comparison, found := ix.ruleComparison(series, ix.plan.ReportDate.AddDays(-offset), rule)
+			if !found || comparison.current.Relevance < ix.cfg.Filters.MinRelevance {
+				if offset == 0 {
+					return false
+				}
+				continue
+			}
+			if comparison.seconds(rule.Percentile) < threshold {
+				below = true
+				break
+			}
+		}
+		if !below {
+			return false
+		}
+	}
+	return len(ix.cfg.Rules) > 0
 }
 
 // skippedRelease reports a tracked release the plan does not evaluate on the report date.

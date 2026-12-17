@@ -710,7 +710,7 @@ logic use canonical filter definitions from
 
 Endpoint: `/api/disruption/scan`
 
-Read-only scan of V5 disruption percentiles against the alert-parity rules, for every release with
+`GET` is a read-only scan of V5 disruption percentiles against the alert-parity rules, for every release with
 the `disruptionTracking` capability that is in development on the report date. Served only when
 `sippy serve` runs with `--disruption-scan-config` and BigQuery (`501` otherwise); see
 [config/README.md](../../config/README.md#disruption-scan). Computed scans are cached; a cached
@@ -742,6 +742,44 @@ previous GA baseline is the highest version. Field meanings are documented on th
 |---------|--------|-------------|
 | as_of   | String | Report date to replay (`YYYY-MM-DD`), with no side effects. Future dates return `400`. |
 | release | String | Scan only this release. A release without the `disruptionTracking` capability returns `400`. |
+
+### Update episodes from the current report
+
+`POST /api/disruption/scan` forces reconciliation of the latest all-release report. An optional
+`as_of` must equal the current report date, otherwise the request returns `400`. `release` is not
+supported. This endpoint bypasses the read-only scan cache. The response contains `report_date`,
+`processed_report_dates`, and links. An already-processed date returns an empty processed list and
+changes nothing. If catch-up is needed, the endpoint returns `409`; the daily command must process
+the intervening dates. Historical `GET` replays never change episodes.
+
+## Disruption Episodes
+
+Episode routes require `disruption_scan` and `local_db`; writes also require `write_endpoints`
+and authentication. For trusted delegates, mutations require `X-Acting-For` and record the effective user.
+Unsupported routes return `501` and are omitted from `/api` discovery.
+
+| Method and path | Response |
+| --- | --- |
+| `GET /api/disruption/episodes` | `episodes` array with latest qualifying evidence, state, and links, plus collection links. |
+| `GET /api/disruption/episodes/{id}` | An episode with `snapshots` (newest report date first), `investigations` (newest submission first), and links. |
+| `POST /api/disruption/episodes/{id}/investigations` | The recorded investigation, with a link to its episode. |
+| `PATCH /api/disruption/episodes/{id}` | The `id` and links to the updated episode. |
+
+Lists take exact-match `release`, `state`, `verdict` (latest investigation), and `backend` filters.
+`needs_investigation=true` further restricts the list to `open` episodes. Results sort by descending
+`latest_severity`, then ascending `id`. `limit` defaults to 100 (maximum 500), and `offset` defaults
+to zero. Follow `links.next` to fetch the next page with the same filters.
+
+An investigation requires `verdict`, `summary`, and a non-null `payload` (any JSON value).
+`request_id` is an optional caller run identifier for correlation, not an idempotency key.
+`jira_link` is optional and accepts a Jira issue key or an absolute HTTP(S) URL. An investigation
+acknowledges an `open` episode as `investigated`; it does not automatically change other states.
+
+The partial update accepts `state`, `recheck_after`, and `jira_link`. States are `open`,
+`investigated`, `filed`, `fix_pending`, `recovered`, and `dismissed`. Entering `fix_pending`
+requires a `recheck_after` UTC report date (`YYYY-MM-DD`). Send `"jira_link": ""` to clear
+the association. An episode with `close_reason: "release_ga"` cannot change state.
+Malformed input returns `400`; a missing episode returns `404`.
 
 ## Component Readiness Test Details
 
