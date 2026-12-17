@@ -340,7 +340,10 @@ def test_http_attributes_each_request_and_uses_only_the_service_token(mcp_http, 
 @pytest.mark.parametrize(
     "principal, acting_for, code",
     [(_ALICE, _BOB, "forbidden"), (_ALICE, None, "forbidden"), (_CHAI.upper(), _BOB, "forbidden"),
-     (_CHAI, None, "invalid_input"), (_CHAI, "", "invalid_input"), (_CHAI, "bob\nx: y", "invalid_input")],
+     (_CHAI, None, "invalid_input"), (_CHAI, "", "invalid_input"), (_CHAI, "   ", "invalid_input"),
+     (_CHAI, "a" * 257, "invalid_input"), (_CHAI, "bob\nx: y", "invalid_input"),
+     (_CHAI, "bob\x00", "invalid_input"), (_CHAI, "\u674e", "invalid_input"),
+     (_CHAI, "jos\u00e9@example.com", "invalid_input")],
 )
 def test_http_rejects_unauthorized_or_invalid_delegation(mcp_http, fake, principal, acting_for, code):
     result = _call_http_tool(mcp_http, principal, "delete_triage", {"triage_id": 1, "acting_for": acting_for})

@@ -20,7 +20,6 @@ from sippy_mcp.client import (
     invalid,
     tool_result,
     unknown_outcome_hint,
-    validate_acting_for,
     validate_id,
 )
 
@@ -178,19 +177,18 @@ class TriageService:
     def __init__(self, client: SippyClient) -> None:
         self.client = client
 
-    async def _send(self, method: str, path: str, acting_for: str | None, *, triage_id: int | None = None, **kwargs: Any) -> HTTPResponse:
+    async def _send(self, method: str, path: str, *, triage_id: int | None = None, **kwargs: Any) -> HTTPResponse:
         return await self.client.send(
             method,
             path,
-            acting_for,
             subject=_SUBJECT,
             not_found=f"triage {triage_id} not found" if triage_id else None,
             details={"triage_id": triage_id},
             **kwargs,
         )
 
-    async def _fetch(self, triage_id: int, acting_for: str | None = None) -> dict[str, Any]:
-        response = await self._send("GET", f"{TRIAGES_PATH}/{triage_id}", acting_for, triage_id=triage_id)
+    async def _fetch(self, triage_id: int) -> dict[str, Any]:
+        response = await self._send("GET", f"{TRIAGES_PATH}/{triage_id}", triage_id=triage_id)
         raw = decode_json(response)
         if not isinstance(raw, dict) or raw.get("id") != triage_id:
             raise ToolFailure("upstream_error", "Sippy returned an unexpected triage record", triage_id=triage_id)
@@ -242,7 +240,7 @@ class TriageService:
 
         # Sippy's list endpoint has no paging or server-side filters beyond view and include_archived,
         # so the listing is fetched (bounded by MAX_RESPONSE_BYTES) and filtered here.
-        raw = decode_json(await self._send("GET", TRIAGES_PATH, None, query=query or None))
+        raw = decode_json(await self._send("GET", TRIAGES_PATH, query=query or None))
         if raw is None:
             raw = []
         if not isinstance(raw, list):
@@ -298,15 +296,13 @@ class TriageService:
 
         acting_for: only for trusted delegators. Omit to act as the authenticated caller.
         """
-        if acting_for is not None:
-            acting_for = validate_acting_for(acting_for)
         body: dict[str, Any] = {"url": validate_url(url), "type": validate_type(type)}
         if description is not None:
             body["description"] = validate_description(description)
         ids = validate_id_list(regression_ids, "regression_ids") if regression_ids is not None else []
         body["regressions"] = [{"id": i} for i in ids]
 
-        response = await self._send("POST", TRIAGES_PATH, acting_for, body=body)
+        response = await self._send("POST", TRIAGES_PATH, body=body)
         try:
             created = decode_json(response)
         except ToolFailure:
@@ -343,8 +339,6 @@ class TriageService:
 
         acting_for: only for trusted delegators. Omit to act as the authenticated caller.
         """
-        if acting_for is not None:
-            acting_for = validate_acting_for(acting_for)
         triage_id = validate_id(triage_id, "triage_id")
         if not isinstance(clear_resolved, bool):
             raise invalid("clear_resolved must be a boolean")
@@ -367,7 +361,7 @@ class TriageService:
             raise invalid("no changes requested; supply at least one field to update")
 
         # Sippy's PUT replaces the whole record, so start from the complete current record.
-        current = await self._fetch(triage_id, acting_for)
+        current = await self._fetch(triage_id)
         current_ids = _regression_ids(current)
         already_linked = sorted(set(add) & set(current_ids))
         if already_linked:
@@ -387,7 +381,7 @@ class TriageService:
         elif clear_resolved:
             body["resolved"] = dict(_UNRESOLVED)
 
-        response = await self._send("PUT", f"{TRIAGES_PATH}/{triage_id}", acting_for, triage_id=triage_id, body=body)
+        response = await self._send("PUT", f"{TRIAGES_PATH}/{triage_id}", triage_id=triage_id, body=body)
         try:
             updated = decode_json(response)
         except ToolFailure:
@@ -415,10 +409,8 @@ class TriageService:
 
         acting_for: only for trusted delegators. Omit to act as the authenticated caller.
         """
-        if acting_for is not None:
-            acting_for = validate_acting_for(acting_for)
         triage_id = validate_id(triage_id, "triage_id")
-        await self._send("DELETE", f"{TRIAGES_PATH}/{triage_id}", acting_for, triage_id=triage_id)
+        await self._send("DELETE", f"{TRIAGES_PATH}/{triage_id}", triage_id=triage_id)
         return {"deleted": True, "triage_id": triage_id}
 
 

@@ -215,12 +215,14 @@ class SippyClient:
         self,
         method: str,
         path: str,
-        acting_for: str | None = None,
         *,
         body: dict[str, Any] | None = None,
         query: dict[str, str] | None = None,
     ) -> HTTPResponse:
-        """Send a request, using the authenticated tool identity in preference to an explicit user."""
+        """Send a request only when the tool middleware has bound an effective identity."""
+        identity = request_identity.get()
+        if not identity:
+            raise ToolFailure("unauthenticated", "Authenticated caller identity required")
         token = read_token(self.config.token_file)
         url = self.config.api_url + path
         if query:
@@ -228,10 +230,8 @@ class SippyClient:
         headers = {
             "Accept": "application/json",
             "Authorization": f"Bearer {token}",
+            "X-Acting-For": identity,
         }
-        acting_for = request_identity.get() or acting_for
-        if acting_for is not None:
-            headers["X-Acting-For"] = acting_for
         data = None
         if body is not None:
             headers["Content-Type"] = "application/json"
@@ -243,7 +243,6 @@ class SippyClient:
         self,
         method: str,
         path: str,
-        acting_for: str | None = None,
         *,
         subject: str,
         not_found: str | None = None,
@@ -261,7 +260,7 @@ class SippyClient:
         mutation = method not in _SAFE_METHODS
         extra = dict(details or {})
         try:
-            response = await self.request(method, path, acting_for, body=body, query=query)
+            response = await self.request(method, path, body=body, query=query)
         except TransportError as e:
             message = f"No response from Sippy to {method} {path} ({e})"
             if mutation:

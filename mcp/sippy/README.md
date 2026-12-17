@@ -21,31 +21,16 @@ Every request must have one valid proxy-set `X-Forwarded-User`; the MCP does not
 itself. `/healthz` is exempt. HTTP is stateless and resolves identity per request.
 
 The MCP calls Sippy with **only its own service-account bearer token**, never the caller's token.
-It sets `X-Acting-For` to the authenticated caller for both reads and writes. The MCP ignores an
-incoming `X-Acting-For` header. Sippy honors the outbound header because its only production
-`--trusted-delegator` is the MCP service account (see [Sippy config](../../config/README.md#trusted-delegators)).
+It sets `X-Acting-For` to the effective caller for both reads and writes and refuses to call Sippy
+without a caller identity. The MCP ignores an incoming `X-Acting-For` header. Sippy honors the
+outbound header because its only production `--trusted-delegator` is the MCP service account
+(see [Sippy config](../../config/README.md#trusted-delegators)).
 
 Direct users omit `acting_for`. On mutating tools only, a caller whose authenticated principal
 exactly matches `SIPPY_MCP_TRUSTED_DELEGATORS` (such as Chai) may supply `acting_for` to override
 attribution. If omitted, the write is attributed to the caller itself. A delegator must supply the
 identity of the user it authenticated in its own code, not let a model or user-supplied text choose
 it. The value must be non-blank printable ASCII of at most 256 characters.
-
-### Deployment handoff (TRT-3146)
-
-- Keep the MCP listener reachable only by the oauth-proxy, preferably over pod loopback. Route
-  clients to the proxy, never directly to the MCP listener. Ensure nothing untrusted in the pod
-  can reach the listener.
-- Configure OpenShift bearer authentication for `/mcp` (the oauth-proxy's `--openshift-delegate-urls`)
-  and authorize both intended users and Chai. Keep `/mcp` outside any authentication bypass. Enable
-  `--pass-user-headers` so the proxy replaces client-supplied `X-Forwarded-User` with the authenticated
-  principal, and leave `--pass-user-bearer-token` disabled.
-- Set `SIPPY_MCP_TRUSTED_DELEGATORS` to Chai's exact `X-Forwarded-User` principal, for example
-  `system:serviceaccount:<chai-namespace>:<chai-service-account>`. Set `SIPPY_MCP_ALLOWED_HOSTS` to the
-  incoming host name if the proxy preserves it.
-- Mount the MCP service-account token for the Sippy API; configure that account as the sole trusted
-  delegator in Sippy. Confirm direct and Chai calls through the deployed proxy, including rejection
-  of forged identity headers and a direct caller's `acting_for` argument.
 
 ## Configuration
 

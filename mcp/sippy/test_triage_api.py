@@ -25,6 +25,7 @@ from sippy_mcp.client import (
     _clean_text,
     _upstream_message,
     read_token,
+    request_identity,
     validate_api_url,
 )
 from sippy_mcp.triage import TriageService
@@ -187,6 +188,16 @@ def fake() -> FakeSippy:
     return FakeSippy()
 
 
+@pytest.fixture
+def bound_identity():
+    """Bind the caller for tests that invoke the service without MCP middleware."""
+    token = request_identity.set("alice")
+    try:
+        yield
+    finally:
+        request_identity.reset(token)
+
+
 class SyncTriageService:
     """Runs each async TriageService tool to completion, so tests read like plain calls."""
 
@@ -197,22 +208,13 @@ class SyncTriageService:
         tool = getattr(self._service, name)
         return lambda *args, **kwargs: anyio.run(functools.partial(tool, *args, **kwargs))
 
-    def create_triage(self, acting_for, url, type, **kwargs):
-        return anyio.run(functools.partial(self._service.create_triage, url, type, acting_for=acting_for, **kwargs))
-
-    def update_triage(self, acting_for, triage_id, **kwargs):
-        return anyio.run(functools.partial(self._service.update_triage, triage_id, acting_for=acting_for, **kwargs))
-
-    def delete_triage(self, acting_for, triage_id):
-        return anyio.run(self._service.delete_triage, triage_id, acting_for)
-
 
 def sync_service(client: SippyClient) -> SyncTriageService:
     return SyncTriageService(TriageService(client))
 
 
 @pytest.fixture
-def service(fake, token_file) -> SyncTriageService:
+def service(fake, token_file, bound_identity) -> SyncTriageService:
     return sync_service(SippyClient(SippyAPIConfig(api_url=API_URL, token_file=token_file), transport=fake))
 
 
@@ -348,24 +350,35 @@ def test_read_token_accepts_bearer_tokens(tmp_path, contents):
 # --- request construction ---------------------------------------------------------------------
 
 
-def test_reads_carry_bearer_token_without_delegated_user(service, fake):
+@pytest.mark.parametrize("method", ["GET", "POST"])
+def test_request_without_bound_identity_is_refused(fake, token_file, method):
+    client = SippyClient(SippyAPIConfig(api_url=API_URL, token_file=token_file), transport=fake)
+
+    with pytest.raises(ToolFailure) as excinfo:
+        anyio.run(client.request, method, "/api/component_readiness/triages")
+
+    assert _error_code(excinfo.value.to_dict()) == "unauthenticated"
+    assert fake.calls == []
+
+
+def test_reads_carry_bearer_token_and_bound_identity(service, fake):
     fake.add_triage(id=5)
     result = service.get_triage(5)
     assert result["triage"]["id"] == 5
     service.list_triages()
     for call in fake.calls:
         assert call["headers"]["Authorization"] == f"Bearer {TOKEN}"
-        assert "X-Acting-For" not in call["headers"]
+        assert call["headers"]["X-Acting-For"] == "alice"
     _assert_no_secret(result)
 
 
-def test_mutations_carry_bearer_token_and_delegated_user(service, fake):
+def test_mutations_carry_bearer_token_and_bound_identity(service, fake):
     fake.add_triage(id=5)
-    result = service.update_triage("  alice@example.com ", 5, description="d")
+    result = service.update_triage(5, description="d")
     assert result["triage"]["description"] == "d"
     for call in fake.calls:
         assert call["headers"]["Authorization"] == f"Bearer {TOKEN}"
-        assert call["headers"]["X-Acting-For"] == "alice@example.com"
+        assert call["headers"]["X-Acting-For"] == "alice"
     _assert_no_secret(result)
 
 
@@ -378,26 +391,10 @@ def test_token_is_reread_for_rotation(service, fake, token_file):
     assert fake.calls[1]["headers"]["Authorization"] == "Bearer rotated-token"
 
 
-def test_missing_token_rejects_without_request(fake, tmp_path):
+def test_missing_token_rejects_without_request(fake, tmp_path, bound_identity):
     svc = sync_service(SippyClient(SippyAPIConfig(api_url=API_URL, token_file=str(tmp_path / "none")), transport=fake))
-    result = svc.create_triage("alice", "https://redhat.atlassian.net/browse/OCPBUGS-9", "product")
+    result = svc.create_triage("https://redhat.atlassian.net/browse/OCPBUGS-9", "product")
     assert _error_code(result) == "configuration_error"
-    assert fake.calls == []
-
-
-@pytest.mark.parametrize(
-    "acting_for", ["", "   ", "a" * 257, "alice\nX-Forwarded-User: admin", "bob\x00", "\u674e", "jos\u00e9@example.com"]
-)
-@pytest.mark.parametrize(
-    "call",
-    [
-        lambda s, a: s.create_triage(a, "https://redhat.atlassian.net/browse/OCPBUGS-9", "product"),
-        lambda s, a: s.update_triage(a, 1, description="x"),
-        lambda s, a: s.delete_triage(a, 1),
-    ],
-)
-def test_invalid_acting_for_is_rejected_before_any_request(service, fake, call: Callable, acting_for):
-    assert _error_code(call(service, acting_for)) == "invalid_input"
     assert fake.calls == []
 
 
@@ -506,7 +503,7 @@ def test_get_invalid_id(service, fake, triage_id):
 
 def test_create_returns_persisted_record_without_extra_requests(service, fake):
     result = service.create_triage(
-        "alice", "https://redhat.atlassian.net/browse/OCPBUGS-9", "product", description="d", regression_ids=[11, 12]
+        "https://redhat.atlassian.net/browse/OCPBUGS-9", "product", description="d", regression_ids=[11, 12]
     )
     assert result["triage"]["regression_ids"] == [11, 12]
     assert result["triage"]["regressions"][0]["test_name"] == "test name 11"
@@ -539,12 +536,12 @@ def test_create_returns_persisted_record_without_extra_requests(service, fake):
     ],
 )
 def test_create_invalid_inputs(service, fake, kwargs):
-    assert _error_code(service.create_triage("alice", **kwargs)) == "invalid_input"
+    assert _error_code(service.create_triage(**kwargs)) == "invalid_input"
     assert fake.calls == []
 
 
 def test_create_upstream_validation_error(service, fake):
-    result = service.create_triage("alice", "https://redhat.atlassian.net/browse/OCPBUGS-9", "product", regression_ids=[99])
+    result = service.create_triage("https://redhat.atlassian.net/browse/OCPBUGS-9", "product", regression_ids=[99])
     assert _error_code(result) == "invalid_input"
     assert "99" in result["error"]["message"]
     assert fake.triages == {}
@@ -565,7 +562,7 @@ def test_create_upstream_validation_error(service, fake):
 )
 def test_create_failures_are_not_replayed(service, fake, failure, code):
     fake.scripted[("POST", "/api/component_readiness/triages")] = [failure]
-    result = service.create_triage("alice", "https://redhat.atlassian.net/browse/OCPBUGS-9", "product")
+    result = service.create_triage("https://redhat.atlassian.net/browse/OCPBUGS-9", "product")
     assert _error_code(result) == code
     assert len(fake.mutations()) == 1, "mutations must never be retried automatically"
     assert "<html>" not in json.dumps(result)
@@ -575,14 +572,14 @@ def test_create_failures_are_not_replayed(service, fake, failure, code):
 def test_create_server_error_says_outcome_may_be_unknown(service, fake):
     fake.scripted[("POST", "/api/component_readiness/triages")] = [_failure(500, "boom")]
     assert "read the triage before retrying" in service.create_triage(
-        "alice", "https://redhat.atlassian.net/browse/OCPBUGS-9", "product"
+        "https://redhat.atlassian.net/browse/OCPBUGS-9", "product"
     )["error"]["message"]
 
 
 @pytest.mark.parametrize("body", [b"<html>ok</html>", b"{}", b"null"])
 def test_create_success_without_id_is_outcome_unknown(service, fake, body):
     fake.scripted[("POST", "/api/component_readiness/triages")] = [HTTPResponse(200, body)]
-    result = service.create_triage("alice", "https://redhat.atlassian.net/browse/OCPBUGS-9", "product")
+    result = service.create_triage("https://redhat.atlassian.net/browse/OCPBUGS-9", "product")
     assert _error_code(result) == "outcome_unknown"
     assert len(fake.mutations()) == 1
 
@@ -597,7 +594,7 @@ def test_update_preserves_omitted_fields_and_regressions(service, fake):
         resolved={"Time": "2026-11-02T03:04:05.123456Z", "Valid": True},
         resolution_reason="jira-progression",
     )
-    result = service.update_triage("alice", 5, description="new description")
+    result = service.update_triage(5, description="new description")
     assert result["changed_fields"] == ["description"]
     assert result["triage"]["regression_ids"] == [11, 12]
 
@@ -621,13 +618,13 @@ def test_update_preserves_omitted_fields_and_regressions(service, fake):
 
 def test_update_clears_description_explicitly(service, fake):
     fake.add_triage(id=5)
-    result = service.update_triage("alice", 5, description="")
+    result = service.update_triage(5, description="")
     assert result["triage"]["description"] == ""
 
 
 def test_update_adds_and_removes_regressions(service, fake):
     fake.add_triage(id=5, regressions=[11, 12])
-    result = service.update_triage("alice", 5, add_regression_ids=[13], remove_regression_ids=[11])
+    result = service.update_triage(5, add_regression_ids=[13], remove_regression_ids=[11])
     assert result["triage"]["regression_ids"] == [12, 13]
     assert result["changed_fields"] == ["regression_ids"]
 
@@ -635,7 +632,7 @@ def test_update_adds_and_removes_regressions(service, fake):
 def test_update_reports_every_changed_field(service, fake):
     fake.add_triage(id=5, regressions=[11])
     result = service.update_triage(
-        "alice", 5, url="https://redhat.atlassian.net/browse/OCPBUGS-2", type="test",
+        5, url="https://redhat.atlassian.net/browse/OCPBUGS-2", type="test",
         resolved="2026-11-03T10:00:00Z", add_regression_ids=[12],
     )
     assert result["changed_fields"] == ["regression_ids", "resolved", "type", "url"]
@@ -643,17 +640,17 @@ def test_update_reports_every_changed_field(service, fake):
 
 def test_update_can_remove_all_regressions_explicitly(service, fake):
     fake.add_triage(id=5, regressions=[11, 12])
-    assert service.update_triage("alice", 5, remove_regression_ids=[11, 12])["triage"]["regression_ids"] == []
+    assert service.update_triage(5, remove_regression_ids=[11, 12])["triage"]["regression_ids"] == []
 
 
 def test_update_resolve_and_unresolve(service, fake):
     fake.add_triage(id=5)
-    resolved = service.update_triage("alice", 5, resolved="2026-11-03T10:00:00+02:00")
+    resolved = service.update_triage(5, resolved="2026-11-03T10:00:00+02:00")
     assert resolved["triage"]["resolved"] == "2026-11-03T08:00:00Z"
     put = [c for c in fake.calls if c["method"] == "PUT"][-1]
     assert put["body"]["resolved"] == {"Time": "2026-11-03T08:00:00Z", "Valid": True}
 
-    cleared = service.update_triage("alice", 5, clear_resolved=True)
+    cleared = service.update_triage(5, clear_resolved=True)
     assert cleared["triage"]["resolved"] is None
     put = [c for c in fake.calls if c["method"] == "PUT"][-1]
     assert put["body"]["resolved"]["Valid"] is False
@@ -680,7 +677,7 @@ def test_update_resolve_and_unresolve(service, fake):
 )
 def test_update_rejects_ambiguous_or_invalid_input(service, fake, kwargs, message):
     fake.add_triage(id=5)
-    result = service.update_triage("alice", 5, **kwargs)
+    result = service.update_triage(5, **kwargs)
     assert _error_code(result) == "invalid_input"
     assert message in result["error"]["message"]
     assert fake.mutations() == []
@@ -695,21 +692,21 @@ def test_update_rejects_ambiguous_or_invalid_input(service, fake, kwargs, messag
 )
 def test_update_rejects_association_changes_that_do_not_apply(service, fake, kwargs, message):
     fake.add_triage(id=5, regressions=[11])
-    result = service.update_triage("alice", 5, **kwargs)
+    result = service.update_triage(5, **kwargs)
     assert _error_code(result) == "invalid_input"
     assert message in result["error"]["message"]
     assert fake.mutations() == []
 
 
 def test_update_not_found(service, fake):
-    assert _error_code(service.update_triage("alice", 77, description="x")) == "not_found"
+    assert _error_code(service.update_triage(77, description="x")) == "not_found"
     assert fake.mutations() == []
 
 
 def test_update_unknown_outcome_is_not_replayed(service, fake):
     fake.add_triage(id=5)
     fake.scripted[("PUT", "/api/component_readiness/triages/5")] = [TransportError("TimeoutError")]
-    result = service.update_triage("alice", 5, description="x")
+    result = service.update_triage(5, description="x")
     assert _error_code(result) == "outcome_unknown"
     assert len(fake.mutations()) == 1
 
@@ -717,7 +714,7 @@ def test_update_unknown_outcome_is_not_replayed(service, fake):
 def test_update_authorization_rejection_makes_no_change(service, fake):
     fake.add_triage(id=5)
     fake.scripted[("PUT", "/api/component_readiness/triages/5")] = [_failure(401, "authentication is required")]
-    assert _error_code(service.update_triage("alice", 5, description="x")) == "unauthenticated"
+    assert _error_code(service.update_triage(5, description="x")) == "unauthenticated"
     assert fake.triages[5]["description"] == "original"
 
 
@@ -725,7 +722,7 @@ def test_update_authorization_rejection_makes_no_change(service, fake):
 def test_update_unexpected_success_body_is_reported(service, fake, body):
     fake.add_triage(id=5)
     fake.scripted[("PUT", "/api/component_readiness/triages/5")] = [HTTPResponse(200, body)]
-    result = service.update_triage("alice", 5, description="x")
+    result = service.update_triage(5, description="x")
     assert _error_code(result) == "upstream_error"
     assert "read the triage" in result["error"]["message"]
     assert len(fake.mutations()) == 1
@@ -736,7 +733,7 @@ def test_update_unexpected_success_body_is_reported(service, fake, body):
 
 def test_delete_sends_only_the_delete(service, fake):
     fake.add_triage(id=5, regressions=[11])
-    result = service.delete_triage("alice", 5)
+    result = service.delete_triage(5)
     assert result == {"deleted": True, "triage_id": 5}
     assert [c["method"] for c in fake.calls] == ["DELETE"]
     assert 5 not in fake.triages
@@ -744,7 +741,7 @@ def test_delete_sends_only_the_delete(service, fake):
 
 
 def test_delete_nonexistent(service, fake):
-    result = service.delete_triage("alice", 5)
+    result = service.delete_triage(5)
     assert _error_code(result) == "not_found"
     assert result["error"]["triage_id"] == 5
 
@@ -752,14 +749,14 @@ def test_delete_nonexistent(service, fake):
 def test_delete_unknown_outcome(service, fake):
     fake.add_triage(id=5)
     fake.scripted[("DELETE", "/api/component_readiness/triages/5")] = [TransportError("TimeoutError")]
-    assert _error_code(service.delete_triage("alice", 5)) == "outcome_unknown"
+    assert _error_code(service.delete_triage(5)) == "outcome_unknown"
     assert len(fake.mutations()) == 1
 
 
 def test_delete_forbidden_makes_no_change(service, fake):
     fake.add_triage(id=5)
     fake.scripted[("DELETE", "/api/component_readiness/triages/5")] = [_failure(403, "forbidden")]
-    assert _error_code(service.delete_triage("alice", 5)) == "forbidden"
+    assert _error_code(service.delete_triage(5)) == "forbidden"
     assert 5 in fake.triages
 
 
@@ -776,7 +773,7 @@ def _send(fake: FakeSippy, token_file: str, method: str, path: str) -> dict:
 
     async def run() -> dict:
         try:
-            await client.send(method, path, "alice", subject="triage")
+            await client.send(method, path, subject="triage")
         except ToolFailure as e:
             return e.to_dict()
         return {}
@@ -789,7 +786,7 @@ def _send(fake: FakeSippy, token_file: str, method: str, path: str) -> dict:
     [("GET", "upstream_unavailable"), ("HEAD", "upstream_unavailable"), ("OPTIONS", "upstream_unavailable"),
      ("POST", "outcome_unknown"), ("PUT", "outcome_unknown"), ("PATCH", "outcome_unknown"), ("DELETE", "outcome_unknown")],
 )
-def test_send_derives_mutation_from_method(fake, token_file, method, code):
+def test_send_derives_mutation_from_method(fake, token_file, method, code, bound_identity):
     fake.scripted[(method, "/api/x")] = [TransportError("TimeoutError")]
     result = _send(fake, token_file, method, "/api/x")
     assert _error_code(result) == code
@@ -799,12 +796,12 @@ def test_send_derives_mutation_from_method(fake, token_file, method, code):
 def test_update_reports_which_request_failed(service, fake):
     fake.add_triage(id=5)
     fake.scripted[("GET", "/api/component_readiness/triages/5")] = [TransportError("TimeoutError")]
-    read_failure = service.update_triage("alice", 5, description="x")
+    read_failure = service.update_triage(5, description="x")
     assert _error_code(read_failure) == "upstream_unavailable"
     assert "GET /api/component_readiness/triages/5" in read_failure["error"]["message"]
 
     fake.scripted[("PUT", "/api/component_readiness/triages/5")] = [TransportError("TimeoutError")]
-    write_failure = service.update_triage("alice", 5, description="x")
+    write_failure = service.update_triage(5, description="x")
     assert _error_code(write_failure) == "outcome_unknown"
     assert "PUT /api/component_readiness/triages/5" in write_failure["error"]["message"]
 

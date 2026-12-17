@@ -14,7 +14,7 @@ from fastmcp import Client
 from sippy_mcp.client import HTTPResponse, SippyAPIConfig, SippyClient, TransportError
 from sippy_mcp.disruption import MAX_SERIES_LIMIT, DisruptionScanService
 from sippy_mcp.server import build_server
-from test_triage_api import API_URL, TOKEN
+from test_triage_api import API_URL, TOKEN, bound_identity
 
 _SCAN_PATH = "/api/disruption/scan"
 
@@ -98,7 +98,7 @@ def client(fake, token_file) -> SippyClient:
 
 
 @pytest.fixture
-def service(client) -> SyncService:
+def service(client, bound_identity) -> SyncService:
     return SyncService(DisruptionScanService(client))
 
 
@@ -114,7 +114,7 @@ def test_get_reads_the_latest_scan(service, fake):
     assert scan["baselines"]["prev_ga"]["release"] == "4.21"
     assert scan["links"]["self"].endswith(_SCAN_PATH)
     assert fake.calls == [{"method": "GET", "path": _SCAN_PATH, "query": {}, "headers": fake.calls[0]["headers"]}]
-    assert "X-Acting-For" not in fake.calls[0]["headers"]
+    assert fake.calls[0]["headers"]["X-Acting-For"] == "alice"
     assert TOKEN not in json.dumps(result)
 
 
@@ -130,7 +130,7 @@ def test_run_replays_a_report_date(service, fake):
     assert fake.calls[0]["query"] == {"as_of": "2026-11-20", "release": "4.22"}
 
 
-def test_limit_truncates_ranked_series(token_file):
+def test_limit_truncates_ranked_series(token_file, bound_identity):
     fake = FakeScanSippy(series=5)
     service = SyncService(DisruptionScanService(SippyClient(SippyAPIConfig(api_url=API_URL, token_file=token_file), transport=fake)))
     scan = service.get_disruption_scan(limit=2)["scan"]
@@ -139,7 +139,7 @@ def test_limit_truncates_ranked_series(token_file):
     assert scan["truncated"] is True
 
 
-def test_quiet_scan_is_distinguishable(token_file):
+def test_quiet_scan_is_distinguishable(token_file, bound_identity):
     fake = FakeScanSippy(series=0)
     service = SyncService(DisruptionScanService(SippyClient(SippyAPIConfig(api_url=API_URL, token_file=token_file), transport=fake)))
     scan = service.run_disruption_scan("2026-11-01")["scan"]

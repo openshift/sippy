@@ -171,8 +171,8 @@ In production, configure only the MCP service account as Sippy's trusted delegat
 users or Chai. The MCP's own oauth-proxy authenticates direct users and Chai. The MCP uses its
 service-account token for every Sippy request, never the caller's token, and sets `X-Acting-For`
 for reads and writes. Configure Chai's exact proxy-authenticated principal in
-`SIPPY_MCP_TRUSTED_DELEGATORS` on the MCP, not in Sippy. See the
-[MCP deployment handoff](../mcp/sippy/README.md#deployment-handoff-trt-3146).
+`SIPPY_MCP_TRUSTED_DELEGATORS` on the MCP, not in Sippy. See
+[Sippy MCP authentication](../mcp/sippy/README.md#authentication-and-identity).
 
 ## Disruption scan
 
