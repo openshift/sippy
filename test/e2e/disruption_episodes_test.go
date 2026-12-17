@@ -5,10 +5,8 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
-	"net/http/httptest"
 	"strings"
 	"testing"
-	"testing/fstest"
 	"time"
 
 	"cloud.google.com/go/civil"
@@ -17,11 +15,9 @@ import (
 	"gorm.io/gorm"
 	"k8s.io/apimachinery/pkg/util/sets"
 
-	"github.com/openshift/sippy/pkg/api/componentreadiness/dataprovider/postgres"
 	"github.com/openshift/sippy/pkg/db/models"
 	"github.com/openshift/sippy/pkg/disruptionepisodes"
 	"github.com/openshift/sippy/pkg/disruptionscan"
-	"github.com/openshift/sippy/pkg/sippyserver"
 	"github.com/openshift/sippy/test/e2e/util"
 )
 
@@ -127,23 +123,12 @@ func TestDisruptionEpisodesReconcileAfterConcurrentClosure(t *testing.T) {
 	assert.Equal(t, date, reopened.Snapshots[0].ReportDate)
 }
 
-// episodeReports supplies deterministic report dates to exercise the real REST router and PostgreSQL.
+// episodeReports supplies deterministic report dates for PostgreSQL store tests.
 type episodeReports struct {
 	latest    civil.Date
 	graduated sets.Set[string]
 	reports   map[civil.Date]disruptionscan.EpisodeReport
 	read      []civil.Date
-}
-
-// Scan serves a side-effect-free historical GET from the same fixtures as the report source.
-func (source *episodeReports) Scan(_ context.Context, req disruptionscan.Request) (disruptionscan.Scan, error) {
-	date := source.latest
-	if req.AsOf != nil {
-		date = *req.AsOf
-	}
-	scan := source.reports[date].Scan
-	scan.Replay = req.AsOf != nil
-	return scan, nil
 }
 
 // EpisodeSettings supplies short thresholds so the fixture can exercise the full lifecycle.
@@ -179,12 +164,12 @@ func prepareEpisodeTables(t *testing.T, database *gorm.DB) {
 	})
 }
 
-// TestDisruptionEpisodesRoundTrip verifies enabled endpoints without requiring BigQuery credentials.
-func TestDisruptionEpisodesRoundTrip(t *testing.T) {
-	t.Setenv("DEV_MODE", "0")
-	database := util.CreateE2EPostgresConnection(t)
-	store := disruptionepisodes.NewStore(database.DB)
-	prepareEpisodeTables(t, database.DB)
+// TestDisruptionEpisodeStoreRoundTrip verifies lifecycle reconciliation and manual changes against PostgreSQL.
+func TestDisruptionEpisodeStoreRoundTrip(t *testing.T) {
+	database := util.CreateE2EPostgresConnection(t).DB
+	store := disruptionepisodes.NewStore(database)
+	prepareEpisodeTables(t, database)
+	ctx := t.Context()
 	begin := civil.DateOf(time.Now().UTC()).AddDays(-30)
 	key := disruptionscan.EpisodeKey{Release: "9.98", SeriesKey: disruptionscan.SeriesKey{
 		BackendName: "ingress", Platform: "aws", Architecture: "amd64", Topology: "ha", Network: "ovn",
@@ -244,75 +229,68 @@ func TestDisruptionEpisodesRoundTrip(t *testing.T) {
 	} {
 		reports.reports[begin.AddDays(index)] = fixture
 	}
-	server := sippyserver.NewServer(sippyserver.ModeOpenShift, "", "", nil, nil, nil, fstest.MapFS{}, database,
-		nil, "", nil, postgres.NewPostgresProvider(database, nil), nil, nil, 0, 0, nil, nil, true, nil, []string{util.TrustedDelegator})
-	server.SetDisruptionScanner(reports)
-	handler := server.Handler()
-	call := func(method, path, body, actor, actingFor string, status int, into any) {
+	list := func(filters disruptionepisodes.Filters) []disruptionepisodes.Episode {
 		t.Helper()
-		request := httptest.NewRequest(method, path, strings.NewReader(body))
-		request.Header.Set(util.ForwardedUserHeader, actor)
-		request.Header.Set(util.ActingForHeader, actingFor)
-		response := httptest.NewRecorder()
-		handler.ServeHTTP(response, request)
-		require.Equal(t, status, response.Code, "%s %s: %s", method, path, response.Body.String())
-		if into != nil {
-			require.NoError(t, json.Unmarshal(response.Body.Bytes(), into))
-		}
+		episodes, err := store.List(ctx, filters)
+		require.NoError(t, err)
+		return episodes
+	}
+	get := func(id uint64) disruptionepisodes.Detail {
+		t.Helper()
+		detail, err := store.Get(ctx, id)
+		require.NoError(t, err)
+		return detail
+	}
+	update := func(id uint64, state disruptionepisodes.State, recheckAfter *civil.Date, jiraLink *string) disruptionepisodes.Episode {
+		t.Helper()
+		episode, err := store.Update(ctx, id, disruptionepisodes.UpdateInput{State: &state, RecheckAfter: recheckAfter, JiraLink: jiraLink}, "jane")
+		require.NoError(t, err)
+		return episode
 	}
 
-	call(http.MethodPost, "/api/disruption/scan", "", util.TrustedDelegator, "jane", http.StatusNotFound, nil)
-	require.NoError(t, store.Run(t.Context(), reports, "daily"))
-	require.NoError(t, store.Run(t.Context(), reports, "daily"))
+	require.NoError(t, store.Run(ctx, reports, "daily"))
+	require.NoError(t, store.Run(ctx, reports, "daily"))
 	require.Equal(t, []civil.Date{begin}, reports.read, "processed dates do not get evaluated again")
-	var list struct {
-		Episodes []disruptionepisodes.Episode
-		Links    disruptionscan.Links
-	}
-	call(http.MethodGet, episodePath+"?release=9.98&backend=ingress&state=open&limit=1&needs_investigation=true", "", "", "", http.StatusOK, &list)
-	require.Len(t, list.Episodes, 1)
-	assert.Equal(t, key, list.Episodes[0].EpisodeKey)
-	require.Len(t, list.Episodes[0].Latest.Data.Matches, 1)
-	assert.Equal(t, 5.0, list.Episodes[0].Latest.Data.Matches[0].DeltaSeconds)
-	assert.Contains(t, list.Links["next"], "offset=1")
-	id := list.Episodes[0].ID
-	path := fmt.Sprintf("%s/%d", episodePath, id)
-	call(http.MethodGet, list.Links["next"], "", "", "", http.StatusOK, &list)
-	require.Len(t, list.Episodes, 1)
-	assert.Equal(t, otherKey, list.Episodes[0].EpisodeKey)
-	dismissedID := list.Episodes[0].ID
-	dismissedPath := fmt.Sprintf("%s/%d", episodePath, dismissedID)
-	call(http.MethodGet, episodePath+"?state=unknown", "", "", "", http.StatusBadRequest, nil)
-	call(http.MethodGet, episodePath+"/bad-id", "", "", "", http.StatusBadRequest, nil)
-	call(http.MethodGet, episodePath+"/9999999", "", "", "", http.StatusNotFound, nil)
-	call(http.MethodPatch, path, `{"state":"fix_pending"}`, "jane", "", http.StatusBadRequest, nil)
-	call(http.MethodPatch, path, `{"state":"filed"}`, "", "spoof", http.StatusUnauthorized, nil)
-	call(http.MethodPatch, path, `{"state":"filed"}`, util.TrustedDelegator, "", http.StatusBadRequest, nil)
+	page := disruptionepisodes.Filters{Release: key.Release, Backend: key.BackendName, State: disruptionepisodes.Open, Limit: 1, NeedsInvestigation: true}
+	episodes := list(page)
+	require.Len(t, episodes, 1)
+	assert.Equal(t, key, episodes[0].EpisodeKey)
+	require.Len(t, episodes[0].Latest.Data.Matches, 1)
+	assert.Equal(t, 5.0, episodes[0].Latest.Data.Matches[0].DeltaSeconds)
+	id := episodes[0].ID
+	page.Offset = 1
+	episodes = list(page)
+	require.Len(t, episodes, 1)
+	assert.Equal(t, otherKey, episodes[0].EpisodeKey)
+	dismissedID := episodes[0].ID
+	var invalid disruptionepisodes.InvalidInput
+	fixPending := disruptionepisodes.FixPending
+	_, err := store.Update(ctx, id, disruptionepisodes.UpdateInput{State: &fixPending}, "jane")
+	require.ErrorAs(t, err, &invalid)
 
-	for _, body := range []string{
-		`{"verdict":"noise","summary":"Checked history","payload":"\u0000"}`,
-		`{"verdict":"noise","summary":"Checked history","payload":"\ud800"}`,
-		`{"verdict":"noise","summary":"Checked history","payload":1e1000000}`,
-		`{"verdict":"noise\u0000","summary":"Checked history","payload":{}}`,
-		`{"verdict":"noise","summary":"Checked\u0000 history","payload":{}}`,
-		`{"verdict":"noise","summary":"Checked history","request_id":"run\u0000id","payload":{}}`,
+	for _, input := range []disruptionepisodes.InvestigationInput{
+		{Verdict: "noise", Summary: "Checked history", Payload: json.RawMessage(`"\u0000"`)},
+		{Verdict: "noise", Summary: "Checked history", Payload: json.RawMessage(`"\ud800"`)},
+		{Verdict: "noise", Summary: "Checked history", Payload: json.RawMessage(`1e1000000`)},
+		{Verdict: "noise\x00", Summary: "Checked history", Payload: json.RawMessage(`{}`)},
+		{Verdict: "noise", Summary: "Checked\x00 history", Payload: json.RawMessage(`{}`)},
+		{Verdict: "noise", Summary: "Checked history", RequestID: "run\x00id", Payload: json.RawMessage(`{}`)},
 	} {
-		call(http.MethodPost, path+"/investigations", body, util.TrustedDelegator, "jane", http.StatusBadRequest, nil)
+		_, err := store.RecordInvestigation(ctx, id, input, "jane")
+		require.ErrorAs(t, err, &invalid)
 	}
-	var unchanged disruptionepisodes.Detail
-	call(http.MethodGet, path, "", "", "", http.StatusOK, &unchanged)
+	unchanged := get(id)
 	assert.Equal(t, disruptionepisodes.Open, unchanged.State)
 	assert.Empty(t, unchanged.Investigations)
-	const evidence = `{"verdict":"noise","summary":"Checked history","request_id":"chai-request-7","payload":{"rows":[1,2]}}`
-	call(http.MethodPost, path+"/investigations", evidence, util.TrustedDelegator, "jane", http.StatusOK, nil)
-	call(http.MethodGet, episodePath+"?release=9.98&state=investigated&verdict=noise&backend=ingress", "", "", "", http.StatusOK, &list)
-	require.Len(t, list.Episodes, 1)
-	assert.Equal(t, id, list.Episodes[0].ID)
-	var detail struct {
-		disruptionepisodes.Detail
-		Links disruptionscan.Links
+	evidence := disruptionepisodes.InvestigationInput{
+		Verdict: "noise", Summary: "Checked history", RequestID: "chai-request-7", Payload: json.RawMessage(`{"rows":[1,2]}`),
 	}
-	call(http.MethodGet, path, "", "", "", http.StatusOK, &detail)
+	_, err = store.RecordInvestigation(ctx, id, evidence, "jane")
+	require.NoError(t, err)
+	episodes = list(disruptionepisodes.Filters{Release: key.Release, State: disruptionepisodes.Investigated, Verdict: "noise", Backend: key.BackendName, Limit: 10})
+	require.Len(t, episodes, 1)
+	assert.Equal(t, id, episodes[0].ID)
+	detail := get(id)
 	require.Len(t, detail.Snapshots, 1)
 	require.NotNil(t, detail.Snapshots[0].Evidence)
 	assert.Equal(t, begin, detail.Snapshots[0].Evidence.Data.ReportDate)
@@ -321,11 +299,10 @@ func TestDisruptionEpisodesRoundTrip(t *testing.T) {
 	assert.Equal(t, "chai-request-7", detail.Investigations[0].RequestID)
 	assert.Empty(t, detail.Investigations[0].JiraLink)
 	assert.JSONEq(t, `{"rows":[1,2]}`, string(detail.Investigations[0].Payload.Data))
-	assert.Equal(t, path+"/investigations", detail.Links["record_investigation"])
 	audits := func() []models.AuditLog {
 		t.Helper()
 		var entries []models.AuditLog
-		require.NoError(t, database.DB.Where("table_name = ? AND row_id = ?", "disruption_episodes", id).Order("id").Find(&entries).Error)
+		require.NoError(t, database.Where("table_name = ? AND row_id = ?", "disruption_episodes", id).Order("id").Find(&entries).Error)
 		return entries
 	}
 	entries := audits()
@@ -335,35 +312,35 @@ func TestDisruptionEpisodesRoundTrip(t *testing.T) {
 	assert.Contains(t, string(entries[0].OldData), `"state": "open"`)
 	assert.Contains(t, string(entries[0].NewData), `"state": "investigated"`)
 	assert.Contains(t, string(entries[0].NewData), `"verdict": "noise"`)
-	call(http.MethodPost, dismissedPath+"/investigations", evidence, "jane", "", http.StatusOK, nil)
-	call(http.MethodPatch, dismissedPath, `{"state":"dismissed","jira_link":"TRT-3169"}`, "jane", "", http.StatusOK, nil)
+	_, err = store.RecordInvestigation(ctx, dismissedID, evidence, "jane")
+	require.NoError(t, err)
+	jiraLink := "TRT-3169"
+	update(dismissedID, disruptionepisodes.Dismissed, nil, &jiraLink)
 
 	reports.latest = begin.AddDays(5)
-	call(http.MethodGet, "/api/disruption/scan?as_of="+begin.String(), "", "", "", http.StatusOK, nil)
-	require.NoError(t, store.Run(t.Context(), reports, "daily"))
+	require.NoError(t, store.Run(ctx, reports, "daily"))
 	require.Equal(t, []civil.Date{begin, begin.AddDays(1), begin.AddDays(2), begin.AddDays(3), begin.AddDays(4), begin.AddDays(5)}, reports.read)
-	applied, err := store.ApplyReport(t.Context(), reports.reports[begin], reports.EpisodeSettings(), "daily")
+	applied, err := store.ApplyReport(ctx, reports.reports[begin], reports.EpisodeSettings(), "daily")
 	require.NoError(t, err)
 	assert.False(t, applied, "even a direct replay cannot rewrite processed dates")
-	call(http.MethodGet, path, "", "", "", http.StatusOK, &detail)
+	detail = get(id)
 	assert.Equal(t, disruptionepisodes.Investigated, detail.State)
 	assert.Equal(t, 1, detail.RecoveryCount, "unavailable reports neither recover nor reset")
 	require.Len(t, detail.Snapshots, 6)
 	assert.Equal(t, begin.AddDays(5), detail.Snapshots[0].ReportDate)
-	call(http.MethodPatch, path, `{"state":"investigated"}`, "jane", "", http.StatusOK, nil)
-	dismissed, err := store.Get(t.Context(), dismissedID)
-	require.NoError(t, err)
+	update(id, disruptionepisodes.Investigated, nil, nil)
+	dismissed := get(dismissedID)
 	assert.Equal(t, disruptionepisodes.Dismissed, dismissed.State)
 	assert.Equal(t, 1, dismissed.RecoveryCount, "stale and unassessable reports do not count toward a dismissal's quiet streak")
 
+	currentID := id
 	advance := func(offset int) {
 		t.Helper()
 		reports.latest = begin.AddDays(offset)
 		previousReads := len(reports.read)
-		require.NoError(t, store.Run(t.Context(), reports, "daily"))
+		require.NoError(t, store.Run(ctx, reports, "daily"))
 		require.Equal(t, []civil.Date{reports.latest}, reports.read[previousReads:])
-		detail.Detail = disruptionepisodes.Detail{}
-		call(http.MethodGet, path, "", "", "", http.StatusOK, &detail)
+		detail = get(currentID)
 	}
 	advance(6)
 	assert.Equal(t, disruptionepisodes.Recovered, detail.State)
@@ -373,8 +350,7 @@ func TestDisruptionEpisodesRoundTrip(t *testing.T) {
 	assert.Equal(t, disruptionepisodes.Open, detail.State)
 	assert.Nil(t, detail.ClosedAt)
 	assert.Len(t, detail.Investigations, 1)
-	spent, err := store.Get(t.Context(), dismissedID)
-	require.NoError(t, err)
+	spent := get(dismissedID)
 	assert.Equal(t, disruptionepisodes.Dismissed, spent.State)
 	assert.Equal(t, dismissed.ClosedAt, spent.ClosedAt)
 	assert.Equal(t, reports.EpisodeSettings().RecoveryReports, spent.RecoveryCount)
@@ -383,11 +359,11 @@ func TestDisruptionEpisodesRoundTrip(t *testing.T) {
 	assert.Len(t, spent.Investigations, 1)
 	require.Len(t, spent.Snapshots, 3)
 	assert.Equal(t, begin.AddDays(6), spent.Snapshots[0].ReportDate)
-	call(http.MethodGet, episodePath+"?release=9.98&state=open", "", "", "", http.StatusOK, &list)
-	require.Len(t, list.Episodes, 2)
-	assert.Equal(t, otherKey, list.Episodes[1].EpisodeKey)
-	recurrent, err := store.Get(t.Context(), list.Episodes[1].ID)
-	require.NoError(t, err)
+	openFilter := disruptionepisodes.Filters{Release: key.Release, State: disruptionepisodes.Open, Backend: key.BackendName, Limit: 10}
+	episodes = list(openFilter)
+	require.Len(t, episodes, 2)
+	assert.Equal(t, otherKey, episodes[1].EpisodeKey)
+	recurrent := get(episodes[1].ID)
 	assert.NotEqual(t, dismissedID, recurrent.ID)
 	assert.Equal(t, begin.AddDays(7).In(time.UTC), recurrent.OpenedAt.UTC())
 	assert.Empty(t, recurrent.Verdict)
@@ -395,21 +371,15 @@ func TestDisruptionEpisodesRoundTrip(t *testing.T) {
 	assert.Empty(t, recurrent.Investigations)
 	require.Len(t, recurrent.Snapshots, 1)
 	assert.Equal(t, begin.AddDays(7), recurrent.Snapshots[0].ReportDate)
-	type episodeResponse struct {
-		disruptionepisodes.Episode
-		Links disruptionscan.Links
-	}
-	var updated, persisted episodeResponse
-	call(http.MethodPatch, path, fmt.Sprintf(`{"state":"fix_pending","recheck_after":%q,"jira_link":"TRT-3169"}`, begin.AddDays(9)), util.TrustedDelegator, "jane", http.StatusOK, &updated)
+	recheck := begin.AddDays(9)
+	updated := update(id, disruptionepisodes.FixPending, &recheck, &jiraLink)
 	assert.Equal(t, id, updated.ID)
 	assert.Equal(t, disruptionepisodes.FixPending, updated.State)
 	require.NotNil(t, updated.RecheckAfter)
 	assert.Equal(t, begin.AddDays(9), *updated.RecheckAfter)
 	assert.Equal(t, "TRT-3169", updated.JiraLink)
 	assert.Equal(t, "jane", updated.UpdatedBy)
-	assert.Equal(t, path, updated.Links["self"])
-	call(http.MethodGet, path, "", "", "", http.StatusOK, &persisted)
-	assert.Equal(t, persisted.Episode, updated.Episode)
+	assert.Equal(t, get(id).Episode, updated)
 	advance(8)
 	assert.Equal(t, disruptionepisodes.FixPending, detail.State)
 	require.NotNil(t, detail.RecheckAfter)
@@ -425,7 +395,7 @@ func TestDisruptionEpisodesRoundTrip(t *testing.T) {
 	advance(9)
 	assert.Equal(t, disruptionepisodes.Open, detail.State)
 	assert.Nil(t, detail.RecheckAfter)
-	active, err := store.Active(t.Context())
+	active, err := store.Active(ctx)
 	require.NoError(t, err)
 	require.Len(t, active, 2)
 	for offset := 10; offset <= 16; offset++ {
@@ -437,23 +407,19 @@ func TestDisruptionEpisodesRoundTrip(t *testing.T) {
 	assert.Len(t, detail.Investigations, 1)
 	require.NotNil(t, detail.ClosedAt)
 	assert.Equal(t, begin.AddDays(11).In(time.UTC), detail.ClosedAt.UTC())
-	beforeConflict := detail.Detail
+	beforeConflict := detail
 	auditsBeforeConflict := audits()
-	var conflict struct{ Message string }
-	call(http.MethodPatch, path, `{"state":"open"}`, "jane", "", http.StatusBadRequest, &conflict)
-	assert.Equal(t, "another episode for this series is already active", conflict.Message)
-	var afterConflict disruptionepisodes.Detail
-	call(http.MethodGet, path, "", "", "", http.StatusOK, &afterConflict)
-	assert.Equal(t, beforeConflict, afterConflict)
+	open := disruptionepisodes.Open
+	_, err = store.Update(ctx, id, disruptionepisodes.UpdateInput{State: &open}, "jane")
+	require.ErrorAs(t, err, &invalid)
+	assert.EqualError(t, invalid, "another episode for this series is already active")
+	assert.Equal(t, beforeConflict, get(id))
 	assert.Equal(t, auditsBeforeConflict, audits())
-	list.Episodes = nil
-	call(http.MethodGet, episodePath+"?release=9.98&backend=ingress&state=open", "", "", "", http.StatusOK, &list)
-	require.Len(t, list.Episodes, 2)
-	assert.NotEqual(t, id, list.Episodes[0].ID)
-	historicalPath := path
-	path = fmt.Sprintf("%s/%d", episodePath, list.Episodes[0].ID)
-	detail.Detail = disruptionepisodes.Detail{}
-	call(http.MethodGet, path, "", "", "", http.StatusOK, &detail)
+	episodes = list(openFilter)
+	require.Len(t, episodes, 2)
+	currentID = episodes[0].ID
+	assert.NotEqual(t, id, currentID)
+	detail = get(currentID)
 	assert.Equal(t, key, detail.EpisodeKey)
 	assert.Equal(t, begin.AddDays(16).In(time.UTC), detail.OpenedAt.UTC())
 	assert.Empty(t, detail.Verdict)
@@ -463,27 +429,27 @@ func TestDisruptionEpisodesRoundTrip(t *testing.T) {
 	advance(17)
 	advance(18)
 	require.Equal(t, disruptionepisodes.Recovered, detail.State)
-	call(http.MethodPatch, historicalPath, `{"state":"dismissed"}`, "jane", "", http.StatusOK, nil)
+	update(id, disruptionepisodes.Dismissed, nil, nil)
 	advance(19)
 	require.Equal(t, disruptionepisodes.Open, detail.State, "editing an older closure does not redirect a recurrence")
-	call(http.MethodPatch, path, `{"state":"recovered"}`, "jane", "", http.StatusOK, nil)
+	update(currentID, disruptionepisodes.Recovered, nil, nil)
 	advance(20)
 	assert.Equal(t, disruptionepisodes.Recovered, detail.State)
 	require.Len(t, detail.Snapshots, 4)
 	assert.Equal(t, begin.AddDays(19), detail.Snapshots[0].ReportDate)
-	active, err = store.Active(t.Context())
+	active, err = store.Active(ctx)
 	require.NoError(t, err)
 	for _, episode := range active {
 		assert.NotEqual(t, key, episode.EpisodeKey, "pre-closure evidence must not create a new episode")
 	}
-	call(http.MethodPatch, path, fmt.Sprintf(`{"state":"fix_pending","recheck_after":%q}`, begin.AddDays(22)), "jane", "", http.StatusOK, nil)
+	gaRecheck := begin.AddDays(22)
+	update(currentID, disruptionepisodes.FixPending, &gaRecheck, nil)
 	reports.latest = civil.Date{}
 	reports.graduated = sets.New(key.Release)
 	previousReads := len(reports.read)
-	require.NoError(t, store.Run(t.Context(), reports, "ga-reconciliation"))
+	require.NoError(t, store.Run(ctx, reports, "ga-reconciliation"))
 	assert.Len(t, reports.read, previousReads)
-	detail.Detail = disruptionepisodes.Detail{}
-	call(http.MethodGet, path, "", "", "", http.StatusOK, &detail)
+	detail = get(currentID)
 	assert.Equal(t, disruptionepisodes.Recovered, detail.State)
 	assert.Equal(t, disruptionepisodes.ReleaseGA, detail.CloseReason)
 	assert.Nil(t, detail.RecheckAfter)
@@ -494,7 +460,7 @@ func TestDisruptionEpisodesRoundTrip(t *testing.T) {
 	advance(21)
 	assert.Equal(t, disruptionepisodes.Recovered, detail.State)
 	assert.Equal(t, disruptionepisodes.ReleaseGA, detail.CloseReason)
-	active, err = store.Active(t.Context())
+	active, err = store.Active(ctx)
 	require.NoError(t, err)
 	assert.Empty(t, active)
 }

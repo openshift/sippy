@@ -2642,9 +2642,13 @@ func (s *Server) rateLimit(endpointPath string, maxRequests int, period time.Dur
 	}
 }
 
-// Handler builds the API and frontend routes with the configured capabilities and identity middleware.
-func (s *Server) Handler() http.Handler {
+// Serve starts the HTTP listener with the configured routes and middleware.
+func (s *Server) Serve() {
 	s.determineCapabilities()
+	if mockAuthEnabled(os.Getenv) {
+		log.WithField("mock_user", MockUser).
+			Warn("mock authentication enabled; requests without X-Forwarded-User are attributed to the mock user")
+	}
 
 	router := mux.NewRouter()
 	router.StrictSlash(true)
@@ -3331,20 +3335,11 @@ func (s *Server) Handler() http.Handler {
 		handlers.AllowedOrigins([]string{s.corsAllowedOrigin}),
 		handlers.AllowedMethods([]string{http.MethodGet, http.MethodPost, http.MethodPut, http.MethodPatch, http.MethodDelete, http.MethodOptions}),
 		handlers.AllowedHeaders([]string{"Content-Type", "X-Forwarded-User", "X-Forwarded-For", "X-Real-IP", "Authorization"}))
-	return cors(handler)
-}
-
-// Serve starts the HTTP listener with the configured Sippy handler.
-func (s *Server) Serve() {
-	if mockAuthEnabled(os.Getenv) {
-		log.WithField("mock_user", MockUser).
-			Warn("mock authentication enabled; requests without X-Forwarded-User are attributed to the mock user")
-	}
 
 	// Store a pointer to the HTTP server for later retrieval.
 	s.httpServer = &http.Server{
 		Addr:              s.listenAddr,
-		Handler:           s.Handler(),
+		Handler:           cors(handler),
 		ReadHeaderTimeout: 10 * time.Second,
 	}
 
