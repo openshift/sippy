@@ -1958,6 +1958,28 @@ func TestSortReportTestsIsDeterministic(t *testing.T) {
 	want := []string{"test-c", "test-a", "test-b"}
 	assert.Equal(t, want, identifiers(forward))
 	assert.Equal(t, want, identifiers(backward))
+
+	// The same test can land in one cell in several variant combinations when the column
+	// grouping drops variants, so status and test ID alone do not decide their order.
+	withVariant := func(architecture string) crtype.ReportTestSummary {
+		summary := makeTest("test-shared", crtest.SignificantRegression)
+		summary.Variants = map[string]string{"Platform": "aws", "Architecture": architecture}
+		return summary
+	}
+	architectures := func(tests []crtype.ReportTestSummary) []string {
+		arches := make([]string, 0, len(tests))
+		for _, test := range tests {
+			arches = append(arches, test.Variants["Architecture"])
+		}
+		return arches
+	}
+	armFirst := []crtype.ReportTestSummary{withVariant("arm64"), withVariant("amd64")}
+	amdFirst := []crtype.ReportTestSummary{withVariant("amd64"), withVariant("arm64")}
+	sortReportTests(armFirst)
+	sortReportTests(amdFirst)
+
+	assert.Equal(t, []string{"amd64", "arm64"}, architectures(armFirst))
+	assert.Equal(t, []string{"amd64", "arm64"}, architectures(amdFirst))
 }
 
 // TestCopyIncludeVariantsAndRemoveOverrides moved to dataprovider/bigquery package

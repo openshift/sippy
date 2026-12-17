@@ -689,16 +689,37 @@ func (c *ComponentReportGenerator) generateComponentTestReport(basisStatusMap, s
 	return crtype.ComponentReport{Rows: rows}, nil
 }
 
-// sortReportTests orders test summaries by report status, then by test ID. Tests that share a
-// status arrive in map iteration order, which varies between report generations, so the test ID
-// tie-break keeps the serialized report deterministic.
+// sortReportTests orders test summaries by report status, test ID, and the variants the summary
+// came from. Status and test ID alone do not define an order: one cell can hold summaries from the
+// same test in several variant combinations when the column grouping drops those variants, and
+// their input order comes from map iteration. The variant tie-break keeps reports deterministic.
 func sortReportTests(tests []crtype.ReportTestSummary) {
 	sort.Slice(tests, func(i, j int) bool {
 		if tests[i].ReportStatus != tests[j].ReportStatus {
 			return tests[i].ReportStatus < tests[j].ReportStatus
 		}
-		return tests[i].TestID < tests[j].TestID
+		if tests[i].TestID != tests[j].TestID {
+			return tests[i].TestID < tests[j].TestID
+		}
+		return variantsKey(tests[i].Variants) < variantsKey(tests[j].Variants)
 	})
+}
+
+// variantsKey renders a variant map in a stable order so summaries can be compared.
+func variantsKey(variants map[string]string) string {
+	keys := make([]string, 0, len(variants))
+	for key := range variants {
+		keys = append(keys, key)
+	}
+	sort.Strings(keys)
+	var b strings.Builder
+	for _, key := range keys {
+		b.WriteString(key)
+		b.WriteByte('=')
+		b.WriteString(variants[key])
+		b.WriteByte('\x00')
+	}
+	return b.String()
 }
 
 func sortRowIdentifications(allRows map[crtest.RowIdentification]struct{}) []crtest.RowIdentification {
