@@ -7,7 +7,7 @@ from typing import Any
 from fastmcp import FastMCP
 
 from sippy_mcp.client import SippyClient, ToolFailure, decode_json, invalid, tool_result, validate_acting_for, validate_id
-from sippy_mcp.disruption import validate_as_of, validate_limit, validate_release
+from sippy_mcp.disruption import validate_limit, validate_release, validate_report_date
 
 PATH = "/api/disruption/episodes"
 SUBJECT = "disruption episode"
@@ -108,7 +108,7 @@ class EpisodeService:
         """Change an episode's state, UTC recheck report date, or Jira link; use an empty link to clear it.
 
         Supply acting_for from the authenticated consumer context. Entering fix_pending requires
-        recheck_after (YYYY-MM-DD). Read the episode again to see its new state and history.
+        recheck_after (YYYY-MM-DD). The response includes the updated episode without history.
         """
         episode_id = validate_id(episode_id, "episode_id")
         body = {}
@@ -117,7 +117,7 @@ class EpisodeService:
                 raise invalid("invalid episode state")
             body["state"] = state
         if recheck_after is not None:
-            body["recheck_after"] = validate_as_of(recheck_after)
+            body["recheck_after"] = validate_report_date(recheck_after, "recheck_after")
         if jira_link is not None:
             body["jira_link"] = jira_link
         if not body:

@@ -747,45 +747,24 @@ The scan is read-only. The daily CronJob reconciles episodes from scan reports.
 
 ## Disruption Episodes
 
-Episode routes require `disruption_scan` and `local_db`; writes also require `write_endpoints`
-and authentication. For trusted delegates, mutations require `X-Acting-For` and record the effective user.
-Unsupported routes return `501` and are omitted from `/api` discovery.
+Episode routes require `disruption_scan` and `local_db`. Writes also require `write_endpoints`
+and authentication, and audit changes under the effective user (via `X-Acting-For` for trusted delegates).
 
 | Method and path | Response |
 | --- | --- |
-| `GET /api/disruption/episodes` | `episodes` array with latest qualifying evidence, state, and links, plus collection links. |
-| `GET /api/disruption/episodes/{id}` | An episode with `snapshots` (newest report date first), `investigations` (newest submission first), and links. |
+| `GET /api/disruption/episodes` | A page of episodes ordered by latest severity, highest first. |
+| `GET /api/disruption/episodes/{id}` | An episode with its snapshots and investigations. |
 | `POST /api/disruption/episodes/{id}/investigations` | The recorded investigation, with a link to its episode. |
-| `PATCH /api/disruption/episodes/{id}` | The `id` and links to the updated episode. |
+| `PATCH /api/disruption/episodes/{id}` | The updated episode and its links, without history. |
 
-Lists take exact-match `release`, `state`, `verdict` (latest investigation), and `backend` filters.
-`needs_investigation=true` further restricts the list to `open` episodes. Results sort by descending
-`latest_severity`, then ascending `id`. `limit` defaults to 100 (maximum 500), and `offset` defaults
-to zero. Follow `links.next` to fetch the next page with the same filters.
-Closed episodes include `closed_at`. For a recovered episode not closed at GA, qualifying evidence
-before the UTC closure date does not reopen it or start a new episode. A recurrence within the
-reopening window reuses the episode ID; a recurrence on or after the window ends gets a new ID.
-Dismissed episodes do not use the reopening window. Before `recovery_reports` fresh, assessable
-non-qualifying reports accumulate, qualification resets the quiet streak. The episode stays dismissed
-unless evidence grows materially or a new rule matches, in which case it reopens with the same ID.
-Once the quiet streak reaches `recovery_reports`, the original episode stays dismissed and the next
-qualifying report starts a new episode with its own history and no inherited verdict or Jira link.
-
-An investigation requires `verdict`, `summary`, and a non-null `payload` representable as PostgreSQL
-JSONB. JSONB rejects NUL characters, unpaired Unicode surrogates, and numbers outside PostgreSQL's
-numeric range. `verdict`, `summary`, and `request_id` must not contain NUL characters.
-`request_id` is an optional caller run identifier for correlation, not an idempotency key.
-`jira_link` is optional and accepts a Jira issue key or an absolute HTTP(S) URL. An investigation
-acknowledges an `open` episode as `investigated`; it does not automatically change other states.
-
-The partial update accepts `state`, `recheck_after`, and `jira_link`. States are `open`,
-`investigated`, `filed`, `fix_pending`, `recovered`, and `dismissed`. Entering `fix_pending`
-requires a `recheck_after` UTC report date (`YYYY-MM-DD`). Sending the current state preserves the
-recovery streak and acknowledged evidence. Send `"jira_link": ""` to clear
-the association. An episode with `close_reason: "release_ga"` cannot change state, and a historical
-episode cannot become active while another episode for the series is active. Both manual mutation
-routes write before-and-after episode data to the audit log under the effective user.
-Malformed input returns `400`; a missing episode returns `404`.
+- **List:** Filter by `release`, `state`, `verdict`, `backend`, or `needs_investigation=true`
+  (open only). Use `limit` (default 100, max 500) and `offset`, or follow `links.next`.
+- **Investigate:** Send `verdict`, `summary`, and a non-null JSON `payload`. Optional fields are `jira_link`
+  and `request_id` (for correlation, not idempotency). Recording an investigation moves `open` to `investigated`.
+- **Update:** Send any of `state`, `recheck_after`, and `jira_link`. States are `open`, `investigated`,
+  `filed`, `fix_pending`, `recovered`, and `dismissed`. Entering `fix_pending` requires a UTC report
+  date (`YYYY-MM-DD`). Send an empty `jira_link` to clear it. A GA closure cannot change state,
+  and only one episode per series can be active.
 
 ## Component Readiness Test Details
 

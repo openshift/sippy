@@ -96,7 +96,7 @@ capability is absent, the tool returns `unsupported`.
 | `list_disruption_episodes` | `GET /api/disruption/episodes` | Exact `release`, `state`, `verdict`, and `backend` filters. Use `needs_investigation=true` for open episodes ordered by latest severity. |
 | `get_disruption_episode` | `GET /api/disruption/episodes/{id}` | Includes snapshots and investigations. |
 | `record_disruption_investigation` | `POST /api/disruption/episodes/{id}/investigations` | Requires `acting_for`, `verdict`, `summary`, and non-null JSON `payload` representable as PostgreSQL JSONB. Optional `jira_link` and `request_id`. |
-| `update_disruption_episode` | `PATCH /api/disruption/episodes/{id}` | Requires `acting_for`. Updates `state`, `recheck_after`, or `jira_link`. |
+| `update_disruption_episode` | `PATCH /api/disruption/episodes/{id}` | Requires `acting_for`. Updates `state`, `recheck_after`, or `jira_link` and returns the updated episode. |
 
 ### Error codes
 

@@ -177,12 +177,8 @@ func TestDisruptionEpisodesRoundTrip(t *testing.T) {
 	}
 
 	call(http.MethodPost, "/api/disruption/scan", "", util.TrustedDelegator, "jane", http.StatusNotFound, nil)
-	run, err := store.Run(t.Context(), reports, "daily")
-	require.NoError(t, err)
-	require.Equal(t, []civil.Date{begin}, run.Processed)
-	run, err = store.Run(t.Context(), reports, "daily")
-	require.NoError(t, err)
-	require.Empty(t, run.Processed)
+	require.NoError(t, store.Run(t.Context(), reports, "daily"))
+	require.NoError(t, store.Run(t.Context(), reports, "daily"))
 	require.Equal(t, []civil.Date{begin}, reports.read, "processed dates do not get evaluated again")
 	var list struct {
 		Episodes []disruptionepisodes.Episode
@@ -259,9 +255,8 @@ func TestDisruptionEpisodesRoundTrip(t *testing.T) {
 
 	reports.latest = begin.AddDays(5)
 	call(http.MethodGet, "/api/disruption/scan?as_of="+begin.String(), "", "", "", http.StatusOK, nil)
-	processed, err := store.Run(t.Context(), reports, "daily")
-	require.NoError(t, err)
-	require.Equal(t, []civil.Date{begin.AddDays(1), begin.AddDays(2), begin.AddDays(3), begin.AddDays(4), begin.AddDays(5)}, processed.Processed)
+	require.NoError(t, store.Run(t.Context(), reports, "daily"))
+	require.Equal(t, []civil.Date{begin, begin.AddDays(1), begin.AddDays(2), begin.AddDays(3), begin.AddDays(4), begin.AddDays(5)}, reports.read)
 	applied, err := store.ApplyReport(t.Context(), reports.reports[begin], reports.EpisodeSettings(), "daily")
 	require.NoError(t, err)
 	assert.False(t, applied, "even a direct replay cannot rewrite processed dates")
@@ -269,7 +264,7 @@ func TestDisruptionEpisodesRoundTrip(t *testing.T) {
 	assert.Equal(t, disruptionepisodes.Investigated, detail.State)
 	assert.Equal(t, 1, detail.RecoveryCount, "unavailable reports neither recover nor reset")
 	require.Len(t, detail.Snapshots, 6)
-	assert.Equal(t, begin.AddDays(5), detail.Snapshots[0].ReportDate.Date)
+	assert.Equal(t, begin.AddDays(5), detail.Snapshots[0].ReportDate)
 	call(http.MethodPatch, path, `{"state":"investigated"}`, "jane", "", http.StatusOK, nil)
 	dismissed, err := store.Get(t.Context(), dismissedID)
 	require.NoError(t, err)
@@ -279,9 +274,9 @@ func TestDisruptionEpisodesRoundTrip(t *testing.T) {
 	advance := func(offset int) {
 		t.Helper()
 		reports.latest = begin.AddDays(offset)
-		result, err := store.Run(t.Context(), reports, "daily")
-		require.NoError(t, err)
-		require.Equal(t, []civil.Date{reports.latest}, result.Processed)
+		previousReads := len(reports.read)
+		require.NoError(t, store.Run(t.Context(), reports, "daily"))
+		require.Equal(t, []civil.Date{reports.latest}, reports.read[previousReads:])
 		detail.Detail = disruptionepisodes.Detail{}
 		call(http.MethodGet, path, "", "", "", http.StatusOK, &detail)
 	}
@@ -302,7 +297,7 @@ func TestDisruptionEpisodesRoundTrip(t *testing.T) {
 	assert.Equal(t, "TRT-3169", spent.JiraLink)
 	assert.Len(t, spent.Investigations, 1)
 	require.Len(t, spent.Snapshots, 3)
-	assert.Equal(t, begin.AddDays(6), spent.Snapshots[0].ReportDate.Date)
+	assert.Equal(t, begin.AddDays(6), spent.Snapshots[0].ReportDate)
 	call(http.MethodGet, episodePath+"?release=9.98&state=open", "", "", "", http.StatusOK, &list)
 	require.Len(t, list.Episodes, 2)
 	assert.Equal(t, otherKey, list.Episodes[1].EpisodeKey)
@@ -314,12 +309,26 @@ func TestDisruptionEpisodesRoundTrip(t *testing.T) {
 	assert.Empty(t, recurrent.JiraLink)
 	assert.Empty(t, recurrent.Investigations)
 	require.Len(t, recurrent.Snapshots, 1)
-	assert.Equal(t, begin.AddDays(7), recurrent.Snapshots[0].ReportDate.Date)
-	call(http.MethodPatch, path, fmt.Sprintf(`{"state":"fix_pending","recheck_after":%q,"jira_link":"TRT-3169"}`, begin.AddDays(9)), util.TrustedDelegator, "jane", http.StatusOK, nil)
+	assert.Equal(t, begin.AddDays(7), recurrent.Snapshots[0].ReportDate)
+	type episodeResponse struct {
+		disruptionepisodes.Episode
+		Links disruptionscan.Links
+	}
+	var updated, persisted episodeResponse
+	call(http.MethodPatch, path, fmt.Sprintf(`{"state":"fix_pending","recheck_after":%q,"jira_link":"TRT-3169"}`, begin.AddDays(9)), util.TrustedDelegator, "jane", http.StatusOK, &updated)
+	assert.Equal(t, id, updated.ID)
+	assert.Equal(t, disruptionepisodes.FixPending, updated.State)
+	require.NotNil(t, updated.RecheckAfter)
+	assert.Equal(t, begin.AddDays(9), *updated.RecheckAfter)
+	assert.Equal(t, "TRT-3169", updated.JiraLink)
+	assert.Equal(t, "jane", updated.UpdatedBy)
+	assert.Equal(t, path, updated.Links["self"])
+	call(http.MethodGet, path, "", "", "", http.StatusOK, &persisted)
+	assert.Equal(t, persisted.Episode, updated.Episode)
 	advance(8)
 	assert.Equal(t, disruptionepisodes.FixPending, detail.State)
 	require.NotNil(t, detail.RecheckAfter)
-	assert.Equal(t, begin.AddDays(9), detail.RecheckAfter.Date)
+	assert.Equal(t, begin.AddDays(9), *detail.RecheckAfter)
 	assert.Equal(t, "TRT-3169", detail.JiraLink)
 	entries = audits()
 	require.Len(t, entries, 3, "daily updates do not enter the user audit log")
@@ -343,7 +352,15 @@ func TestDisruptionEpisodesRoundTrip(t *testing.T) {
 	assert.Len(t, detail.Investigations, 1)
 	require.NotNil(t, detail.ClosedAt)
 	assert.Equal(t, begin.AddDays(11).In(time.UTC), detail.ClosedAt.UTC())
-	call(http.MethodPatch, path, `{"state":"open"}`, "jane", "", http.StatusBadRequest, nil)
+	beforeConflict := detail.Detail
+	auditsBeforeConflict := audits()
+	var conflict struct{ Message string }
+	call(http.MethodPatch, path, `{"state":"open"}`, "jane", "", http.StatusBadRequest, &conflict)
+	assert.Equal(t, "another episode for this series is already active", conflict.Message)
+	var afterConflict disruptionepisodes.Detail
+	call(http.MethodGet, path, "", "", "", http.StatusOK, &afterConflict)
+	assert.Equal(t, beforeConflict, afterConflict)
+	assert.Equal(t, auditsBeforeConflict, audits())
 	list.Episodes = nil
 	call(http.MethodGet, episodePath+"?release=9.98&backend=ingress&state=open", "", "", "", http.StatusOK, &list)
 	require.Len(t, list.Episodes, 2)
@@ -368,7 +385,7 @@ func TestDisruptionEpisodesRoundTrip(t *testing.T) {
 	advance(20)
 	assert.Equal(t, disruptionepisodes.Recovered, detail.State)
 	require.Len(t, detail.Snapshots, 4)
-	assert.Equal(t, begin.AddDays(19), detail.Snapshots[0].ReportDate.Date)
+	assert.Equal(t, begin.AddDays(19), detail.Snapshots[0].ReportDate)
 	active, err = store.Active(t.Context())
 	require.NoError(t, err)
 	for _, episode := range active {
@@ -378,10 +395,7 @@ func TestDisruptionEpisodesRoundTrip(t *testing.T) {
 	reports.latest = civil.Date{}
 	reports.graduated = sets.New(key.Release)
 	previousReads := len(reports.read)
-	noReport, err := store.Run(t.Context(), reports, "ga-reconciliation")
-	require.NoError(t, err)
-	assert.Nil(t, noReport.ReportDate)
-	assert.Empty(t, noReport.Processed)
+	require.NoError(t, store.Run(t.Context(), reports, "ga-reconciliation"))
 	assert.Len(t, reports.read, previousReads)
 	detail.Detail = disruptionepisodes.Detail{}
 	call(http.MethodGet, path, "", "", "", http.StatusOK, &detail)
@@ -391,7 +405,7 @@ func TestDisruptionEpisodesRoundTrip(t *testing.T) {
 	assert.Equal(t, "ga-reconciliation", detail.UpdatedBy)
 	assert.NotNil(t, detail.ClosedAt)
 	require.Len(t, detail.Snapshots, 4)
-	assert.Equal(t, begin.AddDays(19), detail.Snapshots[0].ReportDate.Date)
+	assert.Equal(t, begin.AddDays(19), detail.Snapshots[0].ReportDate)
 	advance(21)
 	assert.Equal(t, disruptionepisodes.Recovered, detail.State)
 	assert.Equal(t, disruptionepisodes.ReleaseGA, detail.CloseReason)

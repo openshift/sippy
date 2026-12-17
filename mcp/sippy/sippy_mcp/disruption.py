@@ -29,13 +29,13 @@ INSTRUCTIONS = (
 )
 
 
-def validate_as_of(value: Any) -> str:
+def validate_report_date(value: Any, field: str) -> str:
     if not isinstance(value, str) or not _DATE.fullmatch(value):
-        raise invalid("as_of must be a date in YYYY-MM-DD format")
+        raise invalid(f"{field} must be a date in YYYY-MM-DD format")
     try:
         date.fromisoformat(value)
     except ValueError:
-        raise invalid("as_of must be a valid calendar date") from None
+        raise invalid(f"{field} must be a valid calendar date") from None
     return value
 
 
@@ -120,7 +120,7 @@ class DisruptionScanService:
         release: limit the scan to one release with the disruptionTracking capability.
         limit: maximum ranked series to return (1 to 500); total_series and truncated report the rest.
         """
-        query = {"as_of": validate_as_of(as_of)}
+        query = {"as_of": validate_report_date(as_of, "as_of")}
         release = validate_release(release)
         if release:
             query["release"] = release

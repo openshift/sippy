@@ -12,13 +12,8 @@ import (
 	"github.com/openshift/sippy/pkg/disruptionscan"
 )
 
-// testDate returns a fixed UTC report date for lifecycle tests.
-func testDate(t *testing.T, value string) civil.Date {
-	t.Helper()
-	date, err := civil.ParseDate(value)
-	require.NoError(t, err)
-	return date
-}
+// lifecycleTestDate anchors the relative dates in the lifecycle test cases.
+var lifecycleTestDate = civil.Date{Year: 2026, Month: time.December, Day: 10}
 
 // ruleEvidence builds qualifying evidence with one matched rule.
 func ruleEvidence(rule string, seconds, severity float64) *disruptionscan.Series {
@@ -26,19 +21,20 @@ func ruleEvidence(rule string, seconds, severity float64) *disruptionscan.Series
 }
 
 func TestAdvance(t *testing.T) {
-	date := testDate(t, "2026-12-10")
+	date := lifecycleTestDate
 	settings := disruptionscan.EpisodeConfig{RecoveryReports: 3, ReopenWindowDays: 5, ReopenDeltaSeconds: 5, ReopenSeverityDelta: 1}
 	old := ruleEvidence("prev-ga", 8, 2)
+	nextDay := date.AddDays(1)
 	for _, test := range []struct {
 		name        string
 		initial     State
 		count       int
 		observation observation
 		evidence    *disruptionscan.Series
-		recheck     *dateColumn
+		recheck     *civil.Date
 		state       State
 		wantCount   int
-		reason      string
+		reason      CloseReason
 		changed     bool
 		closedDays  int
 	}{
@@ -62,15 +58,18 @@ func TestAdvance(t *testing.T) {
 		{name: "quiet enough recovers", initial: Investigated, count: 2, observation: quiet, state: Recovered, wantCount: 3, reason: "recovered", changed: true},
 		{name: "renewed qualification within window", initial: Recovered, count: 3, observation: qualifying, evidence: old, state: Open, changed: true, closedDays: 4},
 		{name: "renewed qualification at window end leaves historical episode unchanged", initial: Recovered, count: 3, observation: qualifying, evidence: old, state: Recovered, wantCount: 3, reason: "recovered", closedDays: 5},
-		{name: "fix pending suppresses growth and new rules", initial: FixPending, observation: qualifying, evidence: ruleEvidence("days-ago", 28, 10), recheck: &dateColumn{date.AddDays(1)}, state: FixPending, changed: true},
-		{name: "qualifying at recheck", initial: FixPending, observation: qualifying, evidence: old, recheck: &dateColumn{date}, state: Open, changed: true},
-		{name: "unavailable at recheck", initial: FixPending, observation: unavailable, recheck: &dateColumn{date}, state: FixPending},
-		{name: "GA closes fix pending", initial: FixPending, observation: graduated, recheck: &dateColumn{date.AddDays(1)}, state: Recovered, reason: ReleaseGA, changed: true},
+		{name: "fix pending suppresses growth and new rules", initial: FixPending, observation: qualifying, evidence: ruleEvidence("days-ago", 28, 10), recheck: &nextDay, state: FixPending, changed: true},
+		{name: "qualifying at recheck", initial: FixPending, observation: qualifying, evidence: old, recheck: &date, state: Open, changed: true},
+		{name: "unavailable at recheck", initial: FixPending, observation: unavailable, recheck: &date, state: FixPending},
+		{name: "GA closes fix pending", initial: FixPending, observation: graduated, recheck: &nextDay, state: Recovered, reason: ReleaseGA, changed: true},
 	} {
 		t.Run(test.name, func(t *testing.T) {
 			episode := Episode{ID: 1, State: test.initial, RecoveryCount: test.count, Latest: jsonColumn[disruptionscan.Series]{*old}, RecheckAfter: test.recheck}
-			if test.initial.closed() {
-				episode.close(test.initial, string(test.initial), date.AddDays(-test.closedDays).In(time.UTC))
+			switch test.initial {
+			case Recovered:
+				episode.close(Recovered, Recovery, date.AddDays(-test.closedDays).In(time.UTC))
+			case Dismissed:
+				episode.close(Dismissed, Dismissal, date.In(time.UTC))
 			}
 			episode.remember()
 			assert.Equal(t, test.changed, episode.advance(date, test.observation, test.evidence, settings))
@@ -85,8 +84,33 @@ func TestAdvance(t *testing.T) {
 	}
 }
 
+func TestRecoveryWindow(t *testing.T) {
+	date := lifecycleTestDate
+	closed := date.In(time.UTC)
+	for _, test := range []struct {
+		name    string
+		episode Episode
+		offset  int
+		within  bool
+		elapsed bool
+	}{
+		{"before closure", Episode{State: Recovered, CloseReason: Recovery, ClosedAt: &closed}, -1, false, false},
+		{"closure date", Episode{State: Recovered, CloseReason: Recovery, ClosedAt: &closed}, 0, true, false},
+		{"last day inside", Episode{State: Recovered, CloseReason: Recovery, ClosedAt: &closed}, 4, true, false},
+		{"first day outside", Episode{State: Recovered, CloseReason: Recovery, ClosedAt: &closed}, 5, false, true},
+		{"GA closure", Episode{State: Recovered, CloseReason: ReleaseGA, ClosedAt: &closed}, 5, false, false},
+		{"dismissal", Episode{State: Dismissed, CloseReason: Dismissal, ClosedAt: &closed}, 5, false, false},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			within, elapsed := test.episode.recoveryWindow(date.AddDays(test.offset), 5)
+			assert.Equal(t, test.within, within)
+			assert.Equal(t, test.elapsed, elapsed)
+		})
+	}
+}
+
 func TestFirstReportDate(t *testing.T) {
-	latest := testDate(t, "2026-12-10")
+	latest := lifecycleTestDate
 	for _, test := range []struct {
 		name string
 		last civil.Date
@@ -103,7 +127,7 @@ func TestFirstReportDate(t *testing.T) {
 }
 
 func TestMutationValidation(t *testing.T) {
-	date := testDate(t, "2026-12-10")
+	date := lifecycleTestDate
 	garbage, jira := State("garbage"), "TRT-3169"
 	fix, open := FixPending, Open
 	for _, test := range []struct {
@@ -125,7 +149,8 @@ func TestMutationValidation(t *testing.T) {
 			assert.Equal(t, test.valid, err == nil, "%v", err)
 			if test.valid && test.input.State != nil {
 				assert.Equal(t, *test.input.State, test.episode.State)
-				assert.Equal(t, date, test.episode.RecheckAfter.Date)
+				require.NotNil(t, test.episode.RecheckAfter)
+				assert.Equal(t, date, *test.episode.RecheckAfter)
 			}
 			if test.valid && test.input.JiraLink != nil {
 				assert.Equal(t, jira, test.episode.JiraLink)

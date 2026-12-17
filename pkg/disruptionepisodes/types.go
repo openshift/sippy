@@ -22,9 +22,18 @@ const (
 	FixPending   State = "fix_pending"
 	Recovered    State = "recovered"
 	Dismissed    State = "dismissed"
+)
 
+// CloseReason distinguishes evidence and manual closures from terminal GA closures.
+type CloseReason string
+
+const (
+	// Recovery is the reason an episode was closed as recovered.
+	Recovery CloseReason = "recovered"
+	// Dismissal is the reason an episode was manually dismissed.
+	Dismissal CloseReason = "dismissed"
 	// ReleaseGA is a terminal close reason, distinct from recovery based on evidence.
-	ReleaseGA = "release_ga"
+	ReleaseGA CloseReason = "release_ga"
 )
 
 // Valid reports whether state is part of the public episode contract.
@@ -38,25 +47,6 @@ func (state State) Valid() bool {
 
 // closed identifies states omitted from Prometheus.
 func (state State) closed() bool { return state == Recovered || state == Dismissed }
-
-// dateColumn adapts a civil date to database/sql without converting API dates to timestamps.
-type dateColumn struct{ civil.Date }
-
-// Value sends a date in the SQL DATE column's wire format.
-func (date dateColumn) Value() (driver.Value, error) { return date.String(), nil }
-
-// Scan converts a SQL DATE back to a civil date.
-func (date *dateColumn) Scan(value any) error {
-	switch value := value.(type) {
-	case time.Time:
-		date.Date = civil.DateOf(value)
-	case string:
-		return date.UnmarshalText([]byte(value))
-	default:
-		return fmt.Errorf("unsupported episode date type %T", value)
-	}
-	return nil
-}
 
 // jsonColumn preserves a typed JSON value across both PostgreSQL and API serialization.
 type jsonColumn[T any] struct{ Data T }
@@ -95,8 +85,8 @@ type Episode struct {
 	ID                        uint64 `json:"id"`
 	disruptionscan.EpisodeKey `gorm:"embedded"`
 	State                     State                             `json:"state"`
-	CloseReason               string                            `json:"close_reason,omitempty"`
-	RecheckAfter              *dateColumn                       `json:"recheck_after,omitempty" gorm:"type:date"`
+	CloseReason               CloseReason                       `json:"close_reason,omitempty"`
+	RecheckAfter              *civil.Date                       `json:"recheck_after,omitempty" gorm:"type:date"`
 	RecoveryCount             int                               `json:"recovery_count"`
 	Latest                    jsonColumn[disruptionscan.Series] `json:"latest" gorm:"type:jsonb"`
 	LatestSeverity            float64                           `json:"latest_severity"`
@@ -121,7 +111,7 @@ func (Episode) TableName() string { return "disruption_episodes" }
 // Snapshot records an episode's observation and state on one report date.
 type Snapshot struct {
 	EpisodeID     uint64                             `json:"-" gorm:"primaryKey"`
-	ReportDate    dateColumn                         `json:"report_date" gorm:"primaryKey;type:date"`
+	ReportDate    civil.Date                         `json:"report_date" gorm:"primaryKey;type:date"`
 	State         State                              `json:"state"`
 	Observation   observation                        `json:"observation"`
 	RecoveryCount int                                `json:"recovery_count"`
@@ -149,7 +139,7 @@ func (Investigation) TableName() string { return "disruption_investigations" }
 
 // scanRun is the checkpoint for a report; its insertion commits with all episode changes.
 type scanRun struct {
-	ReportDate  dateColumn `gorm:"primaryKey;type:date"`
+	ReportDate  civil.Date `gorm:"primaryKey;type:date"`
 	GeneratedAt time.Time
 	ProcessedAt time.Time
 	Status      disruptionscan.Status

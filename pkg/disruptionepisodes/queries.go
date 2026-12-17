@@ -165,7 +165,7 @@ func (store *Store) RecordInvestigation(ctx context.Context, id uint64, input In
 		EpisodeID: id, Actor: actor, CreatedAt: time.Now().UTC(), Verdict: input.Verdict, Summary: input.Summary,
 		JiraLink: input.JiraLink, RequestID: input.RequestID, Payload: jsonColumn[json.RawMessage]{input.Payload},
 	}
-	err := store.mutate(ctx, id, actor, func(tx *gorm.DB, episode *Episode) error {
+	_, err := store.mutate(ctx, id, actor, func(tx *gorm.DB, episode *Episode) error {
 		if episode.State == Open {
 			episode.State = Investigated
 		}
@@ -209,7 +209,7 @@ func (input UpdateInput) apply(episode *Episode, now time.Time) error {
 			if !input.RecheckAfter.IsValid() {
 				return invalid("recheck_after must be a valid date in YYYY-MM-DD format")
 			}
-			episode.RecheckAfter = &dateColumn{*input.RecheckAfter}
+			episode.RecheckAfter = input.RecheckAfter
 		}
 		if episode.RecheckAfter == nil {
 			return invalid("fix_pending requires recheck_after in YYYY-MM-DD format")
@@ -227,46 +227,29 @@ func (input UpdateInput) apply(episode *Episode, now time.Time) error {
 	}
 	if state != episode.State {
 		episode.State, episode.CloseReason, episode.ClosedAt, episode.RecoveryCount = state, "", nil, 0
-		if state.closed() {
-			episode.close(state, string(state), now)
+		switch state {
+		case Recovered:
+			episode.close(state, Recovery, now)
+		case Dismissed:
+			episode.close(state, Dismissal, now)
 		}
 		episode.remember()
 	}
 	return nil
 }
 
-// Update changes an episode's state, recheck date or Jira association.
-func (store *Store) Update(ctx context.Context, id uint64, input UpdateInput, actor string) error {
+// Update changes an episode's state, recheck date or Jira association and returns the committed episode.
+func (store *Store) Update(ctx context.Context, id uint64, input UpdateInput, actor string) (Episode, error) {
 	return store.mutate(ctx, id, actor, func(_ *gorm.DB, episode *Episode) error { return input.apply(episode, time.Now().UTC()) })
 }
 
-// episodeAuditKey holds the already-locked episode's pre-mutation JSON for the audit hook.
-type episodeAuditKey struct{}
-
-// AfterUpdate writes manual updates to the shared audit log in the same transaction.
-func (episode *Episode) AfterUpdate(tx *gorm.DB) error {
-	oldData, manual := tx.Statement.Context.Value(episodeAuditKey{}).([]byte)
-	if !manual {
-		return nil
+// mutate locks the episode and commits the manual change and audit record together.
+func (store *Store) mutate(ctx context.Context, id uint64, actor string, change func(*gorm.DB, *Episode) error) (Episode, error) {
+	if actor == "" {
+		return Episode{}, fmt.Errorf("current user missing for episode audit")
 	}
-	actor, ok := tx.Statement.Context.Value(models.CurrentUserKey).(string)
-	if !ok || actor == "" {
-		return fmt.Errorf("current user missing for episode audit")
-	}
-	newData, err := json.Marshal(episode)
-	if err != nil {
-		return fmt.Errorf("marshal updated episode for audit: %w", err)
-	}
-	return tx.Create(&models.AuditLog{
-		TableName: episode.TableName(), RowID: uint(episode.ID), Operation: string(models.Update), User: actor,
-		OldData: oldData, NewData: newData,
-	}).Error
-}
-
-// mutate locks the row against competing investigations and daily reconciliation.
-func (store *Store) mutate(ctx context.Context, id uint64, actor string, change func(*gorm.DB, *Episode) error) error {
+	var episode Episode
 	err := store.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
-		var episode Episode
 		if err := tx.Clauses(clause.Locking{Strength: "UPDATE"}).First(&episode, id).Error; err != nil {
 			return err
 		}
@@ -278,18 +261,27 @@ func (store *Store) mutate(ctx context.Context, id uint64, actor string, change 
 			return err
 		}
 		episode.UpdatedBy, episode.UpdatedAt = actor, time.Now().UTC()
-		auditCtx := context.WithValue(context.WithValue(ctx, episodeAuditKey{}, oldData), models.CurrentUserKey, actor)
-		if err := tx.WithContext(auditCtx).Save(&episode).Error; err != nil {
+		if err := tx.Clauses(clause.Returning{}).Save(&episode).Error; err != nil {
 			var pgErr *pgconn.PgError
 			if errors.As(err, &pgErr) && pgErr.Code == "23505" && pgErr.ConstraintName == "disruption_episodes_active_series_idx" {
 				return invalid("another episode for this series is already active")
 			}
 			return err
 		}
+		newData, err := json.Marshal(episode)
+		if err != nil {
+			return fmt.Errorf("marshal updated episode for audit: %w", err)
+		}
+		if err := tx.Create(&models.AuditLog{
+			TableName: episode.TableName(), RowID: uint(id), Operation: string(models.Update), User: actor,
+			OldData: oldData, NewData: newData,
+		}).Error; err != nil {
+			return fmt.Errorf("write episode audit log: %w", err)
+		}
 		return nil
 	})
 	if err != nil {
-		return fmt.Errorf("mutate disruption episode %d: %w", id, err)
+		return Episode{}, fmt.Errorf("mutate disruption episode %d: %w", id, err)
 	}
-	return nil
+	return episode, nil
 }

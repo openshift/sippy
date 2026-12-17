@@ -179,27 +179,8 @@ leaves the scan off. The fields are documented on the `Config` types in
 
 ### Episode reconciliation
 
-The `episodes` section sets `recovery_reports` (default `3` fresh, assessable non-qualifying reports
-to recover an active episode or end a dismissed occurrence),
-`reopen_window_days` (default `5` UTC report days after recovery; the date at the end of the window starts a new episode),
-`reopen_delta_seconds` (default `5` seconds of growth on a matched rule), and `reopen_severity_delta`
-(default `1` unit of growth in threshold-normalized severity). Growth must exceed either delta,
-measured from the last opening or acknowledgement. The same file must be used by the API and daily job.
+The `episodes` section configures `sippy disruption-episodes`:
 
-After applying the PostgreSQL migration, run this command as a CronJob at `30 7 * * *` UTC or later,
-after the BigQuery report lands. Use `concurrencyPolicy: Forbid` for the scheduler; PostgreSQL also
-serializes commits from overlapping jobs. Do not add a `serve` ticker.
-
-```sh
-sippy disruption-episodes \
-  --disruption-scan-config /config/disruption-scan.yaml \
-  --google-service-account-credential-file "$BIGQUERY_CREDENTIALS_FILE" \
-  --database-dsn "$DATABASE_DSN"
-```
-
-The job uses the authenticated API's BigQuery source and shared PostgreSQL database. It bootstraps
-from the current report and catches up every subsequent UTC report date in order. Dates without
-data can be recorded as missing during catch-up; they do not count toward recovery. A committed
-date is immutable. Deploy the CronJob manifest separately in `continuous-release-jobs` at launch.
-After a missed or failed run, rerun from the CronJob with `oc create job <job-name> --from=cronjob/<cronjob-name>`.
-See [Disruption Episodes](../docs/features/disruption-episodes.md) for the lifecycle and metrics.
+- `recovery_reports` (default `3`): Fresh, assessable non-qualifying reports needed to recover an active episode or end a dismissed occurrence.
+- `reopen_window_days` (default `5`): Exclusive reopening window in UTC report days after recovery.
+- `reopen_delta_seconds` (default `5`) and `reopen_severity_delta` (default `1`): Growth thresholds measured against the last opening or acknowledgement.

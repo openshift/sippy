@@ -35,7 +35,7 @@ func latestReport(tx *gorm.DB) (civil.Date, error) {
 	if result.Error != nil {
 		return civil.Date{}, fmt.Errorf("read disruption scan checkpoint: %w", result.Error)
 	}
-	return checkpoint.ReportDate.Date, nil
+	return checkpoint.ReportDate, nil
 }
 
 // lockReconciliation prevents report application and date-independent GA closure from racing.
@@ -72,7 +72,7 @@ func (store *Store) ApplyReport(ctx context.Context, report disruptionscan.Episo
 		}
 		now := time.Now().UTC()
 		checkpoint := scanRun{
-			ReportDate: dateColumn{date}, GeneratedAt: report.Scan.GeneratedAt,
+			ReportDate: date, GeneratedAt: report.Scan.GeneratedAt,
 			ProcessedAt: now, Status: report.Scan.Status, Releases: jsonColumn[[]disruptionscan.Release]{report.Scan.Releases},
 			Source: "daily", Actor: actor,
 		}
@@ -138,8 +138,8 @@ func reconcile(tx *gorm.DB, report disruptionscan.EpisodeReport, cfg disruptions
 	for _, episode := range episodes {
 		evidence := qualified[episode.EpisodeKey]
 		if evidence != nil {
-			if episode.dismissalSpent(cfg) || (episode.State == Recovered && episode.CloseReason != ReleaseGA && episode.ClosedAt != nil &&
-				!date.Before(civil.DateOf(episode.ClosedAt.UTC()).AddDays(cfg.ReopenWindowDays))) {
+			_, elapsed := episode.recoveryWindow(date, cfg.ReopenWindowDays)
+			if episode.dismissalSpent(cfg) || elapsed {
 				continue
 			}
 		}
@@ -188,7 +188,7 @@ func reconcile(tx *gorm.DB, report disruptionscan.EpisodeReport, cfg disruptions
 
 // newSnapshot captures the observation and the post-reconciliation state.
 func newSnapshot(episode Episode, date civil.Date, kind observation, evidence *disruptionscan.Series) Snapshot {
-	snapshot := Snapshot{EpisodeID: episode.ID, ReportDate: dateColumn{date}, State: episode.State,
+	snapshot := Snapshot{EpisodeID: episode.ID, ReportDate: date, State: episode.State,
 		Observation: kind, RecoveryCount: episode.RecoveryCount}
 	if evidence != nil {
 		snapshot.Evidence = &jsonColumn[disruptionscan.Series]{*evidence}

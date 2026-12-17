@@ -82,7 +82,7 @@ def test_episode_tool_requests(upstream):
             assert fake.calls[-1] == ("POST", f"{PATH}/5/investigations", {}, "jane", evidence)
 
             changes = {"state": "fix_pending", "recheck_after": "2026-12-20", "jira_link": "TRT-3169"}
-            fake.response = {"id": 5, "links": {"self": f"{PATH}/5"}}
+            fake.response = {"id": 5, **changes, "links": {"self": f"{PATH}/5"}}
             assert (await mcp.call_tool("update_disruption_episode", {"episode_id": 5, "acting_for": "jane", **changes})).structured_content == fake.response
             assert fake.calls[-1] == ("PATCH", f"{PATH}/5", {}, "jane", changes)
 
@@ -99,3 +99,21 @@ def test_episode_tool_requests(upstream):
             assert len(fake.calls) == 6
 
     asyncio.run(exercise())
+
+
+@pytest.mark.parametrize("value, message", [
+    ("next week", "recheck_after must be a date in YYYY-MM-DD format"),
+    ("2026-02-30", "recheck_after must be a valid calendar date"),
+])
+def test_update_names_invalid_recheck_date(upstream, value, message):
+    client, fake = upstream
+
+    async def exercise():
+        async with Client(build_server(client)) as mcp:
+            result = await mcp.call_tool("update_disruption_episode", {
+                "episode_id": 5, "acting_for": "jane", "state": "fix_pending", "recheck_after": value,
+            })
+            assert result.structured_content["error"]["message"] == message
+
+    asyncio.run(exercise())
+    assert not fake.calls

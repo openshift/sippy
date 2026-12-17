@@ -16,46 +16,37 @@ type ReportSource interface {
 	EpisodeSettings() disruptionscan.EpisodeConfig
 }
 
-// RunResult exposes whether any report dates were committed by this invocation.
-type RunResult struct {
-	ReportDate *civil.Date  `json:"report_date"`
-	Processed  []civil.Date `json:"processed_report_dates"`
-}
-
 // Run processes outstanding reports in order, then closes episodes for releases that reached GA by today.
-func (store *Store) Run(ctx context.Context, scanner ReportSource, actor string) (RunResult, error) {
-	result := RunResult{Processed: []civil.Date{}}
+func (store *Store) Run(ctx context.Context, scanner ReportSource, actor string) error {
 	scans, err := scanner.EpisodeScans(ctx)
 	if err != nil {
-		return result, err
+		return err
 	}
 	latest := scans.Latest
 	if latest.IsZero() {
-		return result, store.closeGraduated(ctx, scans.Graduated, actor)
+		return store.closeGraduated(ctx, scans.Graduated, actor)
 	}
-	result.ReportDate = &latest
 	last, err := latestReport(store.db.WithContext(ctx))
 	if err != nil {
-		return result, err
+		return err
 	}
 	for date := firstReportDate(last, latest); !date.After(latest); date = date.AddDays(1) {
 		report, err := scans.Evaluate(ctx, date)
 		if err != nil {
-			return result, err
+			return err
 		}
 		if report.Scan.ReportDate == nil || *report.Scan.ReportDate != date {
-			return result, fmt.Errorf("episode scanner did not evaluate requested report %s", date)
+			return fmt.Errorf("episode scanner did not evaluate requested report %s", date)
 		}
 		applied, err := store.ApplyReport(ctx, report, scanner.EpisodeSettings(), actor)
 		if err != nil {
-			return result, err
+			return err
 		}
 		if applied {
-			result.Processed = append(result.Processed, date)
 			log.WithFields(log.Fields{"report_date": date, "actor": actor, "status": report.Scan.Status}).Info("processed disruption episodes")
 		}
 	}
-	return result, store.closeGraduated(ctx, scans.Graduated, actor)
+	return store.closeGraduated(ctx, scans.Graduated, actor)
 }
 
 // firstReportDate bootstraps from latest, or continues immediately after the last commit.

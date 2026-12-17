@@ -189,15 +189,13 @@ func (s *Server) jsonUpdateDisruptionEpisode(w http.ResponseWriter, req *http.Re
 	if !ok || !decodeEpisodeBody(w, req, &input) {
 		return
 	}
-	if err := disruptionepisodes.NewStore(s.db.DB).Update(req.Context(), id, input, actor); err != nil {
+	episode, err := disruptionepisodes.NewStore(s.db.DB).Update(req.Context(), id, input, actor)
+	if err != nil {
 		episodeError(w, err)
 		return
 	}
 	log.WithFields(log.Fields{"episode_id": id, "actor": actor}).Info("updated disruption episode")
-	api.RespondWithJSON(http.StatusOK, w, struct {
-		ID    uint64               `json:"id"`
-		Links disruptionscan.Links `json:"links"`
-	}{id, s.episodeLinks(id)})
+	api.RespondWithJSON(http.StatusOK, w, episodeRecord{Episode: episode, Links: s.episodeLinks(id)})
 }
 
 // episodeError keeps dependency errors out of client responses.
