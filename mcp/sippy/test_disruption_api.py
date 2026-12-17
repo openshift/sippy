@@ -188,7 +188,7 @@ def test_failures_map_to_error_codes(service, fake, response, code, fragment):
 
 
 def test_tools_flow_through_mcp_without_identity(fake, client):
-    server = build_server(client)
+    server = build_server(client, stdio_user="alice")
 
     async def run():
         async with Client(server) as mcp:
@@ -199,7 +199,7 @@ def test_tools_flow_through_mcp_without_identity(fake, client):
     current, replay = asyncio.run(run())
     assert current.structured_content["scan"]["replay"] is False
     assert replay.structured_content["scan"]["report_date"] == "2026-11-20"
-    assert all("X-Acting-For" not in c["headers"] for c in fake.calls)
+    assert [c["headers"]["X-Acting-For"] for c in fake.calls] == ["alice", "alice"]
 
 
 def test_tool_schemas_document_rest_mapping(client):

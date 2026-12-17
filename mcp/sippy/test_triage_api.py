@@ -197,6 +197,15 @@ class SyncTriageService:
         tool = getattr(self._service, name)
         return lambda *args, **kwargs: anyio.run(functools.partial(tool, *args, **kwargs))
 
+    def create_triage(self, acting_for, url, type, **kwargs):
+        return anyio.run(functools.partial(self._service.create_triage, url, type, acting_for=acting_for, **kwargs))
+
+    def update_triage(self, acting_for, triage_id, **kwargs):
+        return anyio.run(functools.partial(self._service.update_triage, triage_id, acting_for=acting_for, **kwargs))
+
+    def delete_triage(self, acting_for, triage_id):
+        return anyio.run(self._service.delete_triage, triage_id, acting_for)
+
 
 def sync_service(client: SippyClient) -> SyncTriageService:
     return SyncTriageService(TriageService(client))
@@ -377,7 +386,7 @@ def test_missing_token_rejects_without_request(fake, tmp_path):
 
 
 @pytest.mark.parametrize(
-    "acting_for", ["", "   ", None, "a" * 257, "alice\nX-Forwarded-User: admin", "bob\x00", "\u674e", "jos\u00e9@example.com"]
+    "acting_for", ["", "   ", "a" * 257, "alice\nX-Forwarded-User: admin", "bob\x00", "\u674e", "jos\u00e9@example.com"]
 )
 @pytest.mark.parametrize(
     "call",

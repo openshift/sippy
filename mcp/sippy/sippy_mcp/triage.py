@@ -284,11 +284,11 @@ class TriageService:
     @tool_result
     async def create_triage(
         self,
-        acting_for: str,
         url: str,
         type: str,
         description: str | None = None,
         regression_ids: list[int] | None = None,
+        acting_for: str | None = None,
     ) -> dict[str, Any]:
         """Create a triage (POST /api/component_readiness/triages).
 
@@ -296,10 +296,10 @@ class TriageService:
         regression_ids links existing regressions (omit for none). Returns {"triage": ...} with the
         record Sippy persisted.
 
-        acting_for: identity of the requesting user from the trusted consumer's authenticated context;
-        sent as X-Acting-For and recorded in Sippy's audit log.
+        acting_for: only for trusted delegators. Omit to act as the authenticated caller.
         """
-        acting_for = validate_acting_for(acting_for)
+        if acting_for is not None:
+            acting_for = validate_acting_for(acting_for)
         body: dict[str, Any] = {"url": validate_url(url), "type": validate_type(type)}
         if description is not None:
             body["description"] = validate_description(description)
@@ -319,7 +319,6 @@ class TriageService:
     @tool_result
     async def update_triage(
         self,
-        acting_for: str,
         triage_id: int,
         url: str | None = None,
         description: str | None = None,
@@ -328,6 +327,7 @@ class TriageService:
         clear_resolved: bool = False,
         add_regression_ids: list[int] | None = None,
         remove_regression_ids: list[int] | None = None,
+        acting_for: str | None = None,
     ) -> dict[str, Any]:
         """Partially update a triage; omitted (or null) fields and regression links are preserved.
 
@@ -341,10 +341,10 @@ class TriageService:
         The PUT replaces the whole record from the earlier read (last writer wins), so a concurrent
         change made between the read and the write is overwritten.
 
-        acting_for: identity of the requesting user from the trusted consumer's authenticated context;
-        sent as X-Acting-For and recorded in Sippy's audit log.
+        acting_for: only for trusted delegators. Omit to act as the authenticated caller.
         """
-        acting_for = validate_acting_for(acting_for)
+        if acting_for is not None:
+            acting_for = validate_acting_for(acting_for)
         triage_id = validate_id(triage_id, "triage_id")
         if not isinstance(clear_resolved, bool):
             raise invalid("clear_resolved must be a boolean")
@@ -407,16 +407,16 @@ class TriageService:
         return {"triage": summarize_triage(updated, include_regressions=True), "changed_fields": sorted(changed_fields)}
 
     @tool_result
-    async def delete_triage(self, acting_for: str, triage_id: int) -> dict[str, Any]:
+    async def delete_triage(self, triage_id: int, acting_for: str | None = None) -> dict[str, Any]:
         """Permanently delete a triage (DELETE /api/component_readiness/triages/{id}).
 
         Returns {"deleted": true, "triage_id": ...}, or not_found when the triage does not exist.
         Prefer resolving a triage (update_triage with resolved) over deleting it.
 
-        acting_for: identity of the requesting user from the trusted consumer's authenticated context;
-        sent as X-Acting-For and recorded in Sippy's audit log.
+        acting_for: only for trusted delegators. Omit to act as the authenticated caller.
         """
-        acting_for = validate_acting_for(acting_for)
+        if acting_for is not None:
+            acting_for = validate_acting_for(acting_for)
         triage_id = validate_id(triage_id, "triage_id")
         await self._send("DELETE", f"{TRIAGES_PATH}/{triage_id}", acting_for, triage_id=triage_id)
         return {"deleted": True, "triage_id": triage_id}

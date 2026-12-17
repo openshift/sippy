@@ -1,7 +1,7 @@
 """Authenticated Sippy API client shared by every Sippy MCP toolset.
 
 Every request goes to the authenticated Sippy API with the server's service-account bearer token.
-Mutating tools also send the delegated user in X-Acting-For. Sippy resolves that header only for
+Tool calls also send the effective user in X-Acting-For. Sippy resolves that header only for
 configured trusted delegators, so authorization and audit records name the requesting user rather
 than this server. Toolset modules (for example triage.py) build on SippyClient.send, the tool
 result wrapper, and the shared validators here.
@@ -18,6 +18,7 @@ import re
 import ssl
 import urllib.parse
 from collections.abc import Awaitable, Callable, Mapping
+from contextvars import ContextVar
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -200,6 +201,9 @@ async def httpx_transport(method: str, url: str, headers: dict[str, str], body: 
         raise TransportError(type(e).__name__) from None
 
 
+request_identity: ContextVar[str | None] = ContextVar("sippy_request_identity", default=None)
+
+
 class SippyClient:
     """Sends authenticated, delegated requests to the Sippy API."""
 
@@ -216,7 +220,7 @@ class SippyClient:
         body: dict[str, Any] | None = None,
         query: dict[str, str] | None = None,
     ) -> HTTPResponse:
-        """Send a request; acting_for is sent as X-Acting-For when given (required by Sippy for mutations)."""
+        """Send a request, using the authenticated tool identity in preference to an explicit user."""
         token = read_token(self.config.token_file)
         url = self.config.api_url + path
         if query:
@@ -225,6 +229,7 @@ class SippyClient:
             "Accept": "application/json",
             "Authorization": f"Bearer {token}",
         }
+        acting_for = request_identity.get() or acting_for
         if acting_for is not None:
             headers["X-Acting-For"] = acting_for
         data = None
