@@ -128,18 +128,20 @@ If the argument is not provided, prompt the user interactively.
    - Confirm converted entries retain their original Prow jobs and upgrade semantics.
    - Confirm the private configuration reflects the expected generated result.
 
-### Remove the GA release from ship-status team SLOs
+### Remove the GA release from the TRT team SLO
 
 1. **Locate the ship-status dashboard configuration**
    - In the `openshift/release` checkout, open:
      - `core-services/ship-status/dashboard-config.yaml`
 
 2. **Remove the GA release payload streams**
-   - Under `team_slos`, find payload streams whose `name` begins with `<release>.0-0.`.
+   - Under `team_slos`, locate the team whose `team` is `TRT`.
+   - In the TRT team's `slos`, find payload streams whose `name` begins with `<release>.0-0.`.
    - This includes stream suffixes such as `ci`, `nightly`, and `nightly-multi`.
    - Remove only those matching payload streams.
    - Preserve all unrelated streams, SLO settings, teams, owners, and dashboard configuration.
-   - If no matching payload streams are present, report that no team SLO streams need removal.
+   - Do not modify other teams' SLOs.
+   - If no matching payload streams are present, report that no TRT team SLO streams need removal.
 
 ### Remove the GA release from ship-status JUnit monitors
 
@@ -162,7 +164,7 @@ If the argument is not provided, prompt the user interactively.
 ### Prepare one release-controller PR
 
 1. **Combine all GA changes**
-   - Perform qualifying-job promotion, GA-minus-one informing-job disabling, GA-release aggregation removal, ship-status team SLO stream removal, and ship-status JUnit monitor cleanup in one `openshift/release` branch.
+   - Perform qualifying-job promotion, GA-minus-one informing-job disabling, GA-release aggregation removal, TRT team SLO stream removal, and ship-status JUnit monitor cleanup in one `openshift/release` branch.
    - Do not open separate PRs for these changes.
 
 2. **Validate the combined branch**
@@ -178,7 +180,7 @@ If the argument is not provided, prompt the user interactively.
 
 3. **Open one PR**
    - Open a single `openshift/release` pull request containing all changes made by this skill.
-   - Include a summary of qualifying-job promotion, GA-minus-one informing-job disabling, aggregation removal, team SLO stream removal, and JUnit monitor cleanup.
+   - Include a summary of qualifying-job promotion, GA-minus-one informing-job disabling, aggregation removal, TRT team SLO stream removal, and JUnit monitor cleanup.
    - Reference the relevant release and, where useful, the prior PRs that establish the pattern.
 
 ## Important Notes
@@ -189,6 +191,6 @@ If the argument is not provided, prompt the user interactively.
 - For GA-release promotion, preserve every qualifying-job property except `optional`.
 - For GA-minus-one disabling, preserve every informing-job property and add `disabled: true`.
 - For GA-release aggregation removal, preserve each job's Prow job and upgrade semantics while removing aggregation and setting `maxRetries: 1`.
-- For team SLO stream removal, preserve every unrelated payload stream and all other ship-status configuration.
+- For TRT team SLO stream removal, preserve every unrelated payload stream and all other ship-status configuration.
 - For JUnit monitor cleanup, preserve every unrelated monitor and job name.
 - All work performed by this skill must result in one `openshift/release` pull request.
