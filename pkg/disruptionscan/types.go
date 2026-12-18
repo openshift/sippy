@@ -267,9 +267,9 @@ type Coverage struct {
 	// OverflowGaps count scanned series a single rule cannot assess because its percentile delta
 	// overflows, while rules on other percentiles of the same comparison still can.
 	OverflowGaps []OverflowGap `json:"overflow_gaps"`
-	// HeldBaselineGaps count scanned series a single rule cannot match because a report it holds
-	// over has a current row but no baseline row, such as an older previous GA that lacks the
-	// series' upgrade class around a GA transition.
+	// HeldBaselineGaps count scanned series a single rule compares on the report date but cannot
+	// match because a report it holds over has a current row but no baseline row, such as an older
+	// previous GA that lacks the series' upgrade class around a GA transition.
 	HeldBaselineGaps []HeldBaselineGap `json:"held_baseline_gaps"`
 }
 
@@ -292,11 +292,12 @@ type OverflowGap struct {
 	Series int    `json:"series"`
 }
 
-// HeldBaselineGap counts scanned series, outside the excluded backends, that have a current row on
-// a report before the report date that one rule holds over, but no baseline row that report can
-// compare with. Like the alert, the rule treats the missing delta as a non-match, so the gap does
-// not change the release's freshness or status. Held reports missing the current row are not
-// counted, since low-volume series routinely skip days.
+// HeldBaselineGap counts scanned series, outside the excluded backends, that one rule compares on
+// the report date and that have a current row on an earlier report the rule holds over, but no
+// baseline row that report can compare with. Like the alert, the rule treats the missing delta as a
+// non-match, so the gap does not change the release's freshness or status. Held reports missing the
+// current row are not counted, since low-volume series routinely skip days. Series the rule cannot
+// compare on the report date are not counted either; a missing baseline row there is a BaselineGap.
 type HeldBaselineGap struct {
 	Rule   string `json:"rule"`
 	Series int    `json:"series"`
