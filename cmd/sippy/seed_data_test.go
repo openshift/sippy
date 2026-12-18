@@ -19,6 +19,34 @@ import (
 	"github.com/openshift/sippy/pkg/flags"
 )
 
+// TestSeedDisruptionReport checks the seed's report-date evidence and recovery inputs.
+func TestSeedDisruptionReport(t *testing.T) {
+	date := civil.Date{Year: 2026, Month: time.December, Day: 17}
+	previousGA := date.AddDays(-57)
+	for _, test := range []struct {
+		name              string
+		consoleQualifies  bool
+		qualifying, quiet int
+	}{
+		{name: "initial console spike", consoleQualifies: true, qualifying: 3},
+		{name: "console returns to baseline", qualifying: 2, quiet: 1},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			report := seedDisruptionReport(date, previousGA, test.consoleQualifies)
+			require.Len(t, report.Scan.Series, test.qualifying)
+			require.Len(t, report.Quiet, test.quiet)
+			assert.Equal(t, &date, report.Scan.ReportDate)
+			assert.Equal(t, test.qualifying, report.Scan.Releases[0].Coverage.Qualifying)
+			for _, series := range report.Scan.Series {
+				match, delta := series.Matches[0], series.Deltas[0]
+				assert.Equal(t, previousGA, delta.Compare.ReportDate)
+				assert.Equal(t, match.DeltaSeconds, delta.Current.P95-delta.Compare.Values.P95)
+				assert.Equal(t, series.Severity, match.DeltaSeconds/match.ThresholdSeconds)
+			}
+		})
+	}
+}
+
 // defaultRounding is the serving default, which seed-data also uses unless overridden.
 var defaultRounding = flags.NewCRTimeRoundingFlags()
 

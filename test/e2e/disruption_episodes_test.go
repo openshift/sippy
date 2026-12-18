@@ -5,29 +5,44 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
+	"os"
+	"slices"
 	"strings"
 	"testing"
 	"time"
 
 	"cloud.google.com/go/civil"
+	"github.com/jackc/pgx/v4"
+	"github.com/jackc/pgx/v4/stdlib"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"gorm.io/driver/postgres"
 	"gorm.io/gorm"
 	"k8s.io/apimachinery/pkg/util/sets"
 
+	"github.com/openshift/sippy/pkg/db/migrations"
 	"github.com/openshift/sippy/pkg/db/models"
 	"github.com/openshift/sippy/pkg/disruptionepisodes"
 	"github.com/openshift/sippy/pkg/disruptionscan"
+	"github.com/openshift/sippy/pkg/sippyserver"
 	"github.com/openshift/sippy/test/e2e/util"
 )
 
 // episodePath is the public collection route under test.
 const episodePath = "/api/disruption/episodes"
 
+// disruptionEpisodesEnabled reports whether the running e2e server opted in to episode routes.
+func disruptionEpisodesEnabled(t *testing.T) bool {
+	t.Helper()
+	var capabilities []string
+	require.NoError(t, util.SippyGet("/api/capabilities", &capabilities))
+	return slices.Contains(capabilities, sippyserver.DisruptionEpisodesCapability)
+}
+
 // TestDisruptionEpisodesRequireCapability verifies episode routes are disabled on a public server.
 func TestDisruptionEpisodesRequireCapability(t *testing.T) {
-	if disruptionScanEnabled(t) {
-		t.Skip("the remote e2e server serves disruption scans")
+	if disruptionEpisodesEnabled(t) {
+		t.Skip("the e2e server opted in to episode routes")
 	}
 	for _, route := range []struct{ method, path string }{
 		{http.MethodGet, episodePath}, {http.MethodGet, episodePath + "/1"},
@@ -44,10 +59,102 @@ func TestDisruptionEpisodesRequireCapability(t *testing.T) {
 	}
 }
 
+// TestSeededDisruptionEpisodeEndpoints follows episode links and verifies mutations persist in PostgreSQL.
+func TestSeededDisruptionEpisodeEndpoints(t *testing.T) {
+	if !disruptionEpisodesEnabled(t) {
+		t.Skip("the e2e server did not opt in to episode routes")
+	}
+	database := util.CreateE2EPostgresConnection(t).DB
+	type episodeRecord struct {
+		disruptionepisodes.Episode
+		Links disruptionscan.Links `json:"links"`
+	}
+	type episodePage struct {
+		Episodes []episodeRecord
+		Links    disruptionscan.Links
+	}
+	getPage := func(path string) episodePage {
+		t.Helper()
+		require.NotEmpty(t, path)
+		var page episodePage
+		require.NoError(t, util.SippyGet(path, &page))
+		return page
+	}
+	page := getPage(episodePath + "?release=4.22&limit=1")
+	require.Len(t, page.Episodes, 1)
+	target := page.Episodes[0]
+	require.Equal(t, "kube-api-new-connections", target.BackendName)
+	require.Equal(t, disruptionepisodes.Open, target.State)
+	assert.Equal(t, "aws", target.Platform)
+	require.Len(t, target.Latest.Data.Deltas, 1)
+	assert.Equal(t, 18.0, target.Latest.Data.Deltas[0].Delta.P95)
+	assert.Equal(t, disruptionScanEnabled(t), page.Links["scan"] != "")
+	page = getPage(page.Links["next"])
+	require.Len(t, page.Episodes, 1)
+	assert.Equal(t, disruptionepisodes.Filed, page.Episodes[0].State)
+	var filed disruptionepisodes.Detail
+	require.NoError(t, util.SippyGet(page.Episodes[0].Links["self"], &filed))
+	require.Len(t, filed.Investigations, 1)
+	assert.Equal(t, "seed-oauth-azure-01", filed.Investigations[0].RequestID)
+	page = getPage(page.Links["next"])
+	require.Len(t, page.Episodes, 1)
+	assert.NotContains(t, page.Links, "next")
+	assert.Equal(t, disruptionepisodes.Recovered, page.Episodes[0].State)
+	var recovered disruptionepisodes.Detail
+	require.NoError(t, util.SippyGet(page.Episodes[0].Links["self"], &recovered))
+	require.Len(t, recovered.Snapshots, 4)
+	assert.Equal(t, disruptionepisodes.Recovery, recovered.CloseReason)
+
+	var original disruptionepisodes.Episode
+	require.NoError(t, database.First(&original, target.ID).Error)
+	const actor = "episode-e2e"
+	const requestID = "e2e-api-disruption-01"
+	t.Cleanup(func() {
+		assert.NoError(t, database.Where("episode_id = ? AND actor = ? AND request_id = ?", target.ID, actor, requestID).
+			Delete(&disruptionepisodes.Investigation{}).Error)
+		assert.NoError(t, database.Where(`table_name = ? AND row_id = ? AND "user" = ?`, "disruption_episodes", target.ID, actor).
+			Delete(&models.AuditLog{}).Error)
+		assert.NoError(t, database.Session(&gorm.Session{SkipHooks: true}).Save(&original).Error)
+	})
+	headers := map[string]string{util.ForwardedUserHeader: util.TrustedDelegator, util.ActingForHeader: actor}
+	input := disruptionepisodes.InvestigationInput{
+		Verdict: "regression", Summary: "Confirmed elevated API server disruption during AWS upgrades.",
+		RequestID: requestID, Payload: json.RawMessage(`{"p95_delta_seconds":18}`),
+	}
+	require.NotEmpty(t, target.Links["record_investigation"])
+	status, body, err := util.SippyRequestWithHeaders(http.MethodPost, target.Links["record_investigation"], headers, input)
+	require.NoError(t, err)
+	require.Equal(t, http.StatusOK, status, string(body))
+	var posted struct {
+		disruptionepisodes.Investigation
+		Links disruptionscan.Links
+	}
+	require.NoError(t, json.Unmarshal(body, &posted))
+	assert.Equal(t, actor, posted.Actor)
+	assert.Equal(t, target.Links["self"], posted.Links["episode"])
+
+	state := disruptionepisodes.FixPending
+	recheck := target.Latest.Data.ReportDate.AddDays(2)
+	require.NotEmpty(t, target.Links["update"])
+	status, body, err = util.SippyRequestWithHeaders(http.MethodPatch, target.Links["update"], headers,
+		disruptionepisodes.UpdateInput{State: &state, RecheckAfter: &recheck})
+	require.NoError(t, err)
+	require.Equal(t, http.StatusOK, status, string(body))
+	var updated episodeRecord
+	require.NoError(t, json.Unmarshal(body, &updated))
+	assert.Equal(t, state, updated.State)
+	assert.Equal(t, &recheck, updated.RecheckAfter)
+	var detail disruptionepisodes.Detail
+	require.NoError(t, util.SippyGet(updated.Links["self"], &detail))
+	assert.Equal(t, updated.Episode, detail.Episode)
+	require.Len(t, detail.Investigations, 1)
+	assert.Equal(t, posted.ID, detail.Investigations[0].ID)
+	assert.Equal(t, requestID, detail.Investigations[0].RequestID)
+}
+
 // TestDisruptionEpisodesReconcileAfterConcurrentClosure checks that report selection sees a manual closure committed while reconciliation waits.
 func TestDisruptionEpisodesReconcileAfterConcurrentClosure(t *testing.T) {
-	database := util.CreateE2EPostgresConnection(t).DB
-	prepareEpisodeTables(t, database)
+	database := isolatedEpisodeDatabase(t)
 	store := disruptionepisodes.NewStore(database)
 	date := civil.DateOf(time.Now().UTC())
 	closedAt := date.AddDays(-1).In(time.UTC)
@@ -147,28 +254,34 @@ func (source *episodeReports) EpisodeScans(context.Context) (disruptionscan.Epis
 	}, nil
 }
 
-// prepareEpisodeTables checks the fixture starts without report history and cleans up after it.
-func prepareEpisodeTables(t *testing.T, database *gorm.DB) {
+// isolatedEpisodeDatabase keeps store reconciliation fixtures and checkpoints separate from development seed data.
+func isolatedEpisodeDatabase(t *testing.T) *gorm.DB {
 	t.Helper()
-	var count int64
-	require.NoError(t, database.Table("disruption_scan_runs").Count(&count).Error)
-	require.Zero(t, count, "requires a test database without processed disruption scan reports")
+	base := util.CreateE2EPostgresConnection(t).DB
+	config, err := pgx.ParseConfig(os.Getenv("SIPPY_E2E_DSN"))
+	require.True(t, err == nil, "could not parse e2e PostgreSQL connection settings")
+	schema := fmt.Sprintf("episode_e2e_%d", time.Now().UnixNano())
+	identifier := pgx.Identifier{schema}.Sanitize()
+	require.NoError(t, base.Exec("CREATE SCHEMA "+identifier).Error)
 	t.Cleanup(func() {
-		assert.NoError(t, database.Where("table_name = ?", "disruption_episodes").Delete(&models.AuditLog{}).Error)
-		for _, statement := range []string{
-			"DELETE FROM disruption_investigations", "DELETE FROM disruption_episode_snapshots",
-			"DELETE FROM disruption_episodes", "DELETE FROM disruption_scan_runs",
-		} {
-			assert.NoError(t, database.Exec(statement).Error)
-		}
+		assert.NoError(t, base.Exec("DROP SCHEMA "+identifier+" CASCADE").Error)
 	})
+	config.RuntimeParams["search_path"] = schema
+	sqlDB := stdlib.OpenDB(*config)
+	t.Cleanup(func() { assert.NoError(t, sqlDB.Close()) })
+	database, err := gorm.Open(postgres.New(postgres.Config{Conn: sqlDB}), &gorm.Config{})
+	require.NoError(t, err)
+	migration, err := migrations.FS.ReadFile("000015_disruption_episodes.up.sql")
+	require.NoError(t, err)
+	require.NoError(t, database.Exec(string(migration)).Error)
+	require.NoError(t, database.AutoMigrate(&models.AuditLog{}))
+	return database
 }
 
 // TestDisruptionEpisodeStoreRoundTrip verifies lifecycle reconciliation and manual changes against PostgreSQL.
 func TestDisruptionEpisodeStoreRoundTrip(t *testing.T) {
-	database := util.CreateE2EPostgresConnection(t).DB
+	database := isolatedEpisodeDatabase(t)
 	store := disruptionepisodes.NewStore(database)
-	prepareEpisodeTables(t, database)
 	ctx := t.Context()
 	begin := civil.DateOf(time.Now().UTC()).AddDays(-30)
 	key := disruptionscan.EpisodeKey{Release: "9.98", SeriesKey: disruptionscan.SeriesKey{

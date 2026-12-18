@@ -191,7 +191,9 @@ type Server struct {
 	symptomReStatusQuerier *symptomre.StatusQuerier
 	symptomReCanceller     *symptomre.BatchCanceller
 	delegation             delegationResolver
-	disruptionScanner      disruptionScanRunner
+
+	disruptionScanner        disruptionScanRunner
+	enableDisruptionEpisodes bool
 }
 
 // SetSymptomReEvaluation wires the async symptom re-evaluation submitter,
@@ -511,6 +513,9 @@ func (s *Server) determineCapabilities() {
 
 	if s.disruptionScanner != nil {
 		capabilities = append(capabilities, DisruptionScanCapability)
+	}
+	if s.db != nil && s.enableDisruptionEpisodes {
+		capabilities = append(capabilities, DisruptionEpisodesCapability)
 	}
 
 	s.capabilities = capabilities

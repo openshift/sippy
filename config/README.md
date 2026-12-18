@@ -177,6 +177,10 @@ An unreadable or invalid file stops the server; a valid file without BigQuery lo
 leaves the scan off. The fields are documented on the `Config` types in
 [pkg/disruptionscan/config.go](../pkg/disruptionscan/config.go).
 
+The same flag enables the PostgreSQL-backed disruption episode routes when
+PostgreSQL is configured, even without BigQuery. Episode writes additionally
+require `--enable-write-endpoints` and authentication.
+
 ### Episode reconciliation
 
 The `episodes` section configures `sippy disruption-episodes`:

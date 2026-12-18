@@ -747,8 +747,9 @@ The scan is read-only. The daily CronJob reconciles episodes from scan reports.
 
 ## Disruption Episodes
 
-Episode routes require `disruption_scan` and `local_db`. Writes also require `write_endpoints`
-and authentication, and audit changes under the effective user (via `X-Acting-For` for trusted delegates).
+Episode routes require `disruption_episodes`, enabled by `--disruption-scan-config` and PostgreSQL.
+They do not require BigQuery. Writes also require `write_endpoints` and authentication, and audit
+changes under the effective user (via `X-Acting-For` for trusted delegates).
 
 | Method and path | Response |
 | --- | --- |

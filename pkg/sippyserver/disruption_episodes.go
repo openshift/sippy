@@ -23,9 +23,14 @@ const disruptionEpisodesPath = "/api/disruption/episodes"
 
 // Episode capabilities gate both API discovery and requests, independently of the metric export.
 var (
-	episodeReadCapabilities  = []string{DisruptionScanCapability, LocalDBCapability}
-	episodeWriteCapabilities = []string{DisruptionScanCapability, LocalDBCapability, WriteEndpointsCapability}
+	episodeReadCapabilities  = []string{DisruptionEpisodesCapability}
+	episodeWriteCapabilities = []string{DisruptionEpisodesCapability, WriteEndpointsCapability}
 )
+
+// EnableDisruptionEpisodes opts into the PostgreSQL routes after startup validates the scan rules file.
+func (s *Server) EnableDisruptionEpisodes() {
+	s.enableDisruptionEpisodes = true
+}
 
 // episodeRecord adds navigation without persisting API-only fields.
 type episodeRecord struct {
@@ -91,7 +96,10 @@ func (s *Server) jsonDisruptionEpisodes(w http.ResponseWriter, req *http.Request
 		episodeError(w, err)
 		return
 	}
-	links := disruptionscan.Links{"self": req.URL.RequestURI(), "scan": disruptionScanPath}
+	links := disruptionscan.Links{"self": req.URL.RequestURI()}
+	if s.hasCapabilities(disruptionScanCapabilities) {
+		links["scan"] = disruptionScanPath
+	}
 	if len(episodes) > pageSize {
 		query.Set("offset", strconv.Itoa(filters.Offset+pageSize))
 		links["next"] = disruptionEpisodesPath + "?" + query.Encode()

@@ -218,6 +218,9 @@ func NewServeCommand() *cobra.Command {
 			if disruptionScanner != nil {
 				server.SetDisruptionScanner(disruptionScanner)
 			}
+			if f.DisruptionScanFlags.ConfigFile != "" {
+				server.EnableDisruptionEpisodes()
+			}
 
 			// Wire up async symptom re-evaluation (insert-only River client).
 			if pgxPool, err := workqueue.NewPgxV5Pool(cmd.Context(), f.DBFlags.DSN); err != nil {
