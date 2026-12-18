@@ -30,6 +30,7 @@ API_URL_ENV = "SIPPY_MCP_API_URL"
 TOKEN_FILE_ENV = "SIPPY_MCP_AUTH_TOKEN_FILE"
 TIMEOUT_ENV = "SIPPY_MCP_REQUEST_TIMEOUT"
 
+ACTING_FOR_HEADER = "X-Acting-For"
 DEFAULT_TIMEOUT_SECONDS = 30.0
 MAX_ACTING_FOR_CHARS = 256
 MAX_ERROR_MESSAGE_CHARS = 500
@@ -230,7 +231,7 @@ class SippyClient:
         headers = {
             "Accept": "application/json",
             "Authorization": f"Bearer {token}",
-            "X-Acting-For": identity,
+            ACTING_FOR_HEADER: identity,
         }
         data = None
         if body is not None:

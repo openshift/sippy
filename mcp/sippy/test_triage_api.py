@@ -13,6 +13,7 @@ import anyio
 import pytest
 
 from sippy_mcp.client import (
+    ACTING_FOR_HEADER,
     API_URL_ENV,
     MAX_ERROR_MESSAGE_CHARS,
     TOKEN_FILE_ENV,
@@ -111,7 +112,7 @@ class FakeSippy:
             if callable(result):
                 return result()
             return result
-        user = headers.get("X-Acting-For")
+        user = headers.get(ACTING_FOR_HEADER)
         # Like Sippy for a trusted delegator: mutations must name a user, reads need not.
         if method != "GET" and not user:
             return _failure(400, "X-Acting-For is required for requests from a trusted delegator")
@@ -368,7 +369,7 @@ def test_reads_carry_bearer_token_and_bound_identity(service, fake):
     service.list_triages()
     for call in fake.calls:
         assert call["headers"]["Authorization"] == f"Bearer {TOKEN}"
-        assert call["headers"]["X-Acting-For"] == "alice"
+        assert call["headers"][ACTING_FOR_HEADER] == "alice"
     _assert_no_secret(result)
 
 
@@ -378,7 +379,7 @@ def test_mutations_carry_bearer_token_and_bound_identity(service, fake):
     assert result["triage"]["description"] == "d"
     for call in fake.calls:
         assert call["headers"]["Authorization"] == f"Bearer {TOKEN}"
-        assert call["headers"]["X-Acting-For"] == "alice"
+        assert call["headers"][ACTING_FOR_HEADER] == "alice"
     _assert_no_secret(result)
 
 

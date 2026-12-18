@@ -11,7 +11,7 @@ import anyio
 import pytest
 from fastmcp import Client
 
-from sippy_mcp.client import HTTPResponse, SippyAPIConfig, SippyClient, TransportError
+from sippy_mcp.client import ACTING_FOR_HEADER, HTTPResponse, SippyAPIConfig, SippyClient, TransportError
 from sippy_mcp.disruption import MAX_SERIES_LIMIT, DisruptionScanService
 from sippy_mcp.server import build_server
 from test_triage_api import API_URL, TOKEN, bound_identity
@@ -114,7 +114,7 @@ def test_get_reads_the_latest_scan(service, fake):
     assert scan["baselines"]["prev_ga"]["release"] == "4.21"
     assert scan["links"]["self"].endswith(_SCAN_PATH)
     assert fake.calls == [{"method": "GET", "path": _SCAN_PATH, "query": {}, "headers": fake.calls[0]["headers"]}]
-    assert fake.calls[0]["headers"]["X-Acting-For"] == "alice"
+    assert fake.calls[0]["headers"][ACTING_FOR_HEADER] == "alice"
     assert TOKEN not in json.dumps(result)
 
 
@@ -187,7 +187,7 @@ def test_failures_map_to_error_codes(service, fake, response, code, fragment):
     assert len(fake.calls) == 1, "reads fail without retrying"
 
 
-def test_tools_flow_through_mcp_without_identity(fake, client):
+def test_tools_flow_through_mcp_with_local_identity(fake, client):
     server = build_server(client, stdio_user="alice")
 
     async def run():
@@ -199,7 +199,7 @@ def test_tools_flow_through_mcp_without_identity(fake, client):
     current, replay = asyncio.run(run())
     assert current.structured_content["scan"]["replay"] is False
     assert replay.structured_content["scan"]["report_date"] == "2026-11-20"
-    assert [c["headers"]["X-Acting-For"] for c in fake.calls] == ["alice", "alice"]
+    assert [c["headers"][ACTING_FOR_HEADER] for c in fake.calls] == ["alice", "alice"]
 
 
 def test_tool_schemas_document_rest_mapping(client):
