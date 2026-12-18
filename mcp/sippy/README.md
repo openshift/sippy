@@ -87,9 +87,10 @@ joins a baseline the rules use. The one exception is a release that first report
 days-ago baseline date, which has no days-ago row to join yet.
 
 `run_disruption_scan` is read-only. The daily CronJob reconciles episodes from scan reports.
-Episode tools are registered regardless of upstream availability. Sippy checks `disruption_scan`
-and `local_db` on each call and also requires `write_endpoints` for mutations. If a required
-capability is absent, the tool returns `unsupported`.
+Episode tools are registered regardless of upstream availability. Sippy checks the
+`disruption_episodes` capability on every episode call and additionally requires
+`write_endpoints` for mutations. If a required capability is absent, the tool returns
+`unsupported`.
 
 | Tool | REST mapping | Notes |
 | --- | --- | --- |
