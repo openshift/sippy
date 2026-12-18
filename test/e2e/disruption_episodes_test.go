@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
+	"net/url"
 	"os"
 	"slices"
 	"strings"
@@ -13,14 +14,13 @@ import (
 
 	"cloud.google.com/go/civil"
 	"github.com/jackc/pgx/v4"
-	"github.com/jackc/pgx/v4/stdlib"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-	"gorm.io/driver/postgres"
 	"gorm.io/gorm"
+	"gorm.io/gorm/logger"
 	"k8s.io/apimachinery/pkg/util/sets"
 
-	"github.com/openshift/sippy/pkg/db/migrations"
+	"github.com/openshift/sippy/pkg/db"
 	"github.com/openshift/sippy/pkg/db/models"
 	"github.com/openshift/sippy/pkg/disruptionepisodes"
 	"github.com/openshift/sippy/pkg/disruptionscan"
@@ -254,28 +254,37 @@ func (source *episodeReports) EpisodeScans(context.Context) (disruptionscan.Epis
 	}, nil
 }
 
-// isolatedEpisodeDatabase keeps store reconciliation fixtures and checkpoints separate from development seed data.
+// isolatedEpisodeDatabase migrates a fresh database so store tests use the full Sippy schema without seeded checkpoints.
+// Cleanup terminates any connections still held by the migration driver.
 func isolatedEpisodeDatabase(t *testing.T) *gorm.DB {
 	t.Helper()
 	base := util.CreateE2EPostgresConnection(t).DB
-	config, err := pgx.ParseConfig(os.Getenv("SIPPY_E2E_DSN"))
-	require.True(t, err == nil, "could not parse e2e PostgreSQL connection settings")
-	schema := fmt.Sprintf("episode_e2e_%d", time.Now().UnixNano())
-	identifier := pgx.Identifier{schema}.Sanitize()
-	require.NoError(t, base.Exec("CREATE SCHEMA "+identifier).Error)
+	basePool, err := base.DB()
+	require.NoError(t, err)
+	t.Cleanup(func() { assert.NoError(t, basePool.Close()) })
+
+	dsn, err := url.Parse(os.Getenv("SIPPY_E2E_DSN"))
+	require.True(t, err == nil, "could not parse e2e PostgreSQL URL")
+	require.Contains(t, []string{"postgres", "postgresql"}, dsn.Scheme, "e2e PostgreSQL DSN must be a URL")
+	databaseName := fmt.Sprintf("episode_e2e_%d", time.Now().UnixNano())
+	identifier := pgx.Identifier{databaseName}.Sanitize()
+	require.NoError(t, base.Exec("CREATE DATABASE "+identifier+" TEMPLATE template0").Error)
 	t.Cleanup(func() {
-		assert.NoError(t, base.Exec("DROP SCHEMA "+identifier+" CASCADE").Error)
+		assert.NoError(t, base.Exec("DROP DATABASE "+identifier+" WITH (FORCE)").Error)
 	})
-	config.RuntimeParams["search_path"] = schema
-	sqlDB := stdlib.OpenDB(*config)
-	t.Cleanup(func() { assert.NoError(t, sqlDB.Close()) })
-	database, err := gorm.Open(postgres.New(postgres.Config{Conn: sqlDB}), &gorm.Config{})
+
+	dsn.Path = "/" + databaseName
+	params := dsn.Query()
+	params.Del("dbname")
+	params.Del("database")
+	dsn.RawQuery = params.Encode()
+	database, err := db.New(dsn.String(), logger.Warn)
 	require.NoError(t, err)
-	migration, err := migrations.FS.ReadFile("000015_disruption_episodes.up.sql")
+	pool, err := database.DB.DB()
 	require.NoError(t, err)
-	require.NoError(t, database.Exec(string(migration)).Error)
-	require.NoError(t, database.AutoMigrate(&models.AuditLog{}))
-	return database
+	t.Cleanup(func() { assert.NoError(t, pool.Close()) })
+	require.NoError(t, database.UpdateSchema(nil))
+	return database.DB
 }
 
 // TestDisruptionEpisodeStoreRoundTrip verifies lifecycle reconciliation and manual changes against PostgreSQL.
