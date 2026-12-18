@@ -298,25 +298,25 @@ func TestMatchesTestFilters(t *testing.T) {
 		{name: "no filters", want: true},
 		{
 			name: "matching capability filter, any case",
-			opts: reqopts.RequestOptions{TestFilters: reqopts.TestFilters{Capabilities: []string{"unexplainedfailures"}}},
+			opts: reqopts.RequestOptions{TestOptions: reqopts.TestOptions{TestFilters: reqopts.TestFilters{Capabilities: []string{"unexplainedfailures"}}}},
 			want: true,
 		},
 		{
 			name: "other capability filter",
-			opts: reqopts.RequestOptions{TestFilters: reqopts.TestFilters{Capabilities: []string{"Scaling"}}},
+			opts: reqopts.RequestOptions{TestOptions: reqopts.TestOptions{TestFilters: reqopts.TestFilters{Capabilities: []string{"Scaling"}}}},
 		},
 		{
 			name: "matching test ID",
-			opts: reqopts.RequestOptions{TestIDOptions: []reqopts.TestIdentification{{TestID: jobStatus.TestID}}},
+			opts: reqopts.RequestOptions{TestOptions: reqopts.TestOptions{TestIDOptions: []reqopts.TestIdentification{{TestID: jobStatus.TestID}}}},
 			want: true,
 		},
 		{
 			name: "other test ID",
-			opts: reqopts.RequestOptions{TestIDOptions: []reqopts.TestIdentification{{TestID: "openshift-tests:abc"}}},
+			opts: reqopts.RequestOptions{TestOptions: reqopts.TestOptions{TestIDOptions: []reqopts.TestIdentification{{TestID: "openshift-tests:abc"}}}},
 		},
 		{
 			name: "other requested capability",
-			opts: reqopts.RequestOptions{TestIDOptions: []reqopts.TestIdentification{{Capability: crtest.JobCoverageInsufficientRuns}}},
+			opts: reqopts.RequestOptions{TestOptions: reqopts.TestOptions{TestIDOptions: []reqopts.TestIdentification{{Capability: crtest.JobCoverageInsufficientRuns}}}},
 		},
 	}
 	for _, tt := range tests {

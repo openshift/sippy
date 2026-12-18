@@ -337,7 +337,8 @@ func GenerateTestDetailsURL(
 }
 
 // GAWindows lists the distinct lookback periods (in days) for which GA base
-// data is fetched from BigQuery and stored in prow_ga_raw_test_data.
+// data is aggregated from the PostgreSQL prow_job_runs and prow_job_run_tests
+// tables and stored in prow_ga_raw_test_data.
 var GAWindows = []int{1, 30, 90}
 
 // GAWindowStart returns the first day of a GA base window with the given

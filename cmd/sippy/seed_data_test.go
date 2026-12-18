@@ -2,6 +2,7 @@ package main
 
 import (
 	"database/sql"
+	stderrors "errors"
 	"fmt"
 	"path/filepath"
 	"testing"
@@ -16,6 +17,8 @@ import (
 	apitype "github.com/openshift/sippy/pkg/apis/api"
 	"github.com/openshift/sippy/pkg/apis/api/componentreport/reqopts"
 	v1 "github.com/openshift/sippy/pkg/apis/sippyprocessing/v1"
+	"github.com/openshift/sippy/pkg/db"
+	"github.com/openshift/sippy/pkg/db/models"
 	"github.com/openshift/sippy/pkg/flags"
 )
 
@@ -214,6 +217,79 @@ func TestSeededTestStatusCounts(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			assertSeededStatusCounts(t, tt.counts)
+		})
+	}
+}
+
+func TestSyntheticGASeedReleasesDropsImportedReleases(t *testing.T) {
+	gaDate := civil.Date{Year: 2024, Month: 1, Day: 1}
+	got := syntheticGASeedReleases([]models.ReleaseDefinition{
+		{Release: "4.21", GADate: &gaDate},
+		{Release: "4.18", GADate: &gaDate},
+		{Release: "9.99", GADate: &gaDate},
+	})
+	require.Len(t, got, 1, "only releases this seed run creates may be refreshed")
+	assert.Equal(t, "4.21", got[0].Release)
+}
+
+func TestFixtureReleasesWithoutRows(t *testing.T) {
+	rows := []models.ProwGARawTestDatum{
+		{Release: "4.20"},
+		{Release: "4.20"},
+	}
+	missing := fixtureReleasesWithoutRows([]models.ReleaseDefinition{
+		{Release: "4.21"},
+		{Release: "4.20"},
+		{Release: "4.19"},
+	}, rows)
+	assert.Equal(t, []string{"4.19", "4.21"}, missing, "releases without generated rows are reported in sorted order")
+}
+
+func TestRequiresGAFixture(t *testing.T) {
+	tests := []struct {
+		name            string
+		windowErr       error
+		hasEligibleRows bool
+		wantFixture     bool
+		wantErr         error
+	}{
+		{
+			name:        "incomplete window needs fixtures",
+			windowErr:   db.ErrGARawWindowIncomplete,
+			wantFixture: true,
+		},
+		{
+			// selectGAFixtureReleases passes hasEligibleRows=true when the coverage check
+			// fails, because it cannot evaluate eligibility then. An incomplete window must
+			// still produce a fixture.
+			name:            "wrapped incomplete window ignores eligible-row check",
+			windowErr:       fmt.Errorf("checking window: %w", db.ErrGARawWindowIncomplete),
+			hasEligibleRows: true,
+			wantFixture:     true,
+		},
+		{
+			name:        "complete but empty window needs fixtures",
+			wantFixture: true,
+		},
+		{
+			name:            "complete window with eligible rows preserves raw data",
+			hasEligibleRows: true,
+		},
+		{
+			name:      "unexpected window error is returned",
+			windowErr: stderrors.New("catalog unavailable"),
+			wantErr:   stderrors.New("catalog unavailable"),
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			gotFixture, err := requiresGAFixture(tt.windowErr, tt.hasEligibleRows)
+			assert.Equal(t, tt.wantFixture, gotFixture)
+			if tt.wantErr != nil {
+				assert.ErrorContains(t, err, tt.wantErr.Error())
+				return
+			}
+			assert.NoError(t, err)
 		})
 	}
 }
