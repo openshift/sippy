@@ -42,14 +42,9 @@ func SummarizeTestJobRuns(rows map[string][]TestJobRunRows) map[string][]TestDet
 			}
 
 			// flakeAsFailure=false: counts are policy-independent; callers recompute SuccessRate
-			// with the request's FlakeAsFailure setting via Stats.Add(). PostgreSQL raw
-			// runs retain a flake-as-success projection for their display Count, but the
-			// summary must use mutually exclusive result counts.
-			statsCount := row.Count
-			if row.StatsCount != nil {
-				statsCount = *row.StatsCount
-			}
-			summary.Stats = summary.Stats.AddTestCount(statsCount, false)
+			// with the request's FlakeAsFailure setting via Stats.Add(). Counts are mutually
+			// exclusive, matching the BigQuery detail rows.
+			summary.Stats = summary.Stats.AddTestCount(row.Count, false)
 
 			if row.ProwJobRunID != "" {
 				summary.JobRuns = append(summary.JobRuns, JobRunDetail{

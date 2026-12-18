@@ -564,14 +564,11 @@ WHERE %s
 		}
 
 		successCount := 0
-		statsSuccessCount := 0
 		flakeCount := 0
 		if row.Status == int(sippyprocessingv1.TestStatusSuccess) {
 			successCount = 1
-			statsSuccessCount = 1
 		}
 		if row.Status == int(sippyprocessingv1.TestStatusFlake) {
-			successCount = 1
 			flakeCount = 1
 		}
 
@@ -594,8 +591,7 @@ WHERE %s
 				StartTime:    row.ProwJobStart,
 			},
 			TestJobRunCounts: crstatus.TestJobRunCounts{
-				Count:      crtest.Count{TotalCount: 1, SuccessCount: successCount, FlakeCount: flakeCount},
-				StatsCount: &crtest.Count{TotalCount: 1, SuccessCount: statsSuccessCount, FlakeCount: flakeCount},
+				Count: crtest.Count{TotalCount: 1, SuccessCount: successCount, FlakeCount: flakeCount},
 			},
 			TestJobRunMetadata: crstatus.TestJobRunMetadata{
 				JobLabels:       []string(row.JobLabels),

@@ -1684,3 +1684,55 @@ func TestCarryForwardThenWriteNewDataAccumulates(t *testing.T) {
 	assert.Equal(t, int64(1), updatedSummary.PrefixSumFailures, "new failure should be added on top of carried-forward data")
 	assert.Equal(t, int64(2), updatedSummary.PrefixSumRuns, "runs should accumulate on top of carried-forward data")
 }
+
+func TestGABatchMarksSnapshotDirty(t *testing.T) {
+	dbc := intutil.NewTestDB(t, pgContainer)
+	gaDate := civil.Date{Year: 2026, Month: 7, Day: 1}
+	builtAt := time.Date(2026, 7, 3, 12, 0, 0, 0, time.UTC)
+	rawRows := int64(100)
+	createLoaded := func(release string, loaded bool) {
+		def := models.ReleaseDefinition{
+			Release:           release,
+			GADate:            &gaDate,
+			GASnapshotBuiltAt: &builtAt,
+			GASnapshotRawRows: &rawRows,
+		}
+		if loaded {
+			def.LoadedGADate = &gaDate
+		}
+		require.NoError(t, dbc.DB.Create(&def).Error)
+	}
+	createLoaded("4.18", true)
+	createLoaded("4.19", false)
+	jobID := seedProwJob(t, dbc, "periodic-ga-dirty-aws", "4.18")
+
+	dirty := func(release string) bool {
+		var def models.ReleaseDefinition
+		require.NoError(t, dbc.DB.Where("release = ?", release).First(&def).Error)
+		return def.GASnapshotDirty
+	}
+
+	inside := time.Date(2026, 6, 15, 10, 0, 0, 0, time.UTC)
+	writeBatch(t, dbc, testDate, []pgwriter.JobRunResult{{
+		Run: pgwriter.RunRow{ID: 51001, ProwJobID: jobID, ProwJobRelease: "4.18", Timestamp: inside},
+	}})
+	assert.True(t, dirty("4.18"), "a run inside the built GA window marks the snapshot dirty")
+	assert.False(t, dirty("4.19"), "releases without a loaded snapshot are not marked")
+
+	require.NoError(t, dbc.DB.Model(&models.ReleaseDefinition{}).Where("release = ?", "4.18").
+		Update("ga_snapshot_dirty", false).Error)
+	outside := time.Date(2026, 3, 1, 10, 0, 0, 0, time.UTC)
+	writeBatch(t, dbc, testDate, []pgwriter.JobRunResult{{
+		Run: pgwriter.RunRow{ID: 51002, ProwJobID: jobID, ProwJobRelease: "4.18", Timestamp: outside},
+	}})
+	assert.False(t, dirty("4.18"), "a run outside the GA window does not mark the snapshot dirty")
+
+	// Runs that straddle the window without landing in it must not invalidate it.
+	before := time.Date(2026, 3, 1, 10, 0, 0, 0, time.UTC)
+	after := time.Date(2026, 7, 15, 10, 0, 0, 0, time.UTC)
+	writeBatch(t, dbc, testDate, []pgwriter.JobRunResult{
+		{Run: pgwriter.RunRow{ID: 51003, ProwJobID: jobID, ProwJobRelease: "4.18", Timestamp: before}},
+		{Run: pgwriter.RunRow{ID: 51004, ProwJobID: jobID, ProwJobRelease: "4.18", Timestamp: after}},
+	})
+	assert.False(t, dirty("4.18"), "straddling runs outside the window do not mark the snapshot dirty")
+}

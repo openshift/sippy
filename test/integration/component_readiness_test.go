@@ -3303,7 +3303,7 @@ func TestTestDetailStatusMapping(t *testing.T) {
 
 	flakeDetail := summary.JobRuns[2]
 	assert.Equal(t, 1, flakeDetail.TotalCount)
-	assert.Equal(t, 1, flakeDetail.SuccessCount, "flake: SuccessCount should be 1")
+	assert.Equal(t, 0, flakeDetail.SuccessCount, "flake: SuccessCount should be 0, matching BigQuery detail counts")
 	assert.Equal(t, 1, flakeDetail.FlakeCount, "flake: FlakeCount should be 1")
 }
 

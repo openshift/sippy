@@ -12,6 +12,27 @@ import (
 // does not cover a GA window completely.
 var ErrGARawWindowIncomplete = errors.New("incomplete GA raw window")
 
+// GASnapshotWindowDays is the longest GA lookback window in days. Raw runs in
+// [ga_date - GASnapshotWindowDays, ga_date + 1) affect a release's snapshot.
+const GASnapshotWindowDays = 90
+
+// MarkGASnapshotDirtyForRun marks a built GA snapshot stale when a changed run
+// timestamp falls inside its window. Batch writers with the rows already staged in
+// a temp table should drive the update from that table instead of calling this.
+func MarkGASnapshotDirtyForRun(tx *gorm.DB, release string, runTimestamp time.Time) error {
+	if err := tx.Exec(`UPDATE release_definitions SET ga_snapshot_dirty = true
+		WHERE release = ?
+		  AND ga_date IS NOT NULL AND ga_data_loaded_date IS NOT NULL
+		  AND ga_snapshot_raw_rows IS NOT NULL
+		  AND ga_snapshot_dirty = false
+		  AND ?::timestamptz < ((ga_date + 1)::timestamp AT TIME ZONE 'UTC')
+		  AND ?::timestamptz >= ((ga_date - make_interval(days => ?::int))::timestamp AT TIME ZONE 'UTC')`,
+		release, runTimestamp.UTC(), runTimestamp.UTC(), GASnapshotWindowDays).Error; err != nil {
+		return fmt.Errorf("marking GA snapshot dirty for %s: %w", release, err)
+	}
+	return nil
+}
+
 // CheckGARawWindow verifies that attached run and test partitions cover the
 // entire UTC interval. It does not establish whether ingestion was complete.
 func CheckGARawWindow(tx *gorm.DB, release string, start, end time.Time) error {

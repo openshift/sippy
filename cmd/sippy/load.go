@@ -636,9 +636,6 @@ func parseProwLoadSince(val string) (time.Time, error) {
 	return time.Now().Add(-d), nil
 }
 
-// ensurePartitionsForReleases creates partitions for all configured releases.
-// It uses a 7 day lookback window plus 2 days forward from today.
-// Errors are logged but ignored to prevent blocking the load process.
 // loadersRequiringReleaseConfigs reports whether any selected loader consumes the
 // release definitions fetched from PostgreSQL or BigQuery. Loaders absent from this
 // set query the releases they need themselves.
@@ -659,6 +656,9 @@ func loadersRequiringReleaseConfigs(loaders []string) bool {
 	return false
 }
 
+// ensurePartitionsForReleases creates partitions for all configured releases.
+// It uses a 7 day lookback window plus 2 days forward from today.
+// Errors are logged but ignored to prevent blocking the load process.
 func ensurePartitionsForReleases(dbc *db.DB, releaseConfigs []sippyv1.Release) error {
 	// Extract release names from release configs
 	releases := make([]string, 0, len(releaseConfigs))

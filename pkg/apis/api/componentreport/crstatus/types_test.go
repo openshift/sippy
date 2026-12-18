@@ -30,8 +30,7 @@ func TestTestJobRunRowsJSONCompatibility(t *testing.T) {
 			StartTime:    time.Date(2026, time.November, 25, 15, 4, 5, 0, time.UTC),
 		},
 		TestJobRunCounts: TestJobRunCounts{
-			Count:      crtest.Count{TotalCount: 1, SuccessCount: 1},
-			StatsCount: &crtest.Count{TotalCount: 1, FlakeCount: 1},
+			Count: crtest.Count{TotalCount: 1, SuccessCount: 1},
 		},
 		TestJobRunMetadata: TestJobRunMetadata{
 			JiraComponent:   "Cluster Version Operator",

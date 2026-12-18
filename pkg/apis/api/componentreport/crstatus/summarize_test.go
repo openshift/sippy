@@ -69,8 +69,7 @@ func TestSummarizeTestJobRuns_LifecyclePromotion(t *testing.T) {
 	}
 }
 
-func TestSummarizeTestJobRuns_UsesExclusiveStatsForProjectedFlakes(t *testing.T) {
-	statsCount := crtest.Count{TotalCount: 1, FlakeCount: 1}
+func TestSummarizeTestJobRuns_UsesExclusivePerRunCountsForFlakes(t *testing.T) {
 	result := SummarizeTestJobRuns(map[string][]TestJobRunRows{
 		"job-name": {
 			{
@@ -80,8 +79,7 @@ func TestSummarizeTestJobRuns_UsesExclusiveStatsForProjectedFlakes(t *testing.T)
 					ProwJobRunID: "run-1",
 				},
 				TestJobRunCounts: TestJobRunCounts{
-					Count:      crtest.Count{TotalCount: 1, SuccessCount: 1, FlakeCount: 1},
-					StatsCount: &statsCount,
+					Count: crtest.Count{TotalCount: 1, FlakeCount: 1},
 				},
 			},
 		},
@@ -91,7 +89,7 @@ func TestSummarizeTestJobRuns_UsesExclusiveStatsForProjectedFlakes(t *testing.T)
 	summary := result["job-name"][0]
 	assert.Equal(t, crtest.NewTestStats(0, 0, 1, false), summary.Stats)
 	require.Len(t, summary.JobRuns, 1)
-	assert.Equal(t, crtest.Count{TotalCount: 1, SuccessCount: 1, FlakeCount: 1}, summary.JobRuns[0].Count)
+	assert.Equal(t, crtest.Count{TotalCount: 1, FlakeCount: 1}, summary.JobRuns[0].Count)
 }
 
 func TestSummarizeTestJobRuns_KeepsStoredJobIdentityWithinNormalizedBucket(t *testing.T) {

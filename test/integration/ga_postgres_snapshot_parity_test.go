@@ -377,8 +377,7 @@ func TestGAPostgresSnapshotParity(t *testing.T) {
 		}
 	}
 	assert.Equal(t, status.TotalCount, total)
-	assert.Equal(t, 3, passed, "raw details count the flake as both a success and a flake")
-	assert.Equal(t, status.SuccessCount, passed-flakes, "GA passes exclude flakes")
+	assert.Equal(t, status.SuccessCount, passed, "raw details use exclusive success counts like the snapshot")
 	assert.Equal(t, status.FlakeCount, flakes)
 	var rawDetailStats crtest.Stats
 	for _, summaries := range details {
@@ -936,4 +935,67 @@ func TestGANoncanonicalWindowParity(t *testing.T) {
 			require.Equal(t, status[key.Encode()].TotalCount, total)
 		})
 	}
+}
+
+func TestGASnapshotDirtyRebuildAndProvenance(t *testing.T) {
+	ctx := context.Background()
+	dbc := crTestDB(t)
+	release := "4.15"
+	gaDate := civil.DateOf(time.Now().UTC()).AddDays(-5)
+	prepareGAPartitionedTables(t, dbc, release, gaDate)
+	createReleaseDefinition(t, dbc, release, &gaDate)
+	vc := createVariantCombination(t, dbc, []string{"Platform:aws", "Network:ovn"})
+	job := createProwJobWithVC(t, dbc, "periodic-ga-dirty-provenance", release, vc)
+	test := intutil.CreateTest(t, dbc, "openshift-tests:ga-dirty-provenance")
+	suite := intutil.CreateSuite(t, dbc, "openshift-tests-ga-dirty-provenance")
+	createTestOwnership(t, dbc, test.ID, &suite.ID, "openshift-tests:ga-dirty-provenance", "Storage", []string{"PVC"})
+	addRun := func(at time.Time) {
+		run := createProwJobRunForCR(t, dbc, job.ID, release, at)
+		createProwJobRunTest(t, dbc, run.ID, job.ID, test.ID, &suite.ID, 1, release, at)
+	}
+	firstRun := gaDate.AddDays(-10).In(time.UTC).Add(12 * time.Hour)
+	addRun(firstRun)
+
+	loader := gateststatus.New(ctx, dbc, false, []string{release})
+	loader.Load()
+	require.Empty(t, loader.Errors())
+
+	releaseDefinition := func() models.ReleaseDefinition {
+		var def models.ReleaseDefinition
+		require.NoError(t, dbc.DB.Where("release = ?", release).First(&def).Error)
+		return def
+	}
+	snapshotRuns := func() int64 {
+		var runs int64
+		require.NoError(t, dbc.DB.Raw("SELECT COALESCE(SUM(runs), 0) FROM prow_ga_raw_test_data WHERE release = ? AND window_days = 30", release).Scan(&runs).Error)
+		return runs
+	}
+
+	def := releaseDefinition()
+	require.NotNil(t, def.GASnapshotBuiltAt, "a build must record its timestamp")
+	require.NotNil(t, def.GASnapshotRawRows, "a build must record its source row count")
+	assert.Positive(t, *def.GASnapshotRawRows)
+	assert.False(t, def.GASnapshotDirty)
+	builtBefore := *def.GASnapshotBuiltAt
+	runsBefore := snapshotRuns()
+
+	require.NoError(t, db.MarkGASnapshotDirtyForRun(dbc.DB, release, firstRun))
+	assert.True(t, releaseDefinition().GASnapshotDirty, "a change inside the window marks the snapshot dirty")
+
+	secondRun := gaDate.AddDays(-1).In(time.UTC).Add(12 * time.Hour)
+	addRun(secondRun)
+	loader = gateststatus.New(ctx, dbc, false, []string{release})
+	loader.Load()
+	require.Empty(t, loader.Errors())
+
+	def = releaseDefinition()
+	assert.False(t, def.GASnapshotDirty, "a rebuild clears the dirty flag")
+	assert.NotNil(t, def.GASnapshotBuiltAt)
+	assert.False(t, def.GASnapshotBuiltAt.Before(builtBefore), "a rebuild refreshes the build timestamp")
+	assert.EqualValues(t, 2, *def.GASnapshotRawRows, "provenance records the new eligible raw row count")
+	assert.Greater(t, snapshotRuns(), runsBefore, "the rebuild includes the newly ingested run")
+
+	outside := gaDate.AddDays(-200).In(time.UTC)
+	require.NoError(t, db.MarkGASnapshotDirtyForRun(dbc.DB, release, outside))
+	assert.False(t, releaseDefinition().GASnapshotDirty, "runs outside the GA window do not mark the snapshot dirty")
 }

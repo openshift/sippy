@@ -87,12 +87,9 @@ type JobRunIdentification struct {
 	StartTime    time.Time `bigquery:"prowjob_start"`
 }
 
-// TestJobRunCounts contains display counts and the optional exclusive summary counts.
+// TestJobRunCounts contains the per-run result counts.
 type TestJobRunCounts struct {
 	crtest.Count
-	// StatsCount keeps mutually exclusive pass, failure, and flake counts for
-	// detail summaries when the per-run display Count projects flakes as passes.
-	StatsCount *crtest.Count `json:"-" bigquery:"-"`
 }
 
 // TestJobRunMetadata holds the annotations attached to a test result detail row.

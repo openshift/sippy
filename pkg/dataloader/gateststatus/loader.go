@@ -55,7 +55,7 @@ func (l *GATestStatusLoader) Load() {
 		if release.GADate == nil {
 			continue
 		}
-		if !l.force && release.LoadedGADate != nil && *release.LoadedGADate == *release.GADate {
+		if !l.force && !release.GASnapshotDirty && release.LoadedGADate != nil && *release.LoadedGADate == *release.GADate {
 			continue
 		}
 		start := utils.GAWindowStart(*release.GADate, 90).In(time.UTC)
@@ -92,7 +92,7 @@ func (l *GATestStatusLoader) loadRelease(release string, gaDate civil.Date, star
 		if err := reaggregateGASnapshot(tx, release, gaDate, end); err != nil {
 			return err
 		}
-		return recordGASnapshotLoaded(tx, release, gaDate)
+		return recordGASnapshotLoaded(tx, release, gaDate, start, end)
 	}, &sql.TxOptions{Isolation: sql.LevelRepeatableRead}); err != nil {
 		return err
 	}
@@ -162,10 +162,26 @@ func reaggregateGASnapshot(tx *gorm.DB, release string, gaDate civil.Date, end t
 	return nil
 }
 
-// recordGASnapshotLoaded marks the release loaded only after its snapshot is complete.
-func recordGASnapshotLoaded(tx *gorm.DB, release string, gaDate civil.Date) error {
+// recordGASnapshotLoaded marks the release loaded only after its snapshot is complete
+// and records the build provenance used to detect later staleness.
+func recordGASnapshotLoaded(tx *gorm.DB, release string, gaDate civil.Date, start, end time.Time) error {
+	var rawRows int64
+	if err := tx.Raw(`SELECT COUNT(*) FROM prow_job_run_tests t JOIN prow_job_runs r
+		ON r.id = t.prow_job_run_id AND r.prow_job_release = t.prow_job_run_release
+		AND r.timestamp = t.prow_job_run_timestamp
+		WHERE t.prow_job_run_release = ? AND t.prow_job_run_timestamp >= ? AND t.prow_job_run_timestamp < ?
+		  AND t.deleted_at IS NULL AND r.deleted_at IS NULL
+		  AND (r.labels IS NULL OR NOT r.labels @> ARRAY['InfraFailure'])`,
+		release, start, end).Scan(&rawRows).Error; err != nil {
+		return fmt.Errorf("counting GA snapshot source rows: %w", err)
+	}
 	result := tx.Model(&models.ReleaseDefinition{}).Where("release = ? AND ga_date = ?", release, gaDate).
-		Update("ga_data_loaded_date", gaDate)
+		Updates(map[string]any{
+			"ga_data_loaded_date":  gaDate,
+			"ga_snapshot_built_at": time.Now().UTC(),
+			"ga_snapshot_raw_rows": rawRows,
+			"ga_snapshot_dirty":    false,
+		})
 	if result.Error != nil {
 		return fmt.Errorf("recording GA snapshot: %w", result.Error)
 	}

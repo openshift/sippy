@@ -12,13 +12,18 @@ import (
 type ReleaseDefinition struct {
 	Model
 
-	Release              string         `json:"release" gorm:"uniqueIndex;column:release"`
-	Major                int            `json:"major" gorm:"column:major"`
-	Minor                int            `json:"minor" gorm:"column:minor"`
-	Patch                *int           `json:"patch,omitempty" gorm:"column:patch"`
-	PreviousRelease      string         `json:"previous_release" gorm:"column:previous_release"`
-	GADate               *civil.Date    `json:"ga_date,omitempty" gorm:"column:ga_date;type:date"`
-	LoadedGADate         *civil.Date    `json:"loaded_ga_date,omitempty" gorm:"column:ga_data_loaded_date;type:date"`
+	Release         string      `json:"release" gorm:"uniqueIndex;column:release"`
+	Major           int         `json:"major" gorm:"column:major"`
+	Minor           int         `json:"minor" gorm:"column:minor"`
+	Patch           *int        `json:"patch,omitempty" gorm:"column:patch"`
+	PreviousRelease string      `json:"previous_release" gorm:"column:previous_release"`
+	GADate          *civil.Date `json:"ga_date,omitempty" gorm:"column:ga_date;type:date"`
+	LoadedGADate    *civil.Date `json:"loaded_ga_date,omitempty" gorm:"column:ga_data_loaded_date;type:date"`
+	// GA snapshot provenance and staleness. A dirty snapshot was built before raw data
+	// that affects its window arrived and must be rebuilt.
+	GASnapshotBuiltAt    *time.Time     `json:"ga_snapshot_built_at,omitempty" gorm:"column:ga_snapshot_built_at"`
+	GASnapshotDirty      bool           `json:"ga_snapshot_dirty" gorm:"column:ga_snapshot_dirty;not null;default:false"`
+	GASnapshotRawRows    *int64         `json:"ga_snapshot_raw_rows,omitempty" gorm:"column:ga_snapshot_raw_rows"`
 	DevelopmentStartDate *civil.Date    `json:"development_start_date" gorm:"column:development_start_date;type:date"`
 	Product              string         `json:"product" gorm:"column:product"`
 	Status               string         `json:"status" gorm:"column:status"`
