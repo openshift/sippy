@@ -1,5 +1,5 @@
 ---
-description: "Update generated release job configuration when a release goes GA"
+description: "Update release-controller verification jobs and ship-status monitoring when a release goes GA"
 input: [release]
 ---
 

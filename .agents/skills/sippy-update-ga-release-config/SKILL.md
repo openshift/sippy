@@ -1,12 +1,12 @@
 ---
 name: sippy-update-ga-release-config
-description: "Update release-controller verification jobs when a release goes GA"
+description: "Update release-controller verification jobs and ship-status monitoring when a release goes GA"
 input: [release]
 ---
 
 # Update GA Release Config
 
-This command updates OpenShift release-controller verification jobs when a release goes GA.
+This command updates OpenShift release-controller verification jobs and ship-status monitoring when a release goes GA.
 
 When a release goes GA, qualifying driver toolkit and FIPS verification jobs move from informing to blocking. For OCP 5.0, this matched [openshift/release#88806](https://github.com/openshift/release/pull/88806).
 
@@ -128,10 +128,43 @@ If the argument is not provided, prompt the user interactively.
    - Confirm converted entries retain their original Prow jobs and upgrade semantics.
    - Confirm the private configuration reflects the expected generated result.
 
+### Remove the GA release from the TRT team SLO
+
+1. **Locate the ship-status dashboard configuration**
+   - In the `openshift/release` checkout, open:
+     - `core-services/ship-status/dashboard-config.yaml`
+
+2. **Remove the GA release payload streams**
+   - Under `team_slos`, locate the team whose `team` is `TRT`.
+   - In the TRT team's `slos`, find payload streams whose `name` begins with `<release>.0-0.`.
+   - This includes stream suffixes such as `ci`, `nightly`, and `nightly-multi`.
+   - Remove only those matching payload streams.
+   - Preserve all unrelated streams, SLO settings, teams, owners, and dashboard configuration.
+   - Do not modify other teams' SLOs.
+   - If no matching payload streams are present, report that no TRT team SLO streams need removal.
+
+### Remove the GA release from ship-status JUnit monitors
+
+1. **Locate the component-monitor configuration**
+   - In the `openshift/release` checkout, open:
+     - `core-services/ship-status/component-monitor-config.yaml`
+
+2. **Remove release-specific JUnit monitor jobs**
+   - Inspect every `junit_monitor.job_names` list.
+   - Remove job names that identify the GA release, including names matching these forms:
+     - `openshift-release-main-ci-<release>-`
+     - `openshift-multiarch-main-nightly-<release>-`
+     - `openshift-hypershift-release-<release>-`
+   - Do not remove non-release-specific jobs such as build-farm canaries.
+   - If a job name may encode the release in another form, ask the user to confirm whether it belongs to the GA release before removing it.
+   - If removing the GA release leaves `job_names` empty, remove the entire `junit_monitor` block.
+   - Preserve the component, sub-component, all other monitor types, and all unrelated JUnit jobs.
+   - If no matching JUnit jobs are present, report that no component-monitor jobs need removal.
+
 ### Prepare one release-controller PR
 
 1. **Combine all GA changes**
-   - Perform qualifying-job promotion, GA-minus-one informing-job disabling, and GA-release aggregation removal in one `openshift/release` branch.
+   - Perform qualifying-job promotion, GA-minus-one informing-job disabling, GA-release aggregation removal, TRT team SLO stream removal, and ship-status JUnit monitor cleanup in one `openshift/release` branch.
    - Do not open separate PRs for these changes.
 
 2. **Validate the combined branch**
@@ -147,15 +180,17 @@ If the argument is not provided, prompt the user interactively.
 
 3. **Open one PR**
    - Open a single `openshift/release` pull request containing all changes made by this skill.
-   - Include a summary of qualifying-job promotion, GA-minus-one informing-job disabling, and aggregation removal.
+   - Include a summary of qualifying-job promotion, GA-minus-one informing-job disabling, aggregation removal, TRT team SLO stream removal, and JUnit monitor cleanup.
    - Reference the relevant release and, where useful, the prior PRs that establish the pattern.
 
 ## Important Notes
 
-- This skill changes only `openshift/release` job classifications.
+- This skill changes only `openshift/release` job classifications and ship-status monitoring configuration.
 - Sippy consumes the resulting CI data automatically; do not run Sippy generators or edit Sippy YAML as part of this workflow.
 - Never create or edit private release-controller files directly. Accept private-file changes only when `make release-controllers` generates them.
 - For GA-release promotion, preserve every qualifying-job property except `optional`.
 - For GA-minus-one disabling, preserve every informing-job property and add `disabled: true`.
 - For GA-release aggregation removal, preserve each job's Prow job and upgrade semantics while removing aggregation and setting `maxRetries: 1`.
+- For TRT team SLO stream removal, preserve every unrelated payload stream and all other ship-status configuration.
+- For JUnit monitor cleanup, preserve every unrelated monitor and job name.
 - All work performed by this skill must result in one `openshift/release` pull request.
