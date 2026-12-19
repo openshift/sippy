@@ -1,7 +1,7 @@
 """Authenticated Sippy API client shared by every Sippy MCP toolset.
 
 Every request goes to the authenticated Sippy API with the server's service-account bearer token.
-Mutating tools also send the delegated user in X-Acting-For. Sippy resolves that header only for
+Tool calls also send the effective user in X-Acting-For. Sippy resolves that header only for
 configured trusted delegators, so authorization and audit records name the requesting user rather
 than this server. Toolset modules (for example triage.py) build on SippyClient.send, the tool
 result wrapper, and the shared validators here.
@@ -18,6 +18,7 @@ import re
 import ssl
 import urllib.parse
 from collections.abc import Awaitable, Callable, Mapping
+from contextvars import ContextVar
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -29,6 +30,7 @@ API_URL_ENV = "SIPPY_MCP_API_URL"
 TOKEN_FILE_ENV = "SIPPY_MCP_AUTH_TOKEN_FILE"
 TIMEOUT_ENV = "SIPPY_MCP_REQUEST_TIMEOUT"
 
+ACTING_FOR_HEADER = "X-Acting-For"
 DEFAULT_TIMEOUT_SECONDS = 30.0
 MAX_ACTING_FOR_CHARS = 256
 MAX_ERROR_MESSAGE_CHARS = 500
@@ -200,6 +202,9 @@ async def httpx_transport(method: str, url: str, headers: dict[str, str], body: 
         raise TransportError(type(e).__name__) from None
 
 
+request_identity: ContextVar[str | None] = ContextVar("sippy_request_identity", default=None)
+
+
 class SippyClient:
     """Sends authenticated, delegated requests to the Sippy API."""
 
@@ -211,12 +216,14 @@ class SippyClient:
         self,
         method: str,
         path: str,
-        acting_for: str | None = None,
         *,
         body: dict[str, Any] | None = None,
         query: dict[str, str] | None = None,
     ) -> HTTPResponse:
-        """Send a request; acting_for is sent as X-Acting-For when given (required by Sippy for mutations)."""
+        """Send a request only when the tool middleware has bound an effective identity."""
+        identity = request_identity.get()
+        if not identity:
+            raise ToolFailure("unauthenticated", "Authenticated caller identity required")
         token = read_token(self.config.token_file)
         url = self.config.api_url + path
         if query:
@@ -224,9 +231,8 @@ class SippyClient:
         headers = {
             "Accept": "application/json",
             "Authorization": f"Bearer {token}",
+            ACTING_FOR_HEADER: identity,
         }
-        if acting_for is not None:
-            headers["X-Acting-For"] = acting_for
         data = None
         if body is not None:
             headers["Content-Type"] = "application/json"
@@ -238,7 +244,6 @@ class SippyClient:
         self,
         method: str,
         path: str,
-        acting_for: str | None = None,
         *,
         subject: str,
         not_found: str | None = None,
@@ -256,7 +261,7 @@ class SippyClient:
         mutation = method not in _SAFE_METHODS
         extra = dict(details or {})
         try:
-            response = await self.request(method, path, acting_for, body=body, query=query)
+            response = await self.request(method, path, body=body, query=query)
         except TransportError as e:
             message = f"No response from Sippy to {method} {path} ({e})"
             if mutation:

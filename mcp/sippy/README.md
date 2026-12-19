@@ -9,27 +9,28 @@ Toolsets cover triage management and the disruption scan.
 | --- | --- |
 | `sippy_mcp/server.py` | Entry point (`python -m sippy_mcp`), toolset registry, transport settings |
 | `sippy_mcp/client.py` | Configuration, authenticated HTTP client, error mapping, shared validation |
+| `sippy_mcp/identity.py` | Proxy identity checks and per-tool delegation |
 | `sippy_mcp/triage.py` | Triage toolset: operations, tool docstrings, and registration |
 | `sippy_mcp/disruption.py` | Disruption scan toolset (read-only) |
 | `Dockerfile`, `requirements.txt`, `requirements.lock` | Image and locked runtime dependencies |
 
 ## Authentication and identity
 
-The server runs behind an authenticating proxy and calls Sippy with a service-account bearer token.
-Mutating tools take a required `acting_for` argument, sent as `X-Acting-For`. Sippy honors that
-header only when the authenticated principal is listed with `--trusted-delegator` (see
-[config/README.md](../../config/README.md#trusted-delegators)), so changes are attributed to and
-audited as the requesting user. Read tools take no identity.
+For HTTP, authenticate to `/mcp` through the MCP's OpenShift oauth-proxy using an `oc` bearer token.
+Every request must have one valid proxy-set `X-Forwarded-User`; the MCP does not validate tokens
+itself. `/healthz` is exempt. HTTP is stateless and resolves identity per request.
 
-Consumers are other services (for example a chat bot or a Jira automation) that authenticate to the
-proxy in front of this server with their own service account. The proxy must admit only those trusted
-consumer service accounts, never end users directly: anything that reaches this server's listener can
-act with its service account's write access.
+The MCP calls Sippy with **only its own service-account bearer token**, never the caller's token.
+It sets `X-Acting-For` to the effective caller for both reads and writes and refuses to call Sippy
+without a caller identity. The MCP ignores an incoming `X-Acting-For` header. Sippy honors the
+outbound header because its only production `--trusted-delegator` is the MCP service account
+(see [Sippy config](../../config/README.md#trusted-delegators)).
 
-A consumer must set `acting_for` in its own code from the user it authenticated, and must never let
-the model choose the value. A model reading a Jira description or a chat message can be talked into
-naming someone else, and Sippy would record that name as the author of the change. The value must be
-non-blank printable ASCII of at most 256 characters.
+Direct users omit `acting_for`. On mutating tools only, a caller whose authenticated principal
+exactly matches `SIPPY_MCP_TRUSTED_DELEGATORS` (such as Chai) may supply `acting_for` to override
+attribution. If omitted, the write is attributed to the caller itself. A delegator must supply the
+identity of the user it authenticated in its own code, not let a model or user-supplied text choose
+it. The value must be non-blank printable ASCII of at most 256 characters.
 
 ## Configuration
 
@@ -44,6 +45,8 @@ Missing or invalid values make the server exit with status 2 before serving.
 | `SIPPY_MCP_HTTP_HOST` | `127.0.0.1` | Listen address for `streamable-http`. |
 | `SIPPY_MCP_HTTP_PORT` | `8090` | Listen port. The MCP endpoint is `/mcp`; `/healthz` returns `{"status": "ok"}`. |
 | `SIPPY_MCP_ALLOWED_HOSTS` | none | Extra comma-separated `Host` values to accept; others get `421`. |
+| `SIPPY_MCP_TRUSTED_DELEGATORS` | none | Comma-separated authenticated principals allowed to supply `acting_for` on writes. |
+| `SIPPY_MCP_STDIO_USER` | required for stdio | Local operator's identity for attribution. Only for a locally controlled process; ignored for HTTP. |
 
 Tokens are never logged or returned, redirects are not followed, and responses over 32 MiB are
 rejected.
@@ -97,8 +100,11 @@ Episode tools are registered regardless of upstream availability. Sippy checks t
 | --- | --- | --- |
 | `list_disruption_episodes` | `GET /api/disruption/episodes` | Exact `release`, `state`, `verdict`, and `backend` filters. Use `needs_investigation=true` for open episodes ordered by latest severity. |
 | `get_disruption_episode` | `GET /api/disruption/episodes/{id}` | Includes snapshots and investigations. |
-| `record_disruption_investigation` | `POST /api/disruption/episodes/{id}/investigations` | Requires `acting_for`, `verdict`, `summary`, and non-null JSON `payload` representable as PostgreSQL JSONB. Optional `jira_link` and `request_id`. |
-| `update_disruption_episode` | `PATCH /api/disruption/episodes/{id}` | Requires `acting_for`. Updates `state`, `recheck_after`, or `jira_link` and returns the updated episode. |
+| `record_disruption_investigation` | `POST /api/disruption/episodes/{id}/investigations` | Requires `verdict`, `summary`, and non-null JSON `payload` representable as PostgreSQL JSONB. Optional `jira_link` and `request_id`. |
+| `update_disruption_episode` | `PATCH /api/disruption/episodes/{id}` | Updates `state`, `recheck_after`, or `jira_link` and returns the updated episode. |
+
+Both episode mutations accept `acting_for` only from configured trusted delegators. When omitted,
+the mutation is attributed to the authenticated caller.
 
 ### Error codes
 
@@ -115,8 +121,9 @@ Episode tools are registered regardless of upstream availability. Sippy checks t
 
 ## Adding a toolset
 
-Add a module to `sippy_mcp/` with async tool methods (build requests with `SippyClient.send`, wrap
-each tool with `tool_result`, validate identities with `validate_acting_for`). Each method's docstring
+Add a module to `sippy_mcp/` with async tool methods (build requests with `SippyClient.send` and wrap
+each tool with `tool_result`). The server resolves identity centrally; read tools do not expose
+`acting_for`. Each method's docstring
 and signature become the tool's description and schema. Give the module a register function that
 passes the bound methods to `server.tool`, and add a `Toolset` entry to `TOOLSETS` in
 `sippy_mcp/server.py`. The image copies the whole package, so the `Dockerfile` needs no change.
@@ -126,7 +133,8 @@ passes the bound methods to `server.tool`, and add a `Toolset` entry to `TOOLSET
 ```bash
 export SIPPY_MCP_API_URL=https://sippy-auth.example.com
 export SIPPY_MCP_AUTH_TOKEN_FILE=/path/to/token
-cd mcp/sippy && ../.venv/bin/python -m sippy_mcp   # stdio; set SIPPY_MCP_TRANSPORT for HTTP
+export SIPPY_MCP_STDIO_USER=your-openshift-username
+cd mcp/sippy && ../.venv/bin/python -m sippy_mcp   # local stdio
 ```
 
 `make test` runs the unit tests (`pytest sippy/` from `mcp/`). They use a fake transport and never
