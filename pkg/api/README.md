@@ -710,7 +710,7 @@ logic use canonical filter definitions from
 
 Endpoint: `/api/disruption/scan`
 
-Read-only scan of V5 disruption percentiles against the alert-parity rules, for every release with
+`GET` is a read-only scan of V5 disruption percentiles against the alert-parity rules, for every release with
 the `disruptionTracking` capability that is in development on the report date. Served only when
 `sippy serve` runs with `--disruption-scan-config` and BigQuery (`501` otherwise); see
 [config/README.md](../../config/README.md#disruption-scan). Computed scans are cached; a cached
@@ -743,6 +743,35 @@ previous GA baseline is the highest version. Field meanings are documented on th
 |---------|--------|-------------|
 | as_of   | String | Report date to replay (`YYYY-MM-DD`), with no side effects. Future dates return `400`. |
 | release | String | Scan only this release. A release without the `disruptionTracking` capability returns `400`. |
+
+The scan is read-only. The daily CronJob reconciles episodes from scan reports.
+
+## Disruption Episodes
+
+Episode routes require `disruption_episodes`, enabled by `--disruption-scan-config` and PostgreSQL.
+They do not require BigQuery. Writes also require `write_endpoints` and authentication, and audit
+changes under the effective user (via `X-Acting-For` for trusted delegates).
+
+| Method and path | Response |
+| --- | --- |
+| `GET /api/disruption/episodes` | A page of episodes ordered by latest severity, highest first. |
+| `GET /api/disruption/episodes/{id}` | An episode with its snapshots and investigations. |
+| `POST /api/disruption/episodes/{id}/investigations` | The recorded investigation, with a link to its episode. |
+| `PATCH /api/disruption/episodes/{id}` | The updated episode and its links, without history. |
+
+- **List:** Filter by `release`, `state`, `verdict`, `backend`, or `needs_investigation=true`
+  (open only). Use `limit` (default 100, max 500) and `offset`, or follow `links.next`.
+- **Investigate:** Send `verdict`, `summary`, and a non-null JSON `payload`. Optional fields are `jira_link`
+  and `request_id` (for correlation, not idempotency). Recording an investigation moves `open` to `investigated`.
+- **Update:** Send any of `state`, `recheck_after`, and `jira_link`. States are `open`, `investigated`,
+  `filed`, `fix_pending`, `recovered`, and `dismissed`. Entering `fix_pending` requires a UTC report
+  date (`YYYY-MM-DD`). Send an empty `jira_link` to clear it. A GA closure cannot change state,
+  and only one episode per series can be active.
+
+Manual writes and report reconciliation do not overlap. A report selects the active episode for its
+series, or the newest episode by ID if none is active, after any in-progress manual write commits.
+If a qualifying report interrupts a dismissed episode's quiet streak without reopening it, the
+episode stays dismissed and its latest evidence and severity reflect the report.
 
 ## Component Readiness Test Details
 

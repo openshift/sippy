@@ -20,4 +20,7 @@ const (
 	// DisruptionScanCapability is whether this server serves the disruption scan, enabled with
 	// --disruption-scan-config so only authenticated deployments pay for its BigQuery queries.
 	DisruptionScanCapability = "disruption_scan"
+
+	// DisruptionEpisodesCapability identifies the opt-in PostgreSQL episode API independently of BigQuery.
+	DisruptionEpisodesCapability = "disruption_episodes"
 )

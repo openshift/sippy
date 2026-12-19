@@ -176,3 +176,15 @@ only: every uncached scan runs BigQuery queries. Without the flag no file is rea
 An unreadable or invalid file stops the server; a valid file without BigQuery logs a warning and
 leaves the scan off. The fields are documented on the `Config` types in
 [pkg/disruptionscan/config.go](../pkg/disruptionscan/config.go).
+
+The same flag enables the PostgreSQL-backed disruption episode routes when
+PostgreSQL is configured, even without BigQuery. Episode writes additionally
+require `--enable-write-endpoints` and authentication.
+
+### Episode reconciliation
+
+The `episodes` section configures `sippy disruption-episodes`:
+
+- `recovery_reports` (default `3`): Fresh, assessable non-qualifying reports needed to recover an active episode or end a dismissed occurrence.
+- `reopen_window_days` (default `5`): Exclusive reopening window in UTC report days after recovery.
+- `reopen_delta_seconds` (default `5`) and `reopen_severity_delta` (default `1`): Growth thresholds measured against the last opening or acknowledgement.

@@ -23,8 +23,8 @@ func NewDisruptionScanFlags() *DisruptionScanFlags {
 
 func (f *DisruptionScanFlags) BindFlags(fs *pflag.FlagSet) {
 	fs.StringVar(&f.ConfigFile, "disruption-scan-config", "",
-		"Disruption scan rules file (e.g. config/disruption-scan.yaml). Setting it serves /api/disruption/scan, "+
-			"which requires BigQuery. Set it only on authenticated deployments, since uncached scans query BigQuery")
+		"Disruption scan rules file (e.g. config/disruption-scan.yaml). Enables episode routes with PostgreSQL "+
+			"and /api/disruption/scan with BigQuery. Set it only on authenticated deployments")
 }
 
 // NewScanner returns the scanner the server should serve, or nil when no config file is given or

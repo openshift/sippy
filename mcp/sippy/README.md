@@ -65,7 +65,7 @@ validated strictly (no type coercion), and mutations are never retried.
 
 ### Disruption
 
-Read-only tools over Sippy's disruption percentile scan; see
+Tools over Sippy's disruption percentile scan; see
 [pkg/api/README.md](../../pkg/api/README.md#disruption-scan). Only authenticated Sippy serves the
 scan (`--disruption-scan-config`). The flag does not enforce authentication, so set it only on
 deployments protected by authentication, such as an authenticating proxy, because uncached scans
@@ -86,6 +86,19 @@ it holds over has a current row but no baseline row are counted per rule in
 `coverage.held_baseline_gaps`. Such partial gaps do not make the release incomplete. A release is `incomplete` when no series
 joins a baseline the rules use. The one exception is a release that first reported after the
 days-ago baseline date, which has no days-ago row to join yet.
+
+`run_disruption_scan` is read-only. The daily CronJob reconciles episodes from scan reports.
+Episode tools are registered regardless of upstream availability. Sippy checks the
+`disruption_episodes` capability on every episode call and additionally requires
+`write_endpoints` for mutations. If a required capability is absent, the tool returns
+`unsupported`.
+
+| Tool | REST mapping | Notes |
+| --- | --- | --- |
+| `list_disruption_episodes` | `GET /api/disruption/episodes` | Exact `release`, `state`, `verdict`, and `backend` filters. Use `needs_investigation=true` for open episodes ordered by latest severity. |
+| `get_disruption_episode` | `GET /api/disruption/episodes/{id}` | Includes snapshots and investigations. |
+| `record_disruption_investigation` | `POST /api/disruption/episodes/{id}/investigations` | Requires `acting_for`, `verdict`, `summary`, and non-null JSON `payload` representable as PostgreSQL JSONB. Optional `jira_link` and `request_id`. |
+| `update_disruption_episode` | `PATCH /api/disruption/episodes/{id}` | Requires `acting_for`. Updates `state`, `recheck_after`, or `jira_link` and returns the updated episode. |
 
 ### Error codes
 

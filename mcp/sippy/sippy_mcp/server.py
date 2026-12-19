@@ -22,7 +22,7 @@ from fastmcp import FastMCP
 from starlette.requests import Request
 from starlette.responses import JSONResponse
 
-from sippy_mcp import disruption, triage
+from sippy_mcp import disruption, episodes, triage
 from sippy_mcp.client import ConfigurationError, SippyAPIConfig, SippyClient, read_token
 
 logger = logging.getLogger(__name__)
@@ -63,11 +63,12 @@ class Toolset:
 TOOLSETS: tuple[Toolset, ...] = (
     Toolset(name="triage", instructions=triage.INSTRUCTIONS, register=triage.register_tools),
     Toolset(name="disruption", instructions=disruption.INSTRUCTIONS, register=disruption.register_tools),
+    Toolset(name="episodes", instructions=episodes.INSTRUCTIONS, register=episodes.register_tools),
 )
 
 
 def build_server(client: SippyClient, toolsets: tuple[Toolset, ...] = TOOLSETS) -> FastMCP:
-    instructions = "\n".join([_INSTRUCTIONS, *(t.instructions for t in toolsets)])
+    instructions = "\n".join([_INSTRUCTIONS, *(toolset.instructions for toolset in toolsets)])
     # Strict validation stops type coercion (for example true -> 1 for an id) before a tool runs.
     server = FastMCP(SERVER_NAME, instructions=instructions, strict_input_validation=True)
     for toolset in toolsets:

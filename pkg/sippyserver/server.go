@@ -191,7 +191,9 @@ type Server struct {
 	symptomReStatusQuerier *symptomre.StatusQuerier
 	symptomReCanceller     *symptomre.BatchCanceller
 	delegation             delegationResolver
-	disruptionScanner      disruptionScanRunner
+
+	disruptionScanner        disruptionScanRunner
+	enableDisruptionEpisodes bool
 }
 
 // SetSymptomReEvaluation wires the async symptom re-evaluation submitter,
@@ -511,6 +513,9 @@ func (s *Server) determineCapabilities() {
 
 	if s.disruptionScanner != nil {
 		capabilities = append(capabilities, DisruptionScanCapability)
+	}
+	if s.db != nil && s.enableDisruptionEpisodes {
+		capabilities = append(capabilities, DisruptionEpisodesCapability)
 	}
 
 	s.capabilities = capabilities
@@ -2642,6 +2647,7 @@ func (s *Server) rateLimit(endpointPath string, maxRequests int, period time.Dur
 	}
 }
 
+// Serve starts the HTTP listener with the configured routes and middleware.
 func (s *Server) Serve() {
 	s.determineCapabilities()
 	if mockAuthEnabled(os.Getenv) {
@@ -2992,6 +2998,34 @@ func (s *Server) Serve() {
 			RateLimitPeriod:   1 * time.Hour,
 		},
 		{
+			EndpointPath: disruptionEpisodesPath,
+			Description:  "Lists disruption episodes by latest severity",
+			Capabilities: episodeReadCapabilities,
+			HandlerFunc:  s.jsonDisruptionEpisodes,
+			Methods:      []string{http.MethodGet},
+		},
+		{
+			EndpointPath: disruptionEpisodesPath + "/{id}",
+			Description:  "Reads a disruption episode and its history",
+			Capabilities: episodeReadCapabilities,
+			HandlerFunc:  s.jsonDisruptionEpisode,
+			Methods:      []string{http.MethodGet},
+		},
+		{
+			EndpointPath: disruptionEpisodesPath + "/{id}",
+			Description:  "Updates a disruption episode",
+			Capabilities: episodeWriteCapabilities,
+			HandlerFunc:  s.jsonUpdateDisruptionEpisode,
+			Methods:      []string{http.MethodPatch},
+		},
+		{
+			EndpointPath: disruptionEpisodesPath + "/{id}/investigations",
+			Description:  "Records an investigation for a disruption episode",
+			Capabilities: episodeWriteCapabilities,
+			HandlerFunc:  s.jsonRecordDisruptionInvestigation,
+			Methods:      []string{http.MethodPost},
+		},
+		{
 			EndpointPath: "/api/tests/durations",
 			Description:  "Durations of tests",
 			Capabilities: []string{LocalDBCapability},
@@ -3304,7 +3338,7 @@ func (s *Server) Serve() {
 	handler = middlewarestd.Handler("", metricsMiddleware, handler)
 	cors := handlers.CORS(
 		handlers.AllowedOrigins([]string{s.corsAllowedOrigin}),
-		handlers.AllowedMethods([]string{http.MethodGet, http.MethodPost, http.MethodPut, http.MethodDelete, http.MethodOptions}),
+		handlers.AllowedMethods([]string{http.MethodGet, http.MethodPost, http.MethodPut, http.MethodPatch, http.MethodDelete, http.MethodOptions}),
 		handlers.AllowedHeaders([]string{"Content-Type", "X-Forwarded-User", "X-Forwarded-For", "X-Real-IP", "Authorization"}))
 
 	// Store a pointer to the HTTP server for later retrieval.

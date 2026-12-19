@@ -16,6 +16,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/openshift/sippy/pkg/api/componentreadiness/dataprovider/postgres"
 	"github.com/openshift/sippy/pkg/disruptionscan"
 )
 
@@ -166,14 +167,15 @@ func TestJSONDisruptionScan(t *testing.T) {
 		})
 	}
 
-	t.Run("route is gated on the disruption scan capability", func(t *testing.T) {
+	t.Run("route requires disruption scan and component readiness capabilities", func(t *testing.T) {
 		tests := []struct {
 			name         string
 			capabilities []string
 			wantStatus   int
 			wantBody     string
 		}{
-			{"both capabilities reach the handler", []string{ComponentReadinessCapability, DisruptionScanCapability}, http.StatusOK, `"status":"no_qualifying_change"`},
+			{"both capabilities reach the handler", []string{DisruptionScanCapability, ComponentReadinessCapability}, http.StatusOK, `"status":"no_qualifying_change"`},
+			{"disruption scan alone is not enough", []string{DisruptionScanCapability}, http.StatusNotImplemented, "not capable"},
 			{"component readiness alone is not enough", []string{ComponentReadinessCapability}, http.StatusNotImplemented, "not capable"},
 			{"capability missing is unsupported", nil, http.StatusNotImplemented, "not capable"},
 			{"other capabilities are not enough", []string{LocalDBCapability}, http.StatusNotImplemented, "not capable"},
@@ -221,16 +223,13 @@ func TestDisruptionScanCapability(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			// The test server has neither BigQuery nor a data provider, so grant component_readiness
-			// to isolate the disruption scan capability.
-			s := &Server{}
+			s := &Server{crDataProvider: postgres.NewPostgresProvider(nil, nil)}
 			if tt.scanner != nil {
 				s.SetDisruptionScanner(tt.scanner)
 			}
 			s.determineCapabilities()
 			assert.Equal(t, tt.wantCap, slices.Contains(s.capabilities, DisruptionScanCapability))
 
-			s.capabilities = append(s.capabilities, ComponentReadinessCapability)
 			route := s.requireCapabilities(disruptionScanCapabilities, s.jsonDisruptionScan)
 			rec := httptest.NewRecorder()
 			route(rec, httptest.NewRequest(http.MethodGet, disruptionScanPath, nil))
