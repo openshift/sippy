@@ -48,8 +48,9 @@ _BOB = "bob@example.com"
 _HTTP_URL = "http://127.0.0.1:8090"
 _TRIAGE_TOOLS = {"list_triages", "get_triage", "create_triage", "update_triage", "delete_triage"}
 _DISRUPTION_TOOLS = {"get_disruption_scan", "run_disruption_scan"}
-_ALL_TOOLS = _TRIAGE_TOOLS | _DISRUPTION_TOOLS
-_MUTATION_TOOLS = {"create_triage", "update_triage", "delete_triage"}
+_EPISODE_TOOLS = {"list_disruption_episodes", "get_disruption_episode", "record_disruption_investigation", "update_disruption_episode"}
+_ALL_TOOLS = _TRIAGE_TOOLS | _DISRUPTION_TOOLS | _EPISODE_TOOLS
+_MUTATION_TOOLS = {"create_triage", "update_triage", "delete_triage", "record_disruption_investigation", "update_disruption_episode"}
 _READ_TOOLS = _ALL_TOOLS - _MUTATION_TOOLS
 # Tools registered by the development-workflow server (mcp/server.py); none may appear here.
 _DEV_TOOLS = {

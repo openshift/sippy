@@ -1033,6 +1033,13 @@ func TestEvaluateHeldBaselineGaps(t *testing.T) {
 			wantMatches:  []string{"prev-ga-3d-p50", "prev-ga-3d-p75", "prev-ga-3d-p95", "prev-ga-7d-p50", "prev-ga-7d-p75", "prev-ga-7d-p95"},
 			wantBaseline: []BaselineGap{{Baseline: BaselineDaysAgo, UpgradeType: "none", Series: 1, RelevantSeries: 1}},
 		},
+		{
+			name:         "a baseline missing on the report date and held reports is only a baseline gap",
+			drop:         isDaysAgoBaselineOn(0, 1, 2),
+			wantGaps:     []HeldBaselineGap{},
+			wantMatches:  []string{"prev-ga-3d-p50", "prev-ga-3d-p75", "prev-ga-3d-p95", "prev-ga-7d-p50", "prev-ga-7d-p75", "prev-ga-7d-p95"},
+			wantBaseline: []BaselineGap{{Baseline: BaselineDaysAgo, UpgradeType: "none", Series: 1, RelevantSeries: 1}},
+		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

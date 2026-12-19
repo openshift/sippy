@@ -62,7 +62,7 @@ func NewSeedDataCommand() *cobra.Command {
 		Short: "Populate test data in the database",
 		Long: `Populate test data in the database for development purposes.
 
-Creates deterministic Component Readiness data covering all CR statuses
+Creates disruption episode history and deterministic Component Readiness data covering all CR statuses
 (NotSignificant, SignificantRegression, ExtremeRegression, MissingSample,
 MissingBasis, BasisOnly, SignificantImprovement, BelowMinFailure) and
 fallback scenarios. Use with
@@ -736,6 +736,10 @@ func seedSyntheticData(dbc *db.DB, clock seedClock, views apitype.SippyViews) er
 		return errors.WithMessage(err, "failed to seed job run labels")
 	}
 	log.Info("Seeded job run labels")
+
+	if err := seedDisruptionEpisodes(dbc.DB, civil.DateOf(clock.now)); err != nil {
+		return fmt.Errorf("seed disruption episodes: %w", err)
+	}
 
 	log.Infof("Seeded synthetic data: %d ProwJobRuns, %d test results across %d releases",
 		totalRuns, totalResults, len(syntheticReleases))

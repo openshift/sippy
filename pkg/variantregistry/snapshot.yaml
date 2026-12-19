@@ -101081,6 +101081,26 @@ periodic-ci-openshift-online-rosa-hyperfleet-main-nightly-integration:
     Suite: unknown
     Topology: ha
     Upgrade: none
+periodic-ci-openshift-online-rosa-seaplane-main-periodics-e2e-aws-eks-ovn-conformance:
+    Aggregation: none
+    Architecture: amd64
+    CGroupMode: v2
+    FeatureSet: default
+    Installer: ipi
+    JobTier: candidate
+    LayeredProduct: none
+    Network: ovn
+    NetworkAccess: default
+    NetworkStack: ipv4
+    OS: rhcos10
+    Owner: service-delivery
+    Platform: rosa
+    Procedure: none
+    Scheduler: default
+    SecurityMode: default
+    Suite: parallel
+    Topology: ha
+    Upgrade: none
 periodic-ci-openshift-openshift-tests-private-release-4.12-amd64-nightly-4.12-upgrade-from-aro-4.12-aro-f60:
     Aggregation: none
     Architecture: amd64
@@ -240154,6 +240174,30 @@ periodic-ci-openshift-openshift-tests-private-release-5.2-amd64-nightly-metal-up
     Suite: unknown
     Topology: ha
     Upgrade: none
+periodic-ci-openshift-openshift-tests-private-release-5.2-amd64-nightly-metal-upi-ovn-ipv4-day2-scale-f14:
+    Aggregation: none
+    Architecture: amd64
+    CGroupMode: v2
+    ContainerRuntime: crun
+    FeatureSet: default
+    Installer: upi
+    JobTier: hidden
+    LayeredProduct: none
+    Network: ovn
+    NetworkAccess: default
+    NetworkStack: ipv4
+    OS: rhcos10
+    Owner: qe
+    Platform: metal
+    Procedure: none
+    Release: "5.2"
+    ReleaseMajor: "5"
+    ReleaseMinor: "2"
+    Scheduler: default
+    SecurityMode: default
+    Suite: unknown
+    Topology: ha
+    Upgrade: none
 periodic-ci-openshift-openshift-tests-private-release-5.2-amd64-nightly-metal-upi-ovn-ipv4-disconnected-ipsec-fips-f7:
     Aggregation: none
     Architecture: amd64
@@ -240175,6 +240219,30 @@ periodic-ci-openshift-openshift-tests-private-release-5.2-amd64-nightly-metal-up
     ReleaseMinor: "2"
     Scheduler: default
     SecurityMode: fips
+    Suite: unknown
+    Topology: ha
+    Upgrade: none
+periodic-ci-openshift-openshift-tests-private-release-5.2-amd64-nightly-metal-upi-ovn-ipv4-external-platform-day2-scale-f14:
+    Aggregation: none
+    Architecture: amd64
+    CGroupMode: v2
+    ContainerRuntime: crun
+    FeatureSet: default
+    Installer: upi
+    JobTier: hidden
+    LayeredProduct: none
+    Network: ovn
+    NetworkAccess: default
+    NetworkStack: ipv4
+    OS: rhcos10
+    Owner: qe
+    Platform: metal
+    Procedure: none
+    Release: "5.2"
+    ReleaseMajor: "5"
+    ReleaseMinor: "2"
+    Scheduler: default
+    SecurityMode: default
     Suite: unknown
     Topology: ha
     Upgrade: none
@@ -319035,6 +319103,30 @@ periodic-ci-openshift-release-main-nightly-4.20-e2e-external-aws-ccm:
     Suite: parallel
     Topology: ha
     Upgrade: none
+periodic-ci-openshift-release-main-nightly-4.20-e2e-external-aws-disconnected:
+    Aggregation: none
+    Architecture: amd64
+    CGroupMode: v2
+    ContainerRuntime: crun
+    FeatureSet: default
+    Installer: upi
+    JobTier: candidate
+    LayeredProduct: none
+    Network: ovn
+    NetworkAccess: default
+    NetworkStack: ipv4
+    OS: rhcos9
+    Owner: eng
+    Platform: external-aws
+    Procedure: none
+    Release: "4.20"
+    ReleaseMajor: "4"
+    ReleaseMinor: "20"
+    Scheduler: default
+    SecurityMode: default
+    Suite: parallel
+    Topology: ha
+    Upgrade: none
 periodic-ci-openshift-release-main-nightly-4.20-e2e-external-vsphere-ccm:
     Aggregation: none
     Architecture: amd64
@@ -324164,6 +324256,30 @@ periodic-ci-openshift-release-main-nightly-4.21-e2e-external-aws:
     Topology: ha
     Upgrade: none
 periodic-ci-openshift-release-main-nightly-4.21-e2e-external-aws-ccm:
+    Aggregation: none
+    Architecture: amd64
+    CGroupMode: v2
+    ContainerRuntime: crun
+    FeatureSet: default
+    Installer: upi
+    JobTier: candidate
+    LayeredProduct: none
+    Network: ovn
+    NetworkAccess: default
+    NetworkStack: ipv4
+    OS: rhcos9
+    Owner: eng
+    Platform: external-aws
+    Procedure: none
+    Release: "4.21"
+    ReleaseMajor: "4"
+    ReleaseMinor: "21"
+    Scheduler: default
+    SecurityMode: default
+    Suite: parallel
+    Topology: ha
+    Upgrade: none
+periodic-ci-openshift-release-main-nightly-4.21-e2e-external-aws-disconnected:
     Aggregation: none
     Architecture: amd64
     CGroupMode: v2
@@ -330338,6 +330454,30 @@ periodic-ci-openshift-release-main-nightly-4.22-e2e-external-aws:
     Topology: ha
     Upgrade: none
 periodic-ci-openshift-release-main-nightly-4.22-e2e-external-aws-ccm:
+    Aggregation: none
+    Architecture: amd64
+    CGroupMode: v2
+    ContainerRuntime: crun
+    FeatureSet: default
+    Installer: upi
+    JobTier: candidate
+    LayeredProduct: none
+    Network: ovn
+    NetworkAccess: default
+    NetworkStack: ipv4
+    OS: rhcos9
+    Owner: eng
+    Platform: external-aws
+    Procedure: none
+    Release: "4.22"
+    ReleaseMajor: "4"
+    ReleaseMinor: "22"
+    Scheduler: default
+    SecurityMode: default
+    Suite: parallel
+    Topology: ha
+    Upgrade: none
+periodic-ci-openshift-release-main-nightly-4.22-e2e-external-aws-disconnected:
     Aggregation: none
     Architecture: amd64
     CGroupMode: v2
@@ -344903,6 +345043,30 @@ periodic-ci-openshift-release-main-nightly-5.0-e2e-external-aws:
     Topology: ha
     Upgrade: none
 periodic-ci-openshift-release-main-nightly-5.0-e2e-external-aws-ccm:
+    Aggregation: none
+    Architecture: amd64
+    CGroupMode: v2
+    ContainerRuntime: crun
+    FeatureSet: default
+    Installer: upi
+    JobTier: candidate
+    LayeredProduct: none
+    Network: ovn
+    NetworkAccess: default
+    NetworkStack: ipv4
+    OS: rhcos10
+    Owner: eng
+    Platform: external-aws
+    Procedure: none
+    Release: "5.0"
+    ReleaseMajor: "5"
+    ReleaseMinor: "0"
+    Scheduler: default
+    SecurityMode: default
+    Suite: parallel
+    Topology: ha
+    Upgrade: none
+periodic-ci-openshift-release-main-nightly-5.0-e2e-external-aws-disconnected:
     Aggregation: none
     Architecture: amd64
     CGroupMode: v2
@@ -361073,6 +361237,30 @@ periodic-ci-openshift-release-main-nightly-5.2-e2e-external-aws:
     Topology: ha
     Upgrade: none
 periodic-ci-openshift-release-main-nightly-5.2-e2e-external-aws-ccm:
+    Aggregation: none
+    Architecture: amd64
+    CGroupMode: v2
+    ContainerRuntime: crun
+    FeatureSet: default
+    Installer: upi
+    JobTier: candidate
+    LayeredProduct: none
+    Network: ovn
+    NetworkAccess: default
+    NetworkStack: ipv4
+    OS: rhcos10
+    Owner: eng
+    Platform: external-aws
+    Procedure: none
+    Release: "5.2"
+    ReleaseMajor: "5"
+    ReleaseMinor: "2"
+    Scheduler: default
+    SecurityMode: default
+    Suite: parallel
+    Topology: ha
+    Upgrade: none
+periodic-ci-openshift-release-main-nightly-5.2-e2e-external-aws-disconnected:
     Aggregation: none
     Architecture: amd64
     CGroupMode: v2

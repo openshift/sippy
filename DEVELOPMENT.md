@@ -49,17 +49,23 @@ Sippy obtains data from multiple sources:
 ### From Synthetic Seed Data
 
 `sippy seed-data --init-database` fills an empty database with deterministic
-Component Readiness data. Serve it with the seed views so the seeded Component
-Readiness views exist:
+Component Readiness and disruption episode data. Serve it with the seed views
+and disruption scan configuration to expose both:
 
 ```
-sippy serve --data-provider postgres --views config/seed-views.yaml
+sippy serve --data-provider postgres --views config/seed-views.yaml --disruption-scan-config config/disruption-scan.yaml
 ```
 
 `seed-data` only runs the bulk seed against a database with no ProwJobs. Rerunning
 it on a database that already has data skips the bulk seed and only refreshes
 the rerunnable records (labels, symptoms, feature gates). Drop and recreate the
 database to fully re-seed.
+
+`GET /api/disruption/episodes?release=4.22` lists the seeded API server, OAuth,
+and console episodes. Their details include recent report snapshots and the
+filed OAuth episode has an investigation. Episode routes work without BigQuery;
+the separate scan route does not. Use `--enable-write-endpoints` to exercise
+episode updates and investigations on an authenticated dev server.
 
 The 4.22 job runs fill the sample window of the `4.22-main` seed view, resolved
 the same way the server resolves it. Regressions the seed opens are stamped with

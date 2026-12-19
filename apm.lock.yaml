@@ -1,5 +1,5 @@
 lockfile_version: '1'
-generated_at: '2026-12-17T19:16:21.908545+00:00'
+generated_at: '2026-12-19T01:54:17.341047+00:00'
 apm_version: 0.10.0
 dependencies: []
 deployments:
@@ -86,6 +86,15 @@ deployments:
   content_hash: sha256:a9bb874d2f176904c84e731ba3e3f1a256e84a31f54d5d166a6aa25ffe7e43be
 - kind: project-relative
   target: claude
+  value: .claude/commands/sippy-ga-release-steps.md
+  runtime: null
+  scope: project
+  owners:
+  - .
+  active_owner: .
+  content_hash: sha256:d2af8ed5f61ef1ba4ab3fd14cc88dea94bb7be7b9d80f9b867209e6b9caedf0f
+- kind: project-relative
+  target: claude
   value: .claude/commands/sippy-generate-release-views.md
   runtime: null
   scope: project
@@ -93,6 +102,33 @@ deployments:
   - .
   active_owner: .
   content_hash: sha256:d74b1ab09f818b61fc20bea816946954245d0c34a8dbf83fc0b9a9610e6fa859
+- kind: project-relative
+  target: claude
+  value: .claude/commands/sippy-post-branch-release-steps.md
+  runtime: null
+  scope: project
+  owners:
+  - .
+  active_owner: .
+  content_hash: sha256:5a8c0e4e9cc31d67f352760c498c647ddc52f07d19acc406367bcf3fec0fe3d7
+- kind: project-relative
+  target: claude
+  value: .claude/commands/sippy-pre-branch-release-steps.md
+  runtime: null
+  scope: project
+  owners:
+  - .
+  active_owner: .
+  content_hash: sha256:bc9ad89361511e885c3679ead2fe1717645df62a47ac7f1e948ae0c30b1311ae
+- kind: project-relative
+  target: claude
+  value: .claude/commands/sippy-update-ga-release-config.md
+  runtime: null
+  scope: project
+  owners:
+  - .
+  active_owner: .
+  content_hash: sha256:5b4be75345b4b9b725ea035b537ce1616878620609f7a1d641528934d3348381
 - kind: project-relative
   target: claude
   value: .claude/commands/sippy-update-ga-release-views.md
@@ -389,7 +425,7 @@ deployments:
   owners:
   - .
   active_owner: .
-  content_hash: sha256:7a314bc454275b797b1336df4c34cc6f2bf1f3f0042e1bde44a18bdc4a7f84be
+  content_hash: sha256:b324ce1a0e1840595d54200e5b91d12ca8907a46d5d6cb65532af4fb861e91ef
 - kind: project-relative
   target: claude
   value: .claude/skills/sippy-pre-branch-release-steps
@@ -425,7 +461,7 @@ deployments:
   owners:
   - .
   active_owner: .
-  content_hash: sha256:ee764527f9d8a84d9f8101bb85b764cc8da7119c716c81a9a1ab92c8c8dcd33b
+  content_hash: sha256:7e80eacdb5a4171036698944412a4856c4019e64ccc5ad35a54cdd16e3a7edcf
 - kind: project-relative
   target: claude
   value: .claude/skills/sippy-update-ga-release-views
@@ -659,7 +695,7 @@ deployments:
   owners:
   - .
   active_owner: .
-  content_hash: sha256:7a314bc454275b797b1336df4c34cc6f2bf1f3f0042e1bde44a18bdc4a7f84be
+  content_hash: sha256:b324ce1a0e1840595d54200e5b91d12ca8907a46d5d6cb65532af4fb861e91ef
 - kind: project-relative
   target: codex
   value: .agents/skills/sippy-pre-branch-release-steps
@@ -695,7 +731,7 @@ deployments:
   owners:
   - .
   active_owner: .
-  content_hash: sha256:ee764527f9d8a84d9f8101bb85b764cc8da7119c716c81a9a1ab92c8c8dcd33b
+  content_hash: sha256:7e80eacdb5a4171036698944412a4856c4019e64ccc5ad35a54cdd16e3a7edcf
 - kind: project-relative
   target: codex
   value: .agents/skills/sippy-update-ga-release-views
@@ -815,6 +851,15 @@ deployments:
   content_hash: sha256:a9bb874d2f176904c84e731ba3e3f1a256e84a31f54d5d166a6aa25ffe7e43be
 - kind: project-relative
   target: cursor
+  value: .cursor/commands/sippy-ga-release-steps.md
+  runtime: null
+  scope: project
+  owners:
+  - .
+  active_owner: .
+  content_hash: sha256:d2af8ed5f61ef1ba4ab3fd14cc88dea94bb7be7b9d80f9b867209e6b9caedf0f
+- kind: project-relative
+  target: cursor
   value: .cursor/commands/sippy-generate-release-views.md
   runtime: null
   scope: project
@@ -822,6 +867,33 @@ deployments:
   - .
   active_owner: .
   content_hash: sha256:d74b1ab09f818b61fc20bea816946954245d0c34a8dbf83fc0b9a9610e6fa859
+- kind: project-relative
+  target: cursor
+  value: .cursor/commands/sippy-post-branch-release-steps.md
+  runtime: null
+  scope: project
+  owners:
+  - .
+  active_owner: .
+  content_hash: sha256:5a8c0e4e9cc31d67f352760c498c647ddc52f07d19acc406367bcf3fec0fe3d7
+- kind: project-relative
+  target: cursor
+  value: .cursor/commands/sippy-pre-branch-release-steps.md
+  runtime: null
+  scope: project
+  owners:
+  - .
+  active_owner: .
+  content_hash: sha256:bc9ad89361511e885c3679ead2fe1717645df62a47ac7f1e948ae0c30b1311ae
+- kind: project-relative
+  target: cursor
+  value: .cursor/commands/sippy-update-ga-release-config.md
+  runtime: null
+  scope: project
+  owners:
+  - .
+  active_owner: .
+  content_hash: sha256:5b4be75345b4b9b725ea035b537ce1616878620609f7a1d641528934d3348381
 - kind: project-relative
   target: cursor
   value: .cursor/commands/sippy-update-ga-release-views.md
@@ -1004,6 +1076,15 @@ deployments:
   content_hash: sha256:00d6d4ab7cf645286bd1bdd4c7c103638b5e784cca4d7ae1f83c96a14f03d654
 - kind: project-relative
   target: gemini
+  value: .gemini/commands/sippy-ga-release-steps.toml
+  runtime: null
+  scope: project
+  owners:
+  - .
+  active_owner: .
+  content_hash: sha256:eeae9332fac4bd99032a44798035134f6e2bbc4f4d6e0190090de912326caae0
+- kind: project-relative
+  target: gemini
   value: .gemini/commands/sippy-generate-release-views.toml
   runtime: null
   scope: project
@@ -1011,6 +1092,33 @@ deployments:
   - .
   active_owner: .
   content_hash: sha256:42e61f8e357d207467d9be9f15c442a95ba87898aedeeb6db241c70c78f256ad
+- kind: project-relative
+  target: gemini
+  value: .gemini/commands/sippy-post-branch-release-steps.toml
+  runtime: null
+  scope: project
+  owners:
+  - .
+  active_owner: .
+  content_hash: sha256:f53bb5bbd23fa4a7a65c9586d8aee8e5f1d02ab28a005f524c972c5dcab2838c
+- kind: project-relative
+  target: gemini
+  value: .gemini/commands/sippy-pre-branch-release-steps.toml
+  runtime: null
+  scope: project
+  owners:
+  - .
+  active_owner: .
+  content_hash: sha256:48fab3893e618aff24e2a2ef1974d6ca005920320e0def7888bd0fb09fcedf58
+- kind: project-relative
+  target: gemini
+  value: .gemini/commands/sippy-update-ga-release-config.toml
+  runtime: null
+  scope: project
+  owners:
+  - .
+  active_owner: .
+  content_hash: sha256:4e70fbd11f7b9b108a8d5bf7f113846bfffe585facc7f019ed4e04138dd457ef
 - kind: project-relative
   target: gemini
   value: .gemini/commands/sippy-update-ga-release-views.toml
@@ -1247,6 +1355,15 @@ deployments:
   content_hash: sha256:a9bb874d2f176904c84e731ba3e3f1a256e84a31f54d5d166a6aa25ffe7e43be
 - kind: project-relative
   target: opencode
+  value: .opencode/commands/sippy-ga-release-steps.md
+  runtime: null
+  scope: project
+  owners:
+  - .
+  active_owner: .
+  content_hash: sha256:d2af8ed5f61ef1ba4ab3fd14cc88dea94bb7be7b9d80f9b867209e6b9caedf0f
+- kind: project-relative
+  target: opencode
   value: .opencode/commands/sippy-generate-release-views.md
   runtime: null
   scope: project
@@ -1254,6 +1371,33 @@ deployments:
   - .
   active_owner: .
   content_hash: sha256:d74b1ab09f818b61fc20bea816946954245d0c34a8dbf83fc0b9a9610e6fa859
+- kind: project-relative
+  target: opencode
+  value: .opencode/commands/sippy-post-branch-release-steps.md
+  runtime: null
+  scope: project
+  owners:
+  - .
+  active_owner: .
+  content_hash: sha256:5a8c0e4e9cc31d67f352760c498c647ddc52f07d19acc406367bcf3fec0fe3d7
+- kind: project-relative
+  target: opencode
+  value: .opencode/commands/sippy-pre-branch-release-steps.md
+  runtime: null
+  scope: project
+  owners:
+  - .
+  active_owner: .
+  content_hash: sha256:bc9ad89361511e885c3679ead2fe1717645df62a47ac7f1e948ae0c30b1311ae
+- kind: project-relative
+  target: opencode
+  value: .opencode/commands/sippy-update-ga-release-config.md
+  runtime: null
+  scope: project
+  owners:
+  - .
+  active_owner: .
+  content_hash: sha256:5b4be75345b4b9b725ea035b537ce1616878620609f7a1d641528934d3348381
 - kind: project-relative
   target: opencode
   value: .opencode/commands/sippy-update-ga-release-views.md
@@ -1362,7 +1506,11 @@ local_deployed_files:
 - .claude/commands/sippy-dev-serve.md
 - .claude/commands/sippy-dev-setup.md
 - .claude/commands/sippy-dev-tests.md
+- .claude/commands/sippy-ga-release-steps.md
 - .claude/commands/sippy-generate-release-views.md
+- .claude/commands/sippy-post-branch-release-steps.md
+- .claude/commands/sippy-pre-branch-release-steps.md
+- .claude/commands/sippy-update-ga-release-config.md
 - .claude/commands/sippy-update-ga-release-views.md
 - .claude/commands/sippy-update-job-variant.md
 - .claude/rules/backend.md
@@ -1413,7 +1561,11 @@ local_deployed_files:
 - .cursor/commands/sippy-dev-serve.md
 - .cursor/commands/sippy-dev-setup.md
 - .cursor/commands/sippy-dev-tests.md
+- .cursor/commands/sippy-ga-release-steps.md
 - .cursor/commands/sippy-generate-release-views.md
+- .cursor/commands/sippy-post-branch-release-steps.md
+- .cursor/commands/sippy-pre-branch-release-steps.md
+- .cursor/commands/sippy-update-ga-release-config.md
 - .cursor/commands/sippy-update-ga-release-views.md
 - .cursor/commands/sippy-update-job-variant.md
 - .cursor/rules/backend.mdc
@@ -1434,7 +1586,11 @@ local_deployed_files:
 - .gemini/commands/sippy-dev-serve.toml
 - .gemini/commands/sippy-dev-setup.toml
 - .gemini/commands/sippy-dev-tests.toml
+- .gemini/commands/sippy-ga-release-steps.toml
 - .gemini/commands/sippy-generate-release-views.toml
+- .gemini/commands/sippy-post-branch-release-steps.toml
+- .gemini/commands/sippy-pre-branch-release-steps.toml
+- .gemini/commands/sippy-update-ga-release-config.toml
 - .gemini/commands/sippy-update-ga-release-views.toml
 - .gemini/commands/sippy-update-job-variant.toml
 - .opencode/commands/sippy-dev-app.md
@@ -1446,7 +1602,11 @@ local_deployed_files:
 - .opencode/commands/sippy-dev-serve.md
 - .opencode/commands/sippy-dev-setup.md
 - .opencode/commands/sippy-dev-tests.md
+- .opencode/commands/sippy-ga-release-steps.md
 - .opencode/commands/sippy-generate-release-views.md
+- .opencode/commands/sippy-post-branch-release-steps.md
+- .opencode/commands/sippy-pre-branch-release-steps.md
+- .opencode/commands/sippy-update-ga-release-config.md
 - .opencode/commands/sippy-update-ga-release-views.md
 - .opencode/commands/sippy-update-job-variant.md
 local_deployed_file_hashes:
@@ -1460,9 +1620,9 @@ local_deployed_file_hashes:
   .agents/skills/sippy-dev-tests/SKILL.md: sha256:48fad168633dbab1761ee8b1982974f215f41a3f8c9456e5ad0ef68c79e29e57
   .agents/skills/sippy-ga-release-steps/SKILL.md: sha256:9e8daf0376e22e397e78123df1e43e0413d58c10fc839258dd998f8e85c63402
   .agents/skills/sippy-generate-release-views/SKILL.md: sha256:fa85627eb45ebf5771be4b0bbb9abae3c2bcba4bec31eb1b74a02586c6baeb3c
-  .agents/skills/sippy-post-branch-release-steps/SKILL.md: sha256:7a314bc454275b797b1336df4c34cc6f2bf1f3f0042e1bde44a18bdc4a7f84be
+  .agents/skills/sippy-post-branch-release-steps/SKILL.md: sha256:b324ce1a0e1840595d54200e5b91d12ca8907a46d5d6cb65532af4fb861e91ef
   .agents/skills/sippy-pre-branch-release-steps/SKILL.md: sha256:66d4bbf461a3f9b9e1ab743ef061839cd416734a611a0cc8b7a20d1bb8183c75
-  .agents/skills/sippy-update-ga-release-config/SKILL.md: sha256:ee764527f9d8a84d9f8101bb85b764cc8da7119c716c81a9a1ab92c8c8dcd33b
+  .agents/skills/sippy-update-ga-release-config/SKILL.md: sha256:7e80eacdb5a4171036698944412a4856c4019e64ccc5ad35a54cdd16e3a7edcf
   .agents/skills/sippy-update-ga-release-views/SKILL.md: sha256:8fb3e633d401b21187499a5b4f70354ee07a9097e4e6a4095e1b152d0aa1d834
   .agents/skills/sippy-update-job-variant/SKILL.md: sha256:eeed3299f2ee00d17a3bad19c4ebc1bedcc85d9deaf2a45389e57412e9da90d3
   .claude/commands/sippy-dev-app.md: sha256:7f0b4e574aa9de57873332bddf83dcf1afe14fcf90e61d8d10dc2ff1d0e1625e
@@ -1474,7 +1634,11 @@ local_deployed_file_hashes:
   .claude/commands/sippy-dev-serve.md: sha256:902eb4538e99ee51b3ed2868827ec8424b79fbcb3304a20be7504ecf40375fb3
   .claude/commands/sippy-dev-setup.md: sha256:8afe518e13771104dc173092856a3b1f715120ea359d0c92d99338f39220c40b
   .claude/commands/sippy-dev-tests.md: sha256:a9bb874d2f176904c84e731ba3e3f1a256e84a31f54d5d166a6aa25ffe7e43be
+  .claude/commands/sippy-ga-release-steps.md: sha256:d2af8ed5f61ef1ba4ab3fd14cc88dea94bb7be7b9d80f9b867209e6b9caedf0f
   .claude/commands/sippy-generate-release-views.md: sha256:d74b1ab09f818b61fc20bea816946954245d0c34a8dbf83fc0b9a9610e6fa859
+  .claude/commands/sippy-post-branch-release-steps.md: sha256:5a8c0e4e9cc31d67f352760c498c647ddc52f07d19acc406367bcf3fec0fe3d7
+  .claude/commands/sippy-pre-branch-release-steps.md: sha256:bc9ad89361511e885c3679ead2fe1717645df62a47ac7f1e948ae0c30b1311ae
+  .claude/commands/sippy-update-ga-release-config.md: sha256:5b4be75345b4b9b725ea035b537ce1616878620609f7a1d641528934d3348381
   .claude/commands/sippy-update-ga-release-views.md: sha256:a20b5939a273c79dbb77bb814b7e3e672116bc14bfc5fd9e3e7c066a8e822cf2
   .claude/commands/sippy-update-job-variant.md: sha256:4888a9409411ea4440c3c3c3e9b8d20ef400432bc74555875837f686520aff92
   .claude/rules/backend.md: sha256:60f9f7f5315eb4c1f9bc84af897529796e38abb343056c2ed6605cb0ddcf3401
@@ -1496,9 +1660,9 @@ local_deployed_file_hashes:
   .claude/skills/sippy-dev-tests/SKILL.md: sha256:48fad168633dbab1761ee8b1982974f215f41a3f8c9456e5ad0ef68c79e29e57
   .claude/skills/sippy-ga-release-steps/SKILL.md: sha256:9e8daf0376e22e397e78123df1e43e0413d58c10fc839258dd998f8e85c63402
   .claude/skills/sippy-generate-release-views/SKILL.md: sha256:fa85627eb45ebf5771be4b0bbb9abae3c2bcba4bec31eb1b74a02586c6baeb3c
-  .claude/skills/sippy-post-branch-release-steps/SKILL.md: sha256:7a314bc454275b797b1336df4c34cc6f2bf1f3f0042e1bde44a18bdc4a7f84be
+  .claude/skills/sippy-post-branch-release-steps/SKILL.md: sha256:b324ce1a0e1840595d54200e5b91d12ca8907a46d5d6cb65532af4fb861e91ef
   .claude/skills/sippy-pre-branch-release-steps/SKILL.md: sha256:66d4bbf461a3f9b9e1ab743ef061839cd416734a611a0cc8b7a20d1bb8183c75
-  .claude/skills/sippy-update-ga-release-config/SKILL.md: sha256:ee764527f9d8a84d9f8101bb85b764cc8da7119c716c81a9a1ab92c8c8dcd33b
+  .claude/skills/sippy-update-ga-release-config/SKILL.md: sha256:7e80eacdb5a4171036698944412a4856c4019e64ccc5ad35a54cdd16e3a7edcf
   .claude/skills/sippy-update-ga-release-views/SKILL.md: sha256:8fb3e633d401b21187499a5b4f70354ee07a9097e4e6a4095e1b152d0aa1d834
   .claude/skills/sippy-update-job-variant/SKILL.md: sha256:eeed3299f2ee00d17a3bad19c4ebc1bedcc85d9deaf2a45389e57412e9da90d3
   .cursor/commands/sippy-dev-app.md: sha256:7f0b4e574aa9de57873332bddf83dcf1afe14fcf90e61d8d10dc2ff1d0e1625e
@@ -1510,7 +1674,11 @@ local_deployed_file_hashes:
   .cursor/commands/sippy-dev-serve.md: sha256:902eb4538e99ee51b3ed2868827ec8424b79fbcb3304a20be7504ecf40375fb3
   .cursor/commands/sippy-dev-setup.md: sha256:8afe518e13771104dc173092856a3b1f715120ea359d0c92d99338f39220c40b
   .cursor/commands/sippy-dev-tests.md: sha256:a9bb874d2f176904c84e731ba3e3f1a256e84a31f54d5d166a6aa25ffe7e43be
+  .cursor/commands/sippy-ga-release-steps.md: sha256:d2af8ed5f61ef1ba4ab3fd14cc88dea94bb7be7b9d80f9b867209e6b9caedf0f
   .cursor/commands/sippy-generate-release-views.md: sha256:d74b1ab09f818b61fc20bea816946954245d0c34a8dbf83fc0b9a9610e6fa859
+  .cursor/commands/sippy-post-branch-release-steps.md: sha256:5a8c0e4e9cc31d67f352760c498c647ddc52f07d19acc406367bcf3fec0fe3d7
+  .cursor/commands/sippy-pre-branch-release-steps.md: sha256:bc9ad89361511e885c3679ead2fe1717645df62a47ac7f1e948ae0c30b1311ae
+  .cursor/commands/sippy-update-ga-release-config.md: sha256:5b4be75345b4b9b725ea035b537ce1616878620609f7a1d641528934d3348381
   .cursor/commands/sippy-update-ga-release-views.md: sha256:a20b5939a273c79dbb77bb814b7e3e672116bc14bfc5fd9e3e7c066a8e822cf2
   .cursor/commands/sippy-update-job-variant.md: sha256:4888a9409411ea4440c3c3c3e9b8d20ef400432bc74555875837f686520aff92
   .cursor/rules/backend.mdc: sha256:f64404abf6d9fac0cf9abfa9f8a7920041d29d872193c5141b0ceebfb40d3bbf
@@ -1531,7 +1699,11 @@ local_deployed_file_hashes:
   .gemini/commands/sippy-dev-serve.toml: sha256:8bb28e4a4181ff8592986ef56db1acc1cc8bc93cab7d1ccd4bd1e8f52ab660bb
   .gemini/commands/sippy-dev-setup.toml: sha256:6382798c484e050809a3dd9fd66eea37fbf98367ea0321fe6b50753918b09b7a
   .gemini/commands/sippy-dev-tests.toml: sha256:00d6d4ab7cf645286bd1bdd4c7c103638b5e784cca4d7ae1f83c96a14f03d654
+  .gemini/commands/sippy-ga-release-steps.toml: sha256:eeae9332fac4bd99032a44798035134f6e2bbc4f4d6e0190090de912326caae0
   .gemini/commands/sippy-generate-release-views.toml: sha256:42e61f8e357d207467d9be9f15c442a95ba87898aedeeb6db241c70c78f256ad
+  .gemini/commands/sippy-post-branch-release-steps.toml: sha256:f53bb5bbd23fa4a7a65c9586d8aee8e5f1d02ab28a005f524c972c5dcab2838c
+  .gemini/commands/sippy-pre-branch-release-steps.toml: sha256:48fab3893e618aff24e2a2ef1974d6ca005920320e0def7888bd0fb09fcedf58
+  .gemini/commands/sippy-update-ga-release-config.toml: sha256:4e70fbd11f7b9b108a8d5bf7f113846bfffe585facc7f019ed4e04138dd457ef
   .gemini/commands/sippy-update-ga-release-views.toml: sha256:0b7f1f19f44a1a059dd7d0724ce2a110d900cbead4a3f07e8c5906436f085a57
   .gemini/commands/sippy-update-job-variant.toml: sha256:81d760b16898c5018423c5df43604ce4f4295c1f3559a70e8caa9a0cdeb5c85d
   .opencode/commands/sippy-dev-app.md: sha256:7f0b4e574aa9de57873332bddf83dcf1afe14fcf90e61d8d10dc2ff1d0e1625e
@@ -1543,6 +1715,10 @@ local_deployed_file_hashes:
   .opencode/commands/sippy-dev-serve.md: sha256:902eb4538e99ee51b3ed2868827ec8424b79fbcb3304a20be7504ecf40375fb3
   .opencode/commands/sippy-dev-setup.md: sha256:8afe518e13771104dc173092856a3b1f715120ea359d0c92d99338f39220c40b
   .opencode/commands/sippy-dev-tests.md: sha256:a9bb874d2f176904c84e731ba3e3f1a256e84a31f54d5d166a6aa25ffe7e43be
+  .opencode/commands/sippy-ga-release-steps.md: sha256:d2af8ed5f61ef1ba4ab3fd14cc88dea94bb7be7b9d80f9b867209e6b9caedf0f
   .opencode/commands/sippy-generate-release-views.md: sha256:d74b1ab09f818b61fc20bea816946954245d0c34a8dbf83fc0b9a9610e6fa859
+  .opencode/commands/sippy-post-branch-release-steps.md: sha256:5a8c0e4e9cc31d67f352760c498c647ddc52f07d19acc406367bcf3fec0fe3d7
+  .opencode/commands/sippy-pre-branch-release-steps.md: sha256:bc9ad89361511e885c3679ead2fe1717645df62a47ac7f1e948ae0c30b1311ae
+  .opencode/commands/sippy-update-ga-release-config.md: sha256:5b4be75345b4b9b725ea035b537ce1616878620609f7a1d641528934d3348381
   .opencode/commands/sippy-update-ga-release-views.md: sha256:a20b5939a273c79dbb77bb814b7e3e672116bc14bfc5fd9e3e7c066a8e822cf2
   .opencode/commands/sippy-update-job-variant.md: sha256:4888a9409411ea4440c3c3c3e9b8d20ef400432bc74555875837f686520aff92

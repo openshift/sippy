@@ -36,6 +36,11 @@ freshness:
   max_report_age_days: 2
   min_series_ratio: 0.8
   history_reports: 14
+episodes:
+  recovery_reports: 3
+  reopen_window_days: 5
+  reopen_delta_seconds: 5
+  reopen_severity_delta: 1
 rules:
   - name: prev-ga-3d-p50
     baseline: prev_ga

@@ -101,6 +101,9 @@ func (s *Server) jsonDisruptionScan(w http.ResponseWriter, req *http.Request) {
 		return
 	}
 	scan.Links = disruptionScanLinks(scanReq, scan, civil.DateOf(time.Now().UTC()))
+	if s.hasCapabilities(episodeReadCapabilities) {
+		scan.Links["episodes"] = disruptionEpisodesPath
+	}
 	// Encoding before the status is written lets an unencodable scan return a 500 rather than a
 	// truncated 200.
 	body, err := json.Marshal(scan)

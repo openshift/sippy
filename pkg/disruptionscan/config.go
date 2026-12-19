@@ -50,10 +50,20 @@ type Config struct {
 	Baselines BaselineConfig  `yaml:"baselines" json:"baselines"`
 	History   HistoryConfig   `yaml:"history" json:"history"`
 	Freshness FreshnessConfig `yaml:"freshness" json:"freshness"`
+	Episodes  EpisodeConfig   `yaml:"episodes" json:"episodes"`
 	// Rules are evaluated independently; a series qualifies when any rule matches.
 	Rules []Rule `yaml:"rules" json:"rules"`
 
 	excludeBackends []*regexp.Regexp
+}
+
+// EpisodeConfig controls how long a quiet series must stay quiet and how much
+// a qualifying series must grow beyond its last acknowledged evidence to reopen.
+type EpisodeConfig struct {
+	RecoveryReports     int     `yaml:"recovery_reports" json:"recovery_reports"`
+	ReopenWindowDays    int     `yaml:"reopen_window_days" json:"reopen_window_days"`
+	ReopenDeltaSeconds  float64 `yaml:"reopen_delta_seconds" json:"reopen_delta_seconds"`
+	ReopenSeverityDelta float64 `yaml:"reopen_severity_delta" json:"reopen_severity_delta"`
 }
 
 // SourceConfig names the BigQuery table holding daily disruption percentiles.
@@ -163,7 +173,7 @@ func LoadConfig(path string) (Config, error) {
 
 // ParseConfig decodes and validates a YAML config, rejecting unknown keys so typos are not ignored.
 func ParseConfig(data []byte) (Config, error) {
-	var cfg Config
+	cfg := Config{Episodes: EpisodeConfig{RecoveryReports: 3, ReopenWindowDays: 5, ReopenDeltaSeconds: 5, ReopenSeverityDelta: 1}}
 	dec := yaml.NewDecoder(bytes.NewReader(data))
 	dec.KnownFields(true)
 	if err := dec.Decode(&cfg); err != nil {
@@ -184,6 +194,10 @@ func ParseConfig(data []byte) (Config, error) {
 }
 
 func (c *Config) validate() error {
+	if c.Episodes.RecoveryReports < 1 || c.Episodes.ReopenWindowDays < 1 || !isFinite(c.Episodes.ReopenDeltaSeconds) || c.Episodes.ReopenDeltaSeconds < 0 ||
+		!isFinite(c.Episodes.ReopenSeverityDelta) || c.Episodes.ReopenSeverityDelta < 0 {
+		return fmt.Errorf("episodes requires positive recovery_reports and reopen_window_days and finite, nonnegative reopen deltas")
+	}
 	if !tableNamePattern.MatchString(c.Source.Table) {
 		return fmt.Errorf("source.table must be a project.dataset.table reference, got %q", c.Source.Table)
 	}

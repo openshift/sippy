@@ -1,8 +1,7 @@
 """Disruption scan toolset for the Sippy MCP server.
 
-Read-only access to Sippy's disruption percentile scan (GET /api/disruption/scan), which flags the
-series the DisruptionRegression* alerts would flag plus 7-day and 14-days-ago triggers. Built on the
-shared client in client.py.
+Access to Sippy's disruption percentile scan, which flags the series the DisruptionRegression*
+alerts would flag plus 7-day and 14-days-ago triggers. The scan is read-only.
 """
 
 from __future__ import annotations
@@ -30,13 +29,13 @@ INSTRUCTIONS = (
 )
 
 
-def validate_as_of(value: Any) -> str:
+def validate_report_date(value: Any, field: str) -> str:
     if not isinstance(value, str) or not _DATE.fullmatch(value):
-        raise invalid("as_of must be a date in YYYY-MM-DD format")
+        raise invalid(f"{field} must be a date in YYYY-MM-DD format")
     try:
         date.fromisoformat(value)
     except ValueError:
-        raise invalid("as_of must be a valid calendar date") from None
+        raise invalid(f"{field} must be a valid calendar date") from None
     return value
 
 
@@ -79,7 +78,7 @@ def summarize_scan(raw: Any, limit: int) -> dict[str, Any]:
 
 
 class DisruptionScanService:
-    """Read-only disruption scan tools."""
+    """Read-only scan tools with opt-in reconciliation when the capability is advertised."""
 
     def __init__(self, client: SippyClient) -> None:
         self._client = client
@@ -109,7 +108,7 @@ class DisruptionScanService:
 
     @tool_result
     async def run_disruption_scan(
-        self, as_of: str, release: str | None = None, limit: int = DEFAULT_SERIES_LIMIT
+        self, as_of: str, release: str | None = None, limit: int = DEFAULT_SERIES_LIMIT,
     ) -> dict[str, Any]:
         """Evaluate the disruption scan for a past report date (GET /api/disruption/scan?as_of=...).
 
@@ -121,7 +120,7 @@ class DisruptionScanService:
         release: limit the scan to one release with the disruptionTracking capability.
         limit: maximum ranked series to return (1 to 500); total_series and truncated report the rest.
         """
-        query = {"as_of": validate_as_of(as_of)}
+        query = {"as_of": validate_report_date(as_of, "as_of")}
         release = validate_release(release)
         if release:
             query["release"] = release
@@ -131,5 +130,5 @@ class DisruptionScanService:
 def register_tools(server: FastMCP, client: SippyClient) -> None:
     """Register the disruption tools; each tool's name, docstring, and signature come from its method."""
     service = DisruptionScanService(client)
-    for tool in (service.get_disruption_scan, service.run_disruption_scan):
-        server.tool(tool)
+    server.tool(service.get_disruption_scan)
+    server.tool(service.run_disruption_scan)

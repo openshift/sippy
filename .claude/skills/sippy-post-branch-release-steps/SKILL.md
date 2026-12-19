@@ -47,3 +47,20 @@ If the argument is not provided, prompt the user interactively.
    - In the `openshift/release` checkout, run `/find-missing-variant-periodics <previous_release> <release>` using the previous release determined above.
    - The command is read-only and automatically excludes `ci-operator/config/openshift-priv/`.
    - Review and report the missing periodic configurations; do not migrate them as part of this step.
+
+6. **Add the new release to ship-status monitoring**
+   - In the `openshift/release` checkout, open both files:
+     - `core-services/ship-status/dashboard-config.yaml`
+     - `core-services/ship-status/component-monitor-config.yaml`
+   - Under `team_slos`, locate the team whose `team` is `TRT`.
+   - In the TRT team's `slos`, use each payload stream whose `name` begins with `<previous_release>.0-0.` as a template for a new requested-release stream.
+   - Add each new stream without modifying or removing the previous-release stream.
+   - Preserve each new stream's release controller, URL, window, and all other settings from its template.
+   - If equivalent streams for the requested release already exist, report them and do not create duplicates.
+   - Do not modify other teams' SLOs.
+   - For every `junit_monitor.job_names` entry that identifies the previous release, use it as a template for a new requested-release job name.
+   - Add each new job name without modifying or removing the previous-release job name.
+   - Preserve all existing job names, monitor settings, components, sub-components, and non-release-specific jobs such as build-farm canaries.
+   - If a JUnit job name encodes the release in an ambiguous form, ask the user to confirm the corresponding new-release job name before adding it.
+   - Run `make check-core`.
+   - Show the complete diff to the user and, after confirmation, prepare one `openshift/release` pull request containing both ship-status configuration changes.

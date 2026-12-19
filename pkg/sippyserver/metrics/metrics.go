@@ -117,6 +117,11 @@ func getReleaseStatus(releases []v1.Release, release string) string {
 func RefreshMetricsDB(ctx context.Context, dbc *db.DB, bqc *bqclient.Client, crProvider dataprovider.DataProvider, reportEnd time.Time, cacheOptions cache.RequestOptions, views []crview.View) error {
 	start := time.Now()
 	log.Info("beginning refresh metrics")
+	if dbc != nil {
+		if err := refreshDisruptionEpisodeMetrics(ctx, dbc); err != nil {
+			log.WithError(err).Error("error refreshing disruption episode metrics")
+		}
+	}
 
 	var releases []v1.Release
 	if crProvider != nil {
