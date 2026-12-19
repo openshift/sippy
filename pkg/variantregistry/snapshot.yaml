@@ -265629,7 +265629,7 @@ periodic-ci-openshift-ovn-kubernetes-release-4.22-periodics-e2e-metal-ipi-core-n
     ContainerRuntime: crun
     FeatureSet: default
     Installer: ipi
-    JobTier: candidate
+    JobTier: informing
     LayeredProduct: none
     Network: ovn
     NetworkAccess: default
@@ -265989,7 +265989,7 @@ periodic-ci-openshift-ovn-kubernetes-release-5.0-periodics-e2e-metal-ipi-core-ne
     ContainerRuntime: crun
     FeatureSet: default
     Installer: ipi
-    JobTier: candidate
+    JobTier: informing
     LayeredProduct: none
     Network: ovn
     NetworkAccess: default
@@ -266157,7 +266157,7 @@ periodic-ci-openshift-ovn-kubernetes-release-5.1-periodics-e2e-aws-core-networki
     ContainerRuntime: crun
     FeatureSet: default
     Installer: ipi
-    JobTier: candidate
+    JobTier: informing
     LayeredProduct: none
     Network: ovn
     NetworkAccess: default
@@ -266181,7 +266181,7 @@ periodic-ci-openshift-ovn-kubernetes-release-5.1-periodics-e2e-azure-core-networ
     ContainerRuntime: crun
     FeatureSet: default
     Installer: ipi
-    JobTier: candidate
+    JobTier: informing
     LayeredProduct: none
     Network: ovn
     NetworkAccess: default
@@ -266205,7 +266205,7 @@ periodic-ci-openshift-ovn-kubernetes-release-5.1-periodics-e2e-gcp-core-networki
     ContainerRuntime: crun
     FeatureSet: default
     Installer: ipi
-    JobTier: candidate
+    JobTier: informing
     LayeredProduct: none
     Network: ovn
     NetworkAccess: default
@@ -266229,7 +266229,7 @@ periodic-ci-openshift-ovn-kubernetes-release-5.1-periodics-e2e-metal-core-networ
     ContainerRuntime: crun
     FeatureSet: default
     Installer: ipi
-    JobTier: candidate
+    JobTier: informing
     LayeredProduct: virt
     Network: ovn
     NetworkAccess: default
@@ -266253,7 +266253,7 @@ periodic-ci-openshift-ovn-kubernetes-release-5.1-periodics-e2e-metal-core-networ
     ContainerRuntime: crun
     FeatureSet: techpreview
     Installer: ipi
-    JobTier: candidate
+    JobTier: informing
     LayeredProduct: virt
     Network: ovn
     NetworkAccess: default
@@ -266277,7 +266277,7 @@ periodic-ci-openshift-ovn-kubernetes-release-5.1-periodics-e2e-metal-ipi-core-ne
     ContainerRuntime: crun
     FeatureSet: default
     Installer: ipi
-    JobTier: candidate
+    JobTier: informing
     LayeredProduct: none
     Network: ovn
     NetworkAccess: default
@@ -266301,7 +266301,7 @@ periodic-ci-openshift-ovn-kubernetes-release-5.1-periodics-e2e-metal-ipi-core-ne
     ContainerRuntime: crun
     FeatureSet: techpreview
     Installer: ipi
-    JobTier: candidate
+    JobTier: informing
     LayeredProduct: none
     Network: ovn
     NetworkAccess: default
@@ -266325,7 +266325,7 @@ periodic-ci-openshift-ovn-kubernetes-release-5.1-periodics-e2e-metal-ipi-core-ne
     ContainerRuntime: crun
     FeatureSet: default
     Installer: ipi
-    JobTier: candidate
+    JobTier: informing
     LayeredProduct: none
     Network: ovn
     NetworkAccess: default
@@ -266349,7 +266349,7 @@ periodic-ci-openshift-ovn-kubernetes-release-5.1-periodics-e2e-metal-ipi-core-ne
     ContainerRuntime: crun
     FeatureSet: default
     Installer: ipi
-    JobTier: candidate
+    JobTier: informing
     LayeredProduct: none
     Network: ovn
     NetworkAccess: default
@@ -266517,7 +266517,7 @@ periodic-ci-openshift-ovn-kubernetes-release-5.2-periodics-e2e-aws-core-networki
     ContainerRuntime: crun
     FeatureSet: default
     Installer: ipi
-    JobTier: candidate
+    JobTier: informing
     LayeredProduct: none
     Network: ovn
     NetworkAccess: default
@@ -266541,7 +266541,7 @@ periodic-ci-openshift-ovn-kubernetes-release-5.2-periodics-e2e-azure-core-networ
     ContainerRuntime: crun
     FeatureSet: default
     Installer: ipi
-    JobTier: candidate
+    JobTier: informing
     LayeredProduct: none
     Network: ovn
     NetworkAccess: default
@@ -266565,7 +266565,7 @@ periodic-ci-openshift-ovn-kubernetes-release-5.2-periodics-e2e-gcp-core-networki
     ContainerRuntime: crun
     FeatureSet: default
     Installer: ipi
-    JobTier: candidate
+    JobTier: informing
     LayeredProduct: none
     Network: ovn
     NetworkAccess: default
@@ -266589,7 +266589,7 @@ periodic-ci-openshift-ovn-kubernetes-release-5.2-periodics-e2e-metal-core-networ
     ContainerRuntime: crun
     FeatureSet: default
     Installer: ipi
-    JobTier: candidate
+    JobTier: informing
     LayeredProduct: virt
     Network: ovn
     NetworkAccess: default
@@ -266613,7 +266613,7 @@ periodic-ci-openshift-ovn-kubernetes-release-5.2-periodics-e2e-metal-core-networ
     ContainerRuntime: crun
     FeatureSet: techpreview
     Installer: ipi
-    JobTier: candidate
+    JobTier: informing
     LayeredProduct: virt
     Network: ovn
     NetworkAccess: default
@@ -266637,7 +266637,7 @@ periodic-ci-openshift-ovn-kubernetes-release-5.2-periodics-e2e-metal-ipi-core-ne
     ContainerRuntime: crun
     FeatureSet: default
     Installer: ipi
-    JobTier: candidate
+    JobTier: informing
     LayeredProduct: none
     Network: ovn
     NetworkAccess: default
@@ -266661,7 +266661,7 @@ periodic-ci-openshift-ovn-kubernetes-release-5.2-periodics-e2e-metal-ipi-core-ne
     ContainerRuntime: crun
     FeatureSet: techpreview
     Installer: ipi
-    JobTier: candidate
+    JobTier: informing
     LayeredProduct: none
     Network: ovn
     NetworkAccess: default
@@ -266685,7 +266685,7 @@ periodic-ci-openshift-ovn-kubernetes-release-5.2-periodics-e2e-metal-ipi-core-ne
     ContainerRuntime: crun
     FeatureSet: default
     Installer: ipi
-    JobTier: candidate
+    JobTier: informing
     LayeredProduct: none
     Network: ovn
     NetworkAccess: default
