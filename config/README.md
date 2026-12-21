@@ -202,8 +202,10 @@ recompute them.
 
 The retry replaces checkpoints from the requested UTC date through the latest
 report, in date order. It refuses to run if any affected checkpoint wrote
-episode snapshots, even those recording an unavailable observation. Report
-changes and snapshots are always written together, so no episode changes are
-undone. Replay rolls back on error. It holds the reconciliation lock while
-catching up, so schedule it outside the daily run and expect episode writes to
-wait. On success the audit log records the invoking OS user and start date.
+episode snapshots, even those recording an unavailable observation. It also
+refuses if any episode was updated on or after midnight UTC on the requested
+date. This protects newer episode state, including manual dismissals and GA
+closures that leave no snapshot, from older reports. Replay rolls back on error.
+It holds the reconciliation lock while catching up, so schedule it outside the
+daily run and expect episode writes to wait. On success the audit log records
+the invoking OS user and start date.

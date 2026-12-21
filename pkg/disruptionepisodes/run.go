@@ -3,6 +3,7 @@ package disruptionepisodes
 import (
 	"context"
 	"fmt"
+	"time"
 
 	"cloud.google.com/go/civil"
 	log "github.com/sirupsen/logrus"
@@ -45,7 +46,7 @@ func (store *Store) Run(ctx context.Context, scanner ReportSource, actor string)
 	return store.closeGraduated(ctx, scans.Graduated, actor)
 }
 
-// Reprocess replaces checkpoints from an inclusive date if no report in the range left effects.
+// Reprocess replaces checkpoints from an inclusive date if no snapshots or later episode writes would be affected.
 // The reset and catch-up share a transaction so failure cannot leave dates deleted or partially replayed.
 func (store *Store) Reprocess(ctx context.Context, scanner ReportSource, from civil.Date, actor string) error {
 	if !from.IsValid() || actor == "" {
@@ -80,8 +81,8 @@ func (store *Store) Reprocess(ctx context.Context, scanner ReportSource, from ci
 	return nil
 }
 
-// resetCheckpoints refuses to delete snapshots or undo associated episode updates. Every report
-// that changes an episode also writes a snapshot in the same transaction.
+// resetCheckpoints protects snapshots and episode changes, including manual writes and GA closures
+// that do not leave snapshots. The cutoff is the report date, not when its checkpoint was recorded.
 func resetCheckpoints(tx *gorm.DB, from, latest civil.Date) error {
 	var snapshot Snapshot
 	if err := tx.Select("report_date").Where("report_date >= ?", from).Order("report_date").Limit(1).Find(&snapshot).Error; err != nil {
@@ -99,6 +100,14 @@ func resetCheckpoints(tx *gorm.DB, from, latest civil.Date) error {
 	}
 	if !last.IsZero() && from.After(last.AddDays(1)) {
 		return fmt.Errorf("start date %s would leave a gap after checkpoint %s", from, last)
+	}
+	var episode Episode
+	result := tx.Select("id").Where("updated_at >= ?", from.In(time.UTC)).Limit(1).Find(&episode)
+	if result.Error != nil {
+		return fmt.Errorf("check disruption episode updates: %w", result.Error)
+	}
+	if result.RowsAffected > 0 {
+		return fmt.Errorf("episode %d was updated on or after replay start %s (UTC); reprocessing could overwrite newer episode state", episode.ID, from)
 	}
 	if err := tx.Where("report_date >= ?", from).Delete(&scanRun{}).Error; err != nil {
 		return fmt.Errorf("delete disruption scan checkpoints: %w", err)
