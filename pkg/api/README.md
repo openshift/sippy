@@ -741,7 +741,8 @@ previous GA baseline is the highest version. Field meanings are documented on th
 
 For stale or incomplete releases, the scanner checks the latest job start time
 in raw disruption data. It uses the Jobs table's release mapping when available,
-otherwise it takes the first release version from the raw job name. If the start
+otherwise it takes the last hyphen-delimited release version from the raw job name,
+which is the target release for multi-upgrade jobs. If the start
 time is older than `freshness.max_raw_run_age_hours`, the freshness reason gives
 that time in UTC instead of the report-based reasons.
 Replays use the end of the requested UTC day (or now, if earlier). A recent,

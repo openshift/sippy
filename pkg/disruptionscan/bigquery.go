@@ -152,11 +152,15 @@ GROUP BY Release`)
 	return dates, nil
 }
 
-// latestRawRuns prefers the Jobs release mapping and falls back to the first version token in the job name.
+// rawJobReleasePattern uses a greedy prefix to capture the final major.minor token,
+// which names the target release in multi-upgrade jobs.
+const rawJobReleasePattern = `^(?:.*-)?([0-9]+\.[0-9]+)(?:-|$)`
+
+// latestRawRuns prefers the Jobs release mapping and falls back to the last version token in the job name.
 func (l bigQueryLoader) latestRawRuns(ctx context.Context, releases []string, before time.Time) (map[string]time.Time, error) {
 	query := l.client.Query(ctx, bqlabel.DisruptionScanLatestRawRuns, `WITH attributed_runs AS (
     SELECT COALESCE(NULLIF(jobs.Release, ''),
-        REGEXP_EXTRACT(raw.JobName, r'(?:^|-)([0-9]+\.[0-9]+)(?:-|$)')) AS Release,
+        REGEXP_EXTRACT(raw.JobName, r'`+rawJobReleasePattern+`')) AS Release,
         raw.JobRunStartTime
     FROM `+backendDisruptionTable+` raw
     LEFT JOIN `+jobsTable+` jobs ON jobs.JobName = raw.JobName

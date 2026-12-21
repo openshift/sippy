@@ -2,10 +2,12 @@ package disruptionscan
 
 import (
 	"math"
+	"regexp"
 	"testing"
 
 	"cloud.google.com/go/bigquery"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 func nullString(s string) bigquery.NullString {
@@ -14,6 +16,33 @@ func nullString(s string) bigquery.NullString {
 
 func nullFloat(f float64) bigquery.NullFloat64 {
 	return bigquery.NullFloat64{Float64: f, Valid: true}
+}
+
+// TestRawJobReleasePattern checks the release capture used by the raw freshness query.
+func TestRawJobReleasePattern(t *testing.T) {
+	pattern := regexp.MustCompile(rawJobReleasePattern)
+	tests := []struct {
+		name, jobName, want string
+	}{
+		{"multi-upgrade target", "release-openshift-origin-installer-e2e-aws-upgrade-4.19-to-4.20-to-4.21-to-5.1-ci", "5.1"},
+		{"adjacent release tokens", "upgrade-4.19-5.1", "5.1"},
+		{"source release at start", "4.19-to-5.1-e2e", "5.1"},
+		{"single release token", "periodic-release-5.1-e2e", "5.1"},
+		{"leading release token", "5.1-e2e", "5.1"},
+		{"embedded version is not a release token", "periodic-release-5.1-ocp5.2-e2e", "5.1"},
+		{"no release token", "periodic-release-main-e2e", ""},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			match := pattern.FindStringSubmatch(test.jobName)
+			if test.want == "" {
+				assert.Empty(t, match)
+				return
+			}
+			require.Len(t, match, 2)
+			assert.Equal(t, test.want, match[1])
+		})
+	}
 }
 
 func TestSeriesRowKey(t *testing.T) {
