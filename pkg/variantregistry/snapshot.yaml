@@ -4668,6 +4668,30 @@ periodic-ci-medik8s-fence-agents-remediation-medik8s-5.9-5.1-e2e-system-tests-fa
     Suite: unknown
     Topology: ha
     Upgrade: none
+periodic-ci-medik8s-fence-agents-remediation-release-0.6-4.16-e2e-far-daily-aws:
+    Aggregation: none
+    Architecture: amd64
+    CGroupMode: v2
+    ContainerRuntime: runc
+    FeatureSet: default
+    Installer: agent
+    JobTier: standard
+    LayeredProduct: none
+    Network: ovn
+    NetworkAccess: default
+    NetworkStack: ipv4
+    OS: rhcos9
+    Owner: eng
+    Platform: aws
+    Procedure: none
+    Release: "4.16"
+    ReleaseMajor: "4"
+    ReleaseMinor: "16"
+    Scheduler: default
+    SecurityMode: default
+    Suite: unknown
+    Topology: ha
+    Upgrade: none
 periodic-ci-medik8s-fence-agents-remediation-release-0.6-4.18-e2e-far-daily-aws:
     Aggregation: none
     Architecture: amd64
@@ -4693,6 +4717,30 @@ periodic-ci-medik8s-fence-agents-remediation-release-0.6-4.18-e2e-far-daily-aws:
     Topology: ha
     Upgrade: none
 periodic-ci-medik8s-fence-agents-remediation-release-0.6-4.20-e2e-far-daily-aws:
+    Aggregation: none
+    Architecture: amd64
+    CGroupMode: v2
+    ContainerRuntime: crun
+    FeatureSet: default
+    Installer: agent
+    JobTier: candidate
+    LayeredProduct: none
+    Network: ovn
+    NetworkAccess: default
+    NetworkStack: ipv4
+    OS: rhcos9
+    Owner: eng
+    Platform: aws
+    Procedure: none
+    Release: "4.20"
+    ReleaseMajor: "4"
+    ReleaseMinor: "20"
+    Scheduler: default
+    SecurityMode: default
+    Suite: unknown
+    Topology: ha
+    Upgrade: none
+periodic-ci-medik8s-fence-agents-remediation-release-0.6-4.20-konflux-e2e-far-daily-aws:
     Aggregation: none
     Architecture: amd64
     CGroupMode: v2
@@ -4814,6 +4862,30 @@ periodic-ci-medik8s-machine-deletion-remediation-medik8s-5.9-5.1-e2e-system-test
     Suite: unknown
     Topology: ha
     Upgrade: none
+periodic-ci-medik8s-machine-deletion-remediation-release-0.5-4.16-e2e-mdr-daily-aws:
+    Aggregation: none
+    Architecture: amd64
+    CGroupMode: v2
+    ContainerRuntime: runc
+    FeatureSet: default
+    Installer: ipi
+    JobTier: standard
+    LayeredProduct: none
+    Network: ovn
+    NetworkAccess: default
+    NetworkStack: ipv4
+    OS: rhcos9
+    Owner: eng
+    Platform: aws
+    Procedure: none
+    Release: "4.16"
+    ReleaseMajor: "4"
+    ReleaseMinor: "16"
+    Scheduler: default
+    SecurityMode: default
+    Suite: unknown
+    Topology: ha
+    Upgrade: none
 periodic-ci-medik8s-machine-deletion-remediation-release-0.5-4.18-e2e-mdr-daily-aws:
     Aggregation: none
     Architecture: amd64
@@ -4846,6 +4918,30 @@ periodic-ci-medik8s-machine-deletion-remediation-release-0.5-4.20-e2e-mdr-daily-
     FeatureSet: default
     Installer: ipi
     JobTier: standard
+    LayeredProduct: none
+    Network: ovn
+    NetworkAccess: default
+    NetworkStack: ipv4
+    OS: rhcos9
+    Owner: eng
+    Platform: aws
+    Procedure: none
+    Release: "4.20"
+    ReleaseMajor: "4"
+    ReleaseMinor: "20"
+    Scheduler: default
+    SecurityMode: default
+    Suite: unknown
+    Topology: ha
+    Upgrade: none
+periodic-ci-medik8s-machine-deletion-remediation-release-0.5-4.20-konflux-e2e-mdr-daily-aws:
+    Aggregation: none
+    Architecture: amd64
+    CGroupMode: v2
+    ContainerRuntime: crun
+    FeatureSet: default
+    Installer: ipi
+    JobTier: candidate
     LayeredProduct: none
     Network: ovn
     NetworkAccess: default
@@ -4960,6 +5056,30 @@ periodic-ci-medik8s-node-healthcheck-operator-medik8s-5.9-5.1-e2e-system-tests-n
     Suite: unknown
     Topology: ha
     Upgrade: none
+periodic-ci-medik8s-node-healthcheck-operator-release-0.10-4.16-e2e-nhc-daily-aws:
+    Aggregation: none
+    Architecture: amd64
+    CGroupMode: v2
+    ContainerRuntime: runc
+    FeatureSet: default
+    Installer: ipi
+    JobTier: standard
+    LayeredProduct: none
+    Network: ovn
+    NetworkAccess: default
+    NetworkStack: ipv4
+    OS: rhcos9
+    Owner: eng
+    Platform: aws
+    Procedure: none
+    Release: "4.16"
+    ReleaseMajor: "4"
+    ReleaseMinor: "16"
+    Scheduler: default
+    SecurityMode: default
+    Suite: unknown
+    Topology: ha
+    Upgrade: none
 periodic-ci-medik8s-node-healthcheck-operator-release-0.10-4.18-e2e-nhc-daily-aws:
     Aggregation: none
     Architecture: amd64
@@ -4992,6 +5112,30 @@ periodic-ci-medik8s-node-healthcheck-operator-release-0.10-4.20-e2e-nhc-daily-aw
     FeatureSet: default
     Installer: ipi
     JobTier: standard
+    LayeredProduct: none
+    Network: ovn
+    NetworkAccess: default
+    NetworkStack: ipv4
+    OS: rhcos9
+    Owner: eng
+    Platform: aws
+    Procedure: none
+    Release: "4.20"
+    ReleaseMajor: "4"
+    ReleaseMinor: "20"
+    Scheduler: default
+    SecurityMode: default
+    Suite: unknown
+    Topology: ha
+    Upgrade: none
+periodic-ci-medik8s-node-healthcheck-operator-release-0.10-4.20-konflux-e2e-nhc-daily-aws:
+    Aggregation: none
+    Architecture: amd64
+    CGroupMode: v2
+    ContainerRuntime: crun
+    FeatureSet: default
+    Installer: ipi
+    JobTier: candidate
     LayeredProduct: none
     Network: ovn
     NetworkAccess: default
@@ -5106,6 +5250,30 @@ periodic-ci-medik8s-node-maintenance-operator-medik8s-5.9-5.1-e2e-system-tests-n
     Suite: unknown
     Topology: ha
     Upgrade: none
+periodic-ci-medik8s-node-maintenance-operator-release-0.19-4.16-e2e-nmo-daily-aws:
+    Aggregation: none
+    Architecture: amd64
+    CGroupMode: v2
+    ContainerRuntime: runc
+    FeatureSet: default
+    Installer: ipi
+    JobTier: standard
+    LayeredProduct: none
+    Network: ovn
+    NetworkAccess: default
+    NetworkStack: ipv4
+    OS: rhcos9
+    Owner: eng
+    Platform: aws
+    Procedure: none
+    Release: "4.16"
+    ReleaseMajor: "4"
+    ReleaseMinor: "16"
+    Scheduler: default
+    SecurityMode: default
+    Suite: unknown
+    Topology: ha
+    Upgrade: none
 periodic-ci-medik8s-node-maintenance-operator-release-0.19-4.18-e2e-nmo-daily-aws:
     Aggregation: none
     Architecture: amd64
@@ -5138,6 +5306,30 @@ periodic-ci-medik8s-node-maintenance-operator-release-0.19-4.20-e2e-nmo-daily-aw
     FeatureSet: default
     Installer: ipi
     JobTier: standard
+    LayeredProduct: none
+    Network: ovn
+    NetworkAccess: default
+    NetworkStack: ipv4
+    OS: rhcos9
+    Owner: eng
+    Platform: aws
+    Procedure: none
+    Release: "4.20"
+    ReleaseMajor: "4"
+    ReleaseMinor: "20"
+    Scheduler: default
+    SecurityMode: default
+    Suite: unknown
+    Topology: ha
+    Upgrade: none
+periodic-ci-medik8s-node-maintenance-operator-release-0.19-4.20-konflux-e2e-nmo-daily-aws:
+    Aggregation: none
+    Architecture: amd64
+    CGroupMode: v2
+    ContainerRuntime: crun
+    FeatureSet: default
+    Installer: ipi
+    JobTier: candidate
     LayeredProduct: none
     Network: ovn
     NetworkAccess: default
@@ -5252,6 +5444,30 @@ periodic-ci-medik8s-self-node-remediation-medik8s-5.9-5.1-e2e-system-tests-snr-d
     Suite: unknown
     Topology: ha
     Upgrade: none
+periodic-ci-medik8s-self-node-remediation-release-0.11-4.16-e2e-snr-daily-aws:
+    Aggregation: none
+    Architecture: amd64
+    CGroupMode: v2
+    ContainerRuntime: runc
+    FeatureSet: default
+    Installer: ipi
+    JobTier: standard
+    LayeredProduct: none
+    Network: ovn
+    NetworkAccess: default
+    NetworkStack: ipv4
+    OS: rhcos9
+    Owner: eng
+    Platform: aws
+    Procedure: none
+    Release: "4.16"
+    ReleaseMajor: "4"
+    ReleaseMinor: "16"
+    Scheduler: default
+    SecurityMode: default
+    Suite: unknown
+    Topology: ha
+    Upgrade: none
 periodic-ci-medik8s-self-node-remediation-release-0.11-4.18-e2e-snr-daily-aws:
     Aggregation: none
     Architecture: amd64
@@ -5284,6 +5500,30 @@ periodic-ci-medik8s-self-node-remediation-release-0.11-4.20-e2e-snr-daily-aws:
     FeatureSet: default
     Installer: ipi
     JobTier: standard
+    LayeredProduct: none
+    Network: ovn
+    NetworkAccess: default
+    NetworkStack: ipv4
+    OS: rhcos9
+    Owner: eng
+    Platform: aws
+    Procedure: none
+    Release: "4.20"
+    ReleaseMajor: "4"
+    ReleaseMinor: "20"
+    Scheduler: default
+    SecurityMode: default
+    Suite: unknown
+    Topology: ha
+    Upgrade: none
+periodic-ci-medik8s-self-node-remediation-release-0.11-4.20-konflux-e2e-snr-daily-aws:
+    Aggregation: none
+    Architecture: amd64
+    CGroupMode: v2
+    ContainerRuntime: crun
+    FeatureSet: default
+    Installer: ipi
+    JobTier: candidate
     LayeredProduct: none
     Network: ovn
     NetworkAccess: default
@@ -36819,29 +37059,6 @@ periodic-ci-openshift-eng-ocp-perfscale-main-ibm-5.2-nightly-x86-control-plane-1
     Suite: unknown
     Topology: ha
     Upgrade: none
-periodic-ci-openshift-eng-ocp-perfscale-main-ibm-5.2-nightly-x86-control-plane-252nodes:
-    Aggregation: none
-    Architecture: amd64
-    CGroupMode: v2
-    ContainerRuntime: crun
-    FeatureSet: default
-    Installer: ipi
-    JobTier: candidate
-    LayeredProduct: none
-    Network: ovn
-    NetworkAccess: default
-    NetworkStack: ipv4
-    OS: rhcos10
-    Owner: perfscale
-    Procedure: none
-    Release: "5.2"
-    ReleaseMajor: "5"
-    ReleaseMinor: "2"
-    Scheduler: default
-    SecurityMode: default
-    Suite: unknown
-    Topology: ha
-    Upgrade: none
 periodic-ci-openshift-eng-ocp-perfscale-main-ibm-5.2-nightly-x86-payload-control-plane-6nodes:
     Aggregation: none
     Architecture: amd64
@@ -56074,6 +56291,29 @@ periodic-ci-openshift-kni-eco-ci-cd-main-cnf-ran-ibi-4.20-cnf-ran-ibi-tests:
     Suite: unknown
     Topology: ha
     Upgrade: none
+periodic-ci-openshift-kni-eco-ci-cd-main-cnf-ran-ibi-4.22-cnf-ran-ibi-tests:
+    Aggregation: none
+    Architecture: amd64
+    CGroupMode: v2
+    ContainerRuntime: crun
+    FeatureSet: default
+    Installer: ipi
+    JobTier: standard
+    LayeredProduct: none
+    Network: ovn
+    NetworkAccess: default
+    NetworkStack: ipv4
+    OS: rhcos9
+    Owner: eng
+    Procedure: none
+    Release: "4.22"
+    ReleaseMajor: "4"
+    ReleaseMinor: "22"
+    Scheduler: default
+    SecurityMode: default
+    Suite: unknown
+    Topology: ha
+    Upgrade: none
 periodic-ci-openshift-kni-eco-ci-cd-main-cnf-ran-ibu-4.16-cnf-ran-ztp-tests:
     Aggregation: none
     Architecture: amd64
@@ -59845,6 +60085,54 @@ periodic-ci-openshift-kueue-operator-release-1.5-art-test-e2e-upstream-dra-cc-5-
     NetworkStack: ipv4
     OS: unknown
     Owner: eng
+    Procedure: none
+    Release: "1.5"
+    ReleaseMajor: "1"
+    ReleaseMinor: "5"
+    Scheduler: default
+    SecurityMode: default
+    Suite: unknown
+    Topology: ha
+    Upgrade: none
+periodic-ci-openshift-kueue-operator-release-1.5-libvirt-s390x-test-e2e-4-22-downstream:
+    Aggregation: none
+    Architecture: s390x
+    CGroupMode: v2
+    ContainerRuntime: runc
+    FeatureSet: default
+    Installer: ipi
+    JobTier: candidate
+    LayeredProduct: none
+    Network: sdn
+    NetworkAccess: default
+    NetworkStack: ipv4
+    OS: unknown
+    Owner: eng
+    Platform: libvirt
+    Procedure: none
+    Release: "1.5"
+    ReleaseMajor: "1"
+    ReleaseMinor: "5"
+    Scheduler: default
+    SecurityMode: default
+    Suite: unknown
+    Topology: ha
+    Upgrade: none
+periodic-ci-openshift-kueue-operator-release-1.5-libvirt-s390x-test-e2e-4-22-upstream:
+    Aggregation: none
+    Architecture: s390x
+    CGroupMode: v2
+    ContainerRuntime: runc
+    FeatureSet: default
+    Installer: ipi
+    JobTier: candidate
+    LayeredProduct: none
+    Network: sdn
+    NetworkAccess: default
+    NetworkStack: ipv4
+    OS: unknown
+    Owner: eng
+    Platform: libvirt
     Procedure: none
     Release: "1.5"
     ReleaseMajor: "1"
@@ -240503,6 +240791,33 @@ periodic-ci-openshift-openshift-tests-private-release-5.2-amd64-nightly-metal-up
     Suite: unknown
     Topology: ha
     Upgrade: none
+periodic-ci-openshift-openshift-tests-private-release-5.2-amd64-nightly-metal-upi-ovn-ipv4-none-upgrade-f14:
+    Aggregation: none
+    Architecture: amd64
+    CGroupMode: v2
+    ContainerRuntime: crun
+    FeatureSet: default
+    FromRelease: "5.2"
+    FromReleaseMajor: "5"
+    FromReleaseMinor: "2"
+    Installer: upi
+    JobTier: hidden
+    LayeredProduct: none
+    Network: ovn
+    NetworkAccess: default
+    NetworkStack: ipv4
+    OS: rhcos10
+    Owner: qe
+    Platform: metal
+    Procedure: none
+    Release: "5.2"
+    ReleaseMajor: "5"
+    ReleaseMinor: "2"
+    Scheduler: default
+    SecurityMode: default
+    Suite: unknown
+    Topology: ha
+    Upgrade: micro
 periodic-ci-openshift-openshift-tests-private-release-5.2-amd64-nightly-metal-upi-ovn-ipv6-static-rt-kernel-f7:
     Aggregation: none
     Architecture: amd64
