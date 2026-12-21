@@ -70,16 +70,7 @@ func (store *Store) ApplyReport(ctx context.Context, report disruptionscan.Episo
 				return fmt.Errorf("disruption episode checkpoint %s must follow %s without a gap", date, last)
 			}
 		}
-		now := time.Now().UTC()
-		checkpoint := scanRun{
-			ReportDate: date, GeneratedAt: report.Scan.GeneratedAt,
-			ProcessedAt: now, Status: report.Scan.Status, Releases: jsonColumn[[]disruptionscan.Release]{report.Scan.Releases},
-			Source: "daily", Actor: actor,
-		}
-		if err := tx.Create(&checkpoint).Error; err != nil {
-			return fmt.Errorf("insert disruption scan checkpoint: %w", err)
-		}
-		if err := reconcile(tx, report, cfg, date, now, actor); err != nil {
+		if err := writeReport(tx, report, cfg, date, "daily", actor); err != nil {
 			return err
 		}
 		applied = true
@@ -91,6 +82,20 @@ func (store *Store) ApplyReport(ctx context.Context, report disruptionscan.Episo
 	return applied, nil
 }
 
+// writeReport stores a checkpoint and its episode effects inside a locked reconciliation transaction.
+func writeReport(tx *gorm.DB, report disruptionscan.EpisodeReport, cfg disruptionscan.EpisodeConfig, date civil.Date, source, actor string) error {
+	now := time.Now().UTC()
+	checkpoint := scanRun{
+		ReportDate: date, GeneratedAt: report.Scan.GeneratedAt,
+		ProcessedAt: now, Status: report.Scan.Status, Releases: jsonColumn[[]disruptionscan.Release]{report.Scan.Releases},
+		Source: source, Actor: actor,
+	}
+	if err := tx.Create(&checkpoint).Error; err != nil {
+		return fmt.Errorf("insert disruption scan checkpoint: %w", err)
+	}
+	return reconcile(tx, report, cfg, date, now, actor)
+}
+
 // closeGraduated closes active episodes without writing a report checkpoint or synthetic snapshots.
 func (store *Store) closeGraduated(ctx context.Context, releases sets.Set[string], actor string) error {
 	if len(releases) == 0 {
@@ -100,13 +105,22 @@ func (store *Store) closeGraduated(ctx context.Context, releases sets.Set[string
 		if err := lockReconciliation(tx); err != nil {
 			return err
 		}
-		now := time.Now().UTC()
-		return tx.Model(&Episode{}).Where("release IN ? AND closed_at IS NULL", sets.List(releases)).
-			Updates(map[string]any{
-				"state": Recovered, "close_reason": ReleaseGA, "recheck_after": nil,
-				"closed_at": now, "updated_at": now, "updated_by": actor,
-			}).Error
+		return closeGraduated(tx, releases, actor)
 	})
+	return err
+}
+
+// closeGraduated applies today's GA closures inside the active reconciliation transaction.
+func closeGraduated(tx *gorm.DB, releases sets.Set[string], actor string) error {
+	if len(releases) == 0 {
+		return nil
+	}
+	now := time.Now().UTC()
+	err := tx.Model(&Episode{}).Where("release IN ? AND closed_at IS NULL", sets.List(releases)).
+		Updates(map[string]any{
+			"state": Recovered, "close_reason": ReleaseGA, "recheck_after": nil,
+			"closed_at": now, "updated_at": now, "updated_by": actor,
+		}).Error
 	if err != nil {
 		return fmt.Errorf("close disruption episodes at GA: %w", err)
 	}

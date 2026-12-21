@@ -177,6 +177,9 @@ An unreadable or invalid file stops the server; a valid file without BigQuery lo
 leaves the scan off. The fields are documented on the `Config` types in
 [pkg/disruptionscan/config.go](../pkg/disruptionscan/config.go).
 
+`freshness.max_raw_run_age_hours` (default `24`) controls when a stale or incomplete
+release names the latest loaded raw disruption job run as its freshness reason.
+
 The same flag enables the PostgreSQL-backed disruption episode routes when
 PostgreSQL is configured, even without BigQuery. Episode writes additionally
 require `--enable-write-endpoints` and authentication.
@@ -188,3 +191,19 @@ The `episodes` section configures `sippy disruption-episodes`:
 - `recovery_reports` (default `3`): Fresh, assessable non-qualifying reports needed to recover an active episode or end a dismissed occurrence.
 - `reopen_window_days` (default `5`): Exclusive reopening window in UTC report days after recovery.
 - `reopen_delta_seconds` (default `5`) and `reopen_severity_delta` (default `1`): Growth thresholds measured against the last opening or acknowledgement.
+
+Daily reconciliation processes each report date once. To retry from a date, pass
+`--reprocess-from=2026-12-19` to `sippy disruption-episodes` with the usual BigQuery,
+PostgreSQL, and scan configuration. **First verify that the daily BigQuery report
+rows for the affected releases and dates were regenerated after the raw-data
+backfill.** If the report job did not regenerate past dates, repair the report
+rows first. Reprocessing only replays existing report rows; it does not
+recompute them.
+
+The retry replaces checkpoints from the requested UTC date through the latest
+report, in date order. It refuses to run if any affected checkpoint wrote
+episode snapshots, even those recording an unavailable observation. Report
+changes and snapshots are always written together, so no episode changes are
+undone. Replay rolls back on error. It holds the reconciliation lock while
+catching up, so schedule it outside the daily run and expect episode writes to
+wait. On success the audit log records the invoking OS user and start date.

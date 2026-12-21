@@ -13,6 +13,55 @@ import (
 	v1 "github.com/openshift/sippy/pkg/apis/sippy/v1"
 )
 
+func TestAnnotateRawFreshness(t *testing.T) {
+	now := time.Date(2026, 12, 21, 18, 34, 0, 0, time.UTC)
+	reason := "0 series with a 3-day lookback pass the relevance floor"
+	for _, test := range []struct {
+		name           string
+		state          FreshnessState
+		replay         bool
+		before, newest time.Time
+		loadErr        error
+		wantReason     string
+	}{
+		{name: "incomplete with an old raw run", state: FreshnessIncomplete, before: now,
+			newest: now.Add(-72 * time.Hour).In(time.FixedZone("EST", -5*60*60)), wantReason: "no disruption job runs loaded since 2026-12-18 18:34Z"},
+		{name: "stale with an old raw run", state: FreshnessStale, before: now,
+			newest: now.Add(-72 * time.Hour), wantReason: "no disruption job runs loaded since 2026-12-18 18:34Z"},
+		{name: "recent load at the configured cutoff", state: FreshnessIncomplete, before: now, newest: now.Add(-48 * time.Hour), wantReason: reason},
+		{name: "no known raw runs", state: FreshnessIncomplete, before: now, wantReason: reason},
+		{name: "lookup failure", state: FreshnessStale, before: now, loadErr: errors.New("raw table unavailable"), wantReason: reason},
+		{name: "replay compares to the end of the report day", state: FreshnessIncomplete, replay: true,
+			before: date("2026-12-20").In(time.UTC), newest: now.Add(-72 * time.Hour), wantReason: reason},
+		{name: "fresh release skips lookup", state: FreshnessFresh, wantReason: reason},
+		{name: "missing release skips lookup", state: FreshnessMissing, wantReason: reason},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			scanner := Scanner{cfg: Config{Freshness: FreshnessConfig{MaxRawRunAgeHours: 48}}}
+			called := false
+			scanner.loaders.latestRawRuns = func(_ context.Context, releases []string, before time.Time) (map[string]time.Time, error) {
+				called = true
+				assert.Equal(t, []string{"5.1"}, releases)
+				assert.Equal(t, test.before, before)
+				latest := map[string]time.Time{"5.2": now.Add(-72 * time.Hour)}
+				if !test.newest.IsZero() {
+					latest["5.1"] = test.newest
+				}
+				return latest, test.loadErr
+			}
+			scan := Scan{Provenance: Provenance{ReportDate: datePtr("2026-12-19"), Replay: test.replay}, Releases: []Release{
+				{Release: "5.1", Freshness: Freshness{State: test.state, Reasons: []string{reason}}},
+				{Release: "5.2", Freshness: Freshness{State: FreshnessFresh}},
+			}}
+			scanner.annotateRawFreshness(t.Context(), &scan, now)
+			assert.Equal(t, !test.before.IsZero(), called)
+			assert.Equal(t, test.state, scan.Releases[0].Freshness.State)
+			assert.Equal(t, []string{test.wantReason}, scan.Releases[0].Freshness.Reasons)
+			assert.Empty(t, scan.Releases[1].Freshness.Reasons)
+		})
+	}
+}
+
 func testScanner(t *testing.T, releases []v1.Release, dates ReportDates) (*Scanner, *[]Plan) {
 	cfg := repoConfig(t)
 	var plans []Plan

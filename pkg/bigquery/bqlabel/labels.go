@@ -104,6 +104,7 @@ const (
 	BackendDisruptionByRun              QueryValue = "backend-disruption-by-run"
 	VerifyProwJobs                      QueryValue = "verify-prow-jobs"
 	DisruptionScanLatestDates           QueryValue = "disruption-scan-latest-dates"
+	DisruptionScanLatestRawRuns         QueryValue = "disruption-scan-latest-raw-runs"
 	DisruptionScanPercentiles           QueryValue = "disruption-scan-percentiles"
 	DisruptionScanRanges                QueryValue = "disruption-scan-ranges"
 )

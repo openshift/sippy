@@ -4,6 +4,7 @@ import (
 	"context"
 	"os"
 	"testing"
+	"time"
 
 	"cloud.google.com/go/bigquery"
 	"cloud.google.com/go/civil"
@@ -38,6 +39,18 @@ func functionalClient(t *testing.T) *bq.Client {
 		nil, credFile, project, "ci_analysis_us", "openshift-ci-data-analysis.ci_data.Releases")
 	require.NoError(t, err)
 	return client
+}
+
+// TestLatestRawRunsFunctional checks the actual raw table's release mapping and timestamp schema.
+func TestLatestRawRunsFunctional(t *testing.T) {
+	loader := bigQueryLoader{client: functionalClient(t)}
+	before := time.Date(2026, 12, 19, 0, 0, 0, 0, time.UTC)
+	runs, err := loader.latestRawRuns(t.Context(), []string{"5.1", "5.2"}, before)
+	require.NoError(t, err)
+	for _, release := range []string{"5.1", "5.2"} {
+		require.Contains(t, runs, release)
+		assert.True(t, runs[release].Before(before))
+	}
 }
 
 // viewRow is one row of a V5 delta view; P50, P75 and P95 hold deltas.

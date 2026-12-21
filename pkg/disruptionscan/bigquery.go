@@ -38,15 +38,16 @@ func NewBigQueryScanner(client *bq.Client, cfg Config) (*Scanner, error) {
 			releases: func(ctx context.Context) ([]v1.Release, error) {
 				return api.GetReleasesFromBigQuery(ctx, client)
 			},
-			reportDates: loader.reportDates,
-			input:       loader.input,
+			reportDates:   loader.reportDates,
+			input:         loader.input,
+			latestRawRuns: loader.latestRawRuns,
 		},
 		now:   time.Now,
 		loads: loadLimiter{inputSlots: semaphore.NewWeighted(maxConcurrentInputLoads), timeout: sharedLoadTimeout},
 	}, nil
 }
 
-// bigQueryLoader reads the percentiles table.
+// bigQueryLoader reads report percentiles and raw disruption run metadata.
 type bigQueryLoader struct {
 	client *bq.Client
 	cfg    Config
@@ -143,6 +144,29 @@ GROUP BY Release`)
 		}
 	}
 	return dates, nil
+}
+
+// latestRawRuns reads raw job start times, using the Jobs release mapping used by disruption reporting.
+func (l bigQueryLoader) latestRawRuns(ctx context.Context, releases []string, before time.Time) (map[string]time.Time, error) {
+	query := l.client.Query(ctx, bqlabel.DisruptionScanLatestRawRuns, `SELECT jobs.Release,
+    MAX(raw.JobRunStartTime) AS LatestRun
+FROM `+"`openshift-ci-data-analysis.ci_data.BackendDisruption`"+` raw
+JOIN `+"`openshift-ci-data-analysis.ci_data.Jobs`"+` jobs ON jobs.JobName = raw.JobName
+WHERE jobs.Release IN UNNEST(@Releases) AND raw.JobRunStartTime < @Before
+GROUP BY jobs.Release`)
+	query.Parameters = []bigquery.QueryParameter{{Name: "Releases", Value: releases}, {Name: "Before", Value: before}}
+	rows, err := readAll[struct {
+		Release   string    `bigquery:"Release"`
+		LatestRun time.Time `bigquery:"LatestRun"`
+	}](ctx, query)
+	if err != nil {
+		return nil, err
+	}
+	latest := make(map[string]time.Time, len(rows))
+	for _, row := range rows {
+		latest[row.Release] = row.LatestRun
+	}
+	return latest, nil
 }
 
 func (l bigQueryLoader) input(ctx context.Context, plan Plan) (Input, error) {

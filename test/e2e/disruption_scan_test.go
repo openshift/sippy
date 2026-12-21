@@ -84,6 +84,7 @@ func TestDisruptionScan(t *testing.T) {
 	assert.False(t, scan.Replay)
 	assert.NotEmpty(t, scan.Status)
 	assert.NotEmpty(t, scan.Config.Rules)
+	assert.Positive(t, scan.Config.Freshness.MaxRawRunAgeHours)
 	assert.NotEmpty(t, scan.Links["self"])
 	assert.NotEmpty(t, scan.Links["current"])
 	for _, rel := range scan.Releases {

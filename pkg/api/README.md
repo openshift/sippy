@@ -715,7 +715,7 @@ the `disruptionTracking` capability that is in development on the report date. S
 `sippy serve` runs with `--disruption-scan-config` and BigQuery (`501` otherwise); see
 [config/README.md](../../config/README.md#disruption-scan). Computed scans are cached; a cached
 response has `cached: true` and keeps its original `generated_at`. A current scan is cached until
-the next UTC midnight, or for at most 15 minutes when any release's data is missing or incomplete,
+the next UTC midnight, or for at most 15 minutes when any release's data is missing, incomplete, or stale,
 so rows that land later on the same report date are picked up. Concurrent identical requests share
 one computation, which continues if the request that started it ends but is limited to five
 minutes. A current scan ignores report dates after today.
@@ -738,6 +738,12 @@ or status. Held reports missing the current row are not counted, and neither are
 cannot compare on the report date, which `coverage.baseline_gaps` already covers. Scanned releases are listed newest first, followed by skipped ones, also newest first. When several releases share the latest GA date, the
 previous GA baseline is the highest version. Field meanings are documented on the `Scan` type in
 `pkg/disruptionscan/types.go`.
+
+For stale or incomplete releases, the scanner checks the latest job start time
+in raw disruption data. If older than `freshness.max_raw_run_age_hours`, the
+freshness reason gives that time in UTC instead of the report-based reasons.
+Replays use the end of the requested UTC day (or now, if earlier). A recent,
+missing, or unavailable raw timestamp leaves the original reasons intact.
 
 | Option  | Type   | Description |
 |---------|--------|-------------|

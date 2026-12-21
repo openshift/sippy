@@ -540,12 +540,15 @@ func TestCurrentScanTTL(t *testing.T) {
 	}{
 		{"fresh releases", Scan{Status: StatusNoQualifyingChange, Releases: []Release{fresh}}, false},
 		{"qualifying changes on fresh data", Scan{Status: StatusQualifying, Releases: []Release{withState(FreshnessFresh, StatusQualifying)}}, false},
-		{"stale data waits for a new report date", Scan{Status: StatusStale, Releases: []Release{withState(FreshnessStale, StatusStale)}}, false},
+		{"stale data can gain a newer raw run", Scan{Status: StatusStale, Releases: []Release{withState(FreshnessStale, StatusStale)}}, true},
 		{"skipped releases only", Scan{Status: StatusAllReleasesSkipped, Releases: []Release{{Release: "5.0", Status: StatusSkipped}}}, false},
 		{"a missing scan", Scan{Status: StatusMissing}, true},
 		{"an incomplete release", Scan{Status: StatusIncomplete, Releases: []Release{withState(FreshnessIncomplete, StatusIncomplete)}}, true},
 		{"qualifying changes beside an incomplete release", Scan{Status: StatusQualifying, Releases: []Release{
 			withState(FreshnessFresh, StatusQualifying), withState(FreshnessIncomplete, StatusIncomplete),
+		}}, true},
+		{"qualifying changes beside a stale release", Scan{Status: StatusQualifying, Releases: []Release{
+			withState(FreshnessFresh, StatusQualifying), withState(FreshnessStale, StatusStale),
 		}}, true},
 		{"qualifying changes on a missing release", Scan{Status: StatusQualifying, Releases: []Release{withState(FreshnessMissing, StatusQualifying)}}, true},
 	}

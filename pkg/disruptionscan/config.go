@@ -124,6 +124,9 @@ type FreshnessConfig struct {
 	// MaxReportAgeDays is how many days the latest report date may trail today before a current
 	// scan is stale. Report dates already lag one day, so 2 tolerates one late load.
 	MaxReportAgeDays int `yaml:"max_report_age_days" json:"max_report_age_days"`
+	// MaxRawRunAgeHours is how long a release can go without a raw disruption job run before
+	// a stale or incomplete scan names the last loaded run as its reason.
+	MaxRawRunAgeHours int `yaml:"max_raw_run_age_hours" json:"max_raw_run_age_hours"`
 	// MinSeriesRatio flags a release as incomplete when its report date has fewer than this
 	// fraction of the series present on the prior report date, which indicates a partial load.
 	MinSeriesRatio float64 `yaml:"min_series_ratio" json:"min_series_ratio"`
@@ -173,7 +176,10 @@ func LoadConfig(path string) (Config, error) {
 
 // ParseConfig decodes and validates a YAML config, rejecting unknown keys so typos are not ignored.
 func ParseConfig(data []byte) (Config, error) {
-	cfg := Config{Episodes: EpisodeConfig{RecoveryReports: 3, ReopenWindowDays: 5, ReopenDeltaSeconds: 5, ReopenSeverityDelta: 1}}
+	cfg := Config{
+		Freshness: FreshnessConfig{MaxRawRunAgeHours: 24},
+		Episodes:  EpisodeConfig{RecoveryReports: 3, ReopenWindowDays: 5, ReopenDeltaSeconds: 5, ReopenSeverityDelta: 1},
+	}
 	dec := yaml.NewDecoder(bytes.NewReader(data))
 	dec.KnownFields(true)
 	if err := dec.Decode(&cfg); err != nil {
@@ -218,6 +224,9 @@ func (c *Config) validate() error {
 	}
 	if c.Freshness.MaxReportAgeDays < 1 {
 		return fmt.Errorf("freshness.max_report_age_days must be at least 1")
+	}
+	if c.Freshness.MaxRawRunAgeHours < 1 {
+		return fmt.Errorf("freshness.max_raw_run_age_hours must be at least 1")
 	}
 	// Written so NaN fails: every comparison with NaN is false.
 	if !(c.Freshness.MinSeriesRatio >= 0 && c.Freshness.MinSeriesRatio <= 1) {
