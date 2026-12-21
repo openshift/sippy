@@ -98,8 +98,18 @@ export class ReportPage {
 
   async selectTestLifecycle(name) {
     await this.expandSection('Test Options')
-    await this.page.getByLabel('Lifecycles').fill(name)
-    await this.page.getByRole('option', { name, exact: true }).click()
+    const lifecycle = this.page.getByRole('combobox', { name: 'Lifecycles' })
+    await lifecycle.fill(name)
+    await expect(
+      this.page.getByRole('option', { name, exact: true })
+    ).toBeVisible()
+
+    // Scrolling near the viewport edge can move the popup during a click.
+    await lifecycle.press('ArrowDown')
+    await lifecycle.press('Enter')
+    await expect(
+      this.page.getByRole('button', { name, exact: true })
+    ).toBeVisible()
   }
 
   async copySearchLink() {
