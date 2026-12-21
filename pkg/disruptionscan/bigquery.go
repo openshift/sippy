@@ -24,8 +24,8 @@ const seriesColumns string = `Release, BackendName, Platform, Architecture, Topo
 
 // These tables provide raw disruption observations and the preferred release attribution.
 const (
-	backendDisruptionTable = "`openshift-ci-data-analysis.ci_data.BackendDisruption`"
-	jobsTable              = "`openshift-ci-data-analysis.ci_data.Jobs`"
+	backendDisruptionTable string = "`openshift-ci-data-analysis.ci_data.BackendDisruption`"
+	jobsTable              string = "`openshift-ci-data-analysis.ci_data.Jobs`"
 )
 
 // NewBigQueryScanner builds a scanner over the configured percentiles table and ci_data.Releases,
@@ -152,19 +152,22 @@ GROUP BY Release`)
 	return dates, nil
 }
 
-// rawJobReleasePattern uses a greedy prefix to capture the final major.minor token,
-// which names the target release in multi-upgrade jobs.
-const rawJobReleasePattern = `^(?:.*-)?([0-9]+\.[0-9]+)(?:-|$)`
+// rawJobUpgradeFromSeparator introduces the source release, which cannot be used for target attribution.
+const rawJobUpgradeFromSeparator string = "-upgrade-from-"
 
-// latestRawRuns prefers the Jobs release mapping and falls back to the last version token in the job name.
+// rawJobReleasePattern captures the last major.minor token before any upgrade-from suffix.
+const rawJobReleasePattern string = `^(?:.*-)?([0-9]+\.[0-9]+)(?:-|$)`
+
+// latestRawRuns uses the Jobs mapping when present and infers the target release only for unmapped jobs.
 func (l bigQueryLoader) latestRawRuns(ctx context.Context, releases []string, before time.Time) (map[string]time.Time, error) {
 	query := l.client.Query(ctx, bqlabel.DisruptionScanLatestRawRuns, `WITH attributed_runs AS (
     SELECT COALESCE(NULLIF(jobs.Release, ''),
-        REGEXP_EXTRACT(raw.JobName, r'`+rawJobReleasePattern+`')) AS Release,
+        REGEXP_EXTRACT(SPLIT(raw.JobName, '`+rawJobUpgradeFromSeparator+`')[OFFSET(0)], r'`+rawJobReleasePattern+`')) AS Release,
         raw.JobRunStartTime
     FROM `+backendDisruptionTable+` raw
     LEFT JOIN `+jobsTable+` jobs ON jobs.JobName = raw.JobName
     WHERE raw.JobRunStartTime < @Before
+      AND (jobs.Release IN UNNEST(@Releases) OR NULLIF(jobs.Release, '') IS NULL)
 )
 SELECT Release, MAX(JobRunStartTime) AS LatestRun
 FROM attributed_runs

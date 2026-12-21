@@ -25,3 +25,29 @@ func TestReprocessRejectsInvalidInputs(testContext *testing.T) {
 		})
 	}
 }
+
+// TestValidateReprocessDates verifies that the replay limit counts both ends of the range.
+func TestValidateReprocessDates(t *testing.T) {
+	latest := civil.Date{Year: 2026, Month: 12, Day: 15}
+	for _, test := range []struct {
+		name         string
+		from, latest civil.Date
+		want         string
+	}{
+		{name: "no reports", from: latest, want: "no available report"},
+		{name: "after latest", from: latest.AddDays(1), latest: latest, want: "no available report"},
+		{name: "one report", from: latest, latest: latest},
+		{name: "31 days inclusive", from: civil.Date{Year: 2026, Month: 11, Day: 15}, latest: latest},
+		{name: "32 days inclusive", from: civil.Date{Year: 2026, Month: 11, Day: 14}, latest: latest,
+			want: "replay is limited to 31 report days; start on or after 2026-11-15"},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			err := validateReprocessDates(test.from, test.latest)
+			if test.want == "" {
+				require.NoError(t, err)
+			} else {
+				require.ErrorContains(t, err, test.want)
+			}
+		})
+	}
+}

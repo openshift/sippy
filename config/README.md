@@ -201,12 +201,14 @@ rows first. Reprocessing only replays existing report rows; it does not
 recompute them.
 
 The retry replaces checkpoints from the requested UTC date through the latest
-report, in date order. It refuses to run if any affected checkpoint wrote
-episode snapshots, even those recording an unavailable observation. It also
-refuses if any episode was updated on or after midnight UTC on the requested
+report, in date order. It accepts at most 31 UTC report days, including the start
+and latest report dates, to bound the reports buffered in memory. It refuses to
+run if any affected checkpoint wrote episode snapshots, even those recording an
+unavailable observation. It also refuses if any episode was updated on or after midnight UTC on the requested
 date. This protects newer episode state, including manual dismissals and GA
 closures that leave no snapshot, from older reports. Replay rolls back on error.
 BigQuery reports are evaluated before taking the reconciliation lock. Replay
 checks again for newer writes once it takes the lock, which it holds only
 while applying the database changes. The audit log records the invoking OS
 user and start date on success, and BigQuery jobs are labeled with that user.
+Replay requires a non-empty OS username before it connects to BigQuery or PostgreSQL.

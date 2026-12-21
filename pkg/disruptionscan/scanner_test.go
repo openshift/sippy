@@ -38,7 +38,7 @@ func TestAnnotateRawFreshness(t *testing.T) {
 	} {
 		t.Run(test.name, func(t *testing.T) {
 			scanner := Scanner{cfg: Config{Freshness: FreshnessConfig{MaxRawRunAgeHours: 48}}}
-			called := false
+			var called bool
 			scanner.loaders.latestRawRuns = func(_ context.Context, releases []string, before time.Time) (map[string]time.Time, error) {
 				called = true
 				assert.Equal(t, []string{"5.1"}, releases)

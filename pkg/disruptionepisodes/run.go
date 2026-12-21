@@ -12,6 +12,9 @@ import (
 	"github.com/openshift/sippy/pkg/disruptionscan"
 )
 
+// maxReprocessReportDays bounds the number of reports buffered before reconciliation locks the store.
+const maxReprocessReportDays int = 31
+
 // ReportSource prepares a consistent set of scans using the current report date as an upper bound.
 type ReportSource interface {
 	EpisodeScans(context.Context) (disruptionscan.EpisodeScanPlan, error)
@@ -59,8 +62,8 @@ func (store *Store) Reprocess(ctx context.Context, scanner ReportSource, from ci
 	if err != nil {
 		return err
 	}
-	if scans.Latest.IsZero() || from.After(scans.Latest) {
-		return fmt.Errorf("cannot reprocess from %s: no available report on or after that date", from)
+	if err := validateReprocessDates(from, scans.Latest); err != nil {
+		return err
 	}
 	database := store.db.WithContext(ctx)
 	if err := checkReprocessRange(database, from, scans.Latest); err != nil {
@@ -99,6 +102,18 @@ func (store *Store) Reprocess(ctx context.Context, scanner ReportSource, from ci
 		return fmt.Errorf("reprocess disruption episodes from %s: %w", from, err)
 	}
 	log.WithFields(log.Fields{"reprocess_from": from, "through_report_date": scans.Latest, "actor": actor}).Info("reprocessed disruption episodes")
+	return nil
+}
+
+// validateReprocessDates rejects unavailable or oversized replay windows before buffering reports.
+func validateReprocessDates(from, latest civil.Date) error {
+	if latest.IsZero() || from.After(latest) {
+		return fmt.Errorf("cannot reprocess from %s: no available report on or after that date", from)
+	}
+	earliest := latest.AddDays(1 - maxReprocessReportDays)
+	if from.Before(earliest) {
+		return fmt.Errorf("cannot reprocess from %s through %s: replay is limited to %d report days; start on or after %s", from, latest, maxReprocessReportDays, earliest)
+	}
 	return nil
 }
 

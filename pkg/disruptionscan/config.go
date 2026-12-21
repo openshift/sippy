@@ -18,7 +18,7 @@ import (
 var tableNamePattern = regexp.MustCompile(`^[A-Za-z0-9_-]+\.[A-Za-z0-9_]+\.[A-Za-z0-9_]+$`)
 
 // defaultMaxRawRunAgeHours allows one day between raw disruption job runs before diagnosing stale ingestion.
-const defaultMaxRawRunAgeHours = 24
+const defaultMaxRawRunAgeHours int = 24
 
 // BaselineKind names the comparison a rule evaluates against.
 type BaselineKind string

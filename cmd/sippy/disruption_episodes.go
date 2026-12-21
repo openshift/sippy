@@ -13,10 +13,15 @@ import (
 )
 
 // disruptionEpisodesCommandName also identifies the daily reconciliation actor and BigQuery command.
-const disruptionEpisodesCommandName = "disruption-episodes"
+const disruptionEpisodesCommandName string = "disruption-episodes"
 
 // NewDisruptionEpisodesCommand reconciles daily reports in a one-shot CronJob process.
 func NewDisruptionEpisodesCommand() *cobra.Command {
+	return newDisruptionEpisodesCommandWithUserLookup(user.Current)
+}
+
+// newDisruptionEpisodesCommandWithUserLookup resolves the OS account with currentUser for manual replays.
+func newDisruptionEpisodesCommandWithUserLookup(currentUser func() (*user.User, error)) *cobra.Command {
 	postgres := flags.NewPostgresDatabaseFlags()
 	bigQuery := flags.NewBigQueryFlags()
 	google := flags.NewGoogleCloudFlags()
@@ -44,9 +49,12 @@ func NewDisruptionEpisodesCommand() *cobra.Command {
 			}
 			actor := disruptionEpisodesCommandName
 			if reprocess {
-				operator, err := user.Current()
+				operator, err := currentUser()
 				if err != nil {
 					return fmt.Errorf("identify disruption reprocessing operator: %w", err)
+				}
+				if operator == nil || operator.Username == "" {
+					return fmt.Errorf("disruption reprocessing requires a non-empty OS username")
 				}
 				actor = operator.Username
 			}
