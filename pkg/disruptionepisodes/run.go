@@ -47,10 +47,13 @@ func (store *Store) Run(ctx context.Context, scanner ReportSource, actor string)
 }
 
 // Reprocess replaces checkpoints from an inclusive date if no snapshots or later episode writes would be affected.
-// The reset and catch-up share a transaction so failure cannot leave dates deleted or partially replayed.
+// Reports are evaluated before locking, then the reset and writes share a transaction.
 func (store *Store) Reprocess(ctx context.Context, scanner ReportSource, from civil.Date, actor string) error {
-	if !from.IsValid() || actor == "" {
-		return fmt.Errorf("reprocessing requires a valid start date and an operator identity")
+	if from.Year < 1 || !from.IsValid() {
+		return fmt.Errorf("reprocessing requires a valid start date with a positive year, got %s", from)
+	}
+	if actor == "" {
+		return fmt.Errorf("reprocessing from %s requires an operator identity", from)
 	}
 	scans, err := scanner.EpisodeScans(ctx)
 	if err != nil {
@@ -59,20 +62,38 @@ func (store *Store) Reprocess(ctx context.Context, scanner ReportSource, from ci
 	if scans.Latest.IsZero() || from.After(scans.Latest) {
 		return fmt.Errorf("cannot reprocess from %s: no available report on or after that date", from)
 	}
+	database := store.db.WithContext(ctx)
+	if err := checkReprocessRange(database, from, scans.Latest); err != nil {
+		return fmt.Errorf("reprocess disruption episodes from %s: %w", from, err)
+	}
+	type datedReport struct {
+		date   civil.Date
+		report disruptionscan.EpisodeReport
+	}
+	var reports []datedReport
+	if err := processReports(ctx, scans, from, func(date civil.Date, report disruptionscan.EpisodeReport) error {
+		reports = append(reports, datedReport{date: date, report: report})
+		return nil
+	}); err != nil {
+		return fmt.Errorf("reprocess disruption episodes from %s: %w", from, err)
+	}
 	cfg := scanner.EpisodeSettings()
-	err = store.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+	err = database.Transaction(func(tx *gorm.DB) error {
 		if err := lockReconciliation(tx); err != nil {
 			return err
 		}
-		if err := resetCheckpoints(tx, from, scans.Latest); err != nil {
+		if err := checkReprocessRange(tx, from, scans.Latest); err != nil {
 			return err
 		}
-		if err := processReports(ctx, scans, from, func(date civil.Date, report disruptionscan.EpisodeReport) error {
-			return writeReport(tx, report, cfg, date, "reprocess", actor)
-		}); err != nil {
-			return err
+		if err := tx.Where("report_date >= ?", from).Delete(&scanRun{}).Error; err != nil {
+			return fmt.Errorf("delete disruption scan checkpoints: %w", err)
 		}
-		return closeGraduated(tx, scans.Graduated, actor)
+		for _, planned := range reports {
+			if err := writeReport(tx, planned.report, cfg, planned.date, "reprocess", actor); err != nil {
+				return fmt.Errorf("apply disruption report %s: %w", planned.date, err)
+			}
+		}
+		return closeGraduatedInTx(tx, scans.Graduated, actor)
 	})
 	if err != nil {
 		return fmt.Errorf("reprocess disruption episodes from %s: %w", from, err)
@@ -81,17 +102,17 @@ func (store *Store) Reprocess(ctx context.Context, scanner ReportSource, from ci
 	return nil
 }
 
-// resetCheckpoints protects snapshots and episode changes, including manual writes and GA closures
-// that do not leave snapshots. The cutoff is the report date, not when its checkpoint was recorded.
-func resetCheckpoints(tx *gorm.DB, from, latest civil.Date) error {
+// checkReprocessRange protects snapshots and episode changes, including manual writes and GA closures.
+// Call it again under the reconciliation lock before changing checkpoints.
+func checkReprocessRange(database *gorm.DB, from, latest civil.Date) error {
 	var snapshot Snapshot
-	if err := tx.Select("report_date").Where("report_date >= ?", from).Order("report_date").Limit(1).Find(&snapshot).Error; err != nil {
+	if err := database.Select("report_date").Where("report_date >= ?", from).Order("report_date").Limit(1).Find(&snapshot).Error; err != nil {
 		return fmt.Errorf("check disruption snapshots: %w", err)
 	}
 	if !snapshot.ReportDate.IsZero() {
 		return fmt.Errorf("report %s wrote episode snapshots or changes; reprocessing would require undoing them", snapshot.ReportDate)
 	}
-	last, err := latestReport(tx)
+	last, err := latestReport(database)
 	if err != nil {
 		return err
 	}
@@ -102,15 +123,12 @@ func resetCheckpoints(tx *gorm.DB, from, latest civil.Date) error {
 		return fmt.Errorf("start date %s would leave a gap after checkpoint %s", from, last)
 	}
 	var episode Episode
-	result := tx.Select("id").Where("updated_at >= ?", from.In(time.UTC)).Limit(1).Find(&episode)
+	result := database.Select("id").Where("updated_at >= ?", from.In(time.UTC)).Limit(1).Find(&episode)
 	if result.Error != nil {
 		return fmt.Errorf("check disruption episode updates: %w", result.Error)
 	}
 	if result.RowsAffected > 0 {
 		return fmt.Errorf("episode %d was updated on or after replay start %s (UTC); reprocessing could overwrite newer episode state", episode.ID, from)
-	}
-	if err := tx.Where("report_date >= ?", from).Delete(&scanRun{}).Error; err != nil {
-		return fmt.Errorf("delete disruption scan checkpoints: %w", err)
 	}
 	return nil
 }

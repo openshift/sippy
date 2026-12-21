@@ -232,10 +232,11 @@ func TestDisruptionEpisodesReconcileAfterConcurrentClosure(t *testing.T) {
 
 // episodeReports supplies deterministic report dates for PostgreSQL store tests.
 type episodeReports struct {
-	latest    civil.Date
-	graduated sets.Set[string]
-	reports   map[civil.Date]disruptionscan.EpisodeReport
-	read      []civil.Date
+	latest     civil.Date
+	graduated  sets.Set[string]
+	reports    map[civil.Date]disruptionscan.EpisodeReport
+	read       []civil.Date
+	onEvaluate func(context.Context) error
 }
 
 // EpisodeSettings supplies short thresholds so the fixture can exercise the full lifecycle.
@@ -247,8 +248,13 @@ func (source *episodeReports) EpisodeSettings() disruptionscan.EpisodeConfig {
 func (source *episodeReports) EpisodeScans(context.Context) (disruptionscan.EpisodeScanPlan, error) {
 	return disruptionscan.EpisodeScanPlan{
 		Latest: source.latest, Graduated: source.graduated,
-		Evaluate: func(_ context.Context, date civil.Date) (disruptionscan.EpisodeReport, error) {
+		Evaluate: func(ctx context.Context, date civil.Date) (disruptionscan.EpisodeReport, error) {
 			source.read = append(source.read, date)
+			if source.onEvaluate != nil {
+				if err := source.onEvaluate(ctx); err != nil {
+					return disruptionscan.EpisodeReport{}, err
+				}
+			}
 			return source.reports[date], nil
 		},
 	}, nil
@@ -378,13 +384,27 @@ func TestDisruptionEpisodeReprocess(t *testing.T) {
 
 // TestDisruptionEpisodeReprocessProtectsUnsnappedWrites checks replay against episode state changed outside a report.
 func TestDisruptionEpisodeReprocessProtectsUnsnappedWrites(t *testing.T) {
-	for _, closeReason := range []disruptionepisodes.CloseReason{disruptionepisodes.Dismissal, disruptionepisodes.ReleaseGA} {
-		t.Run(string(closeReason), func(t *testing.T) {
+	for _, test := range []struct {
+		name           string
+		closeReason    disruptionepisodes.CloseReason
+		duringEvaluate bool
+	}{
+		{"prior dismissal", disruptionepisodes.Dismissal, false},
+		{"prior GA closure", disruptionepisodes.ReleaseGA, false},
+		{"dismissal while loading replay reports", disruptionepisodes.Dismissal, true},
+	} {
+		t.Run(test.name, func(t *testing.T) {
 			database := isolatedEpisodeDatabase(t)
 			store := disruptionepisodes.NewStore(database)
 			ctx := t.Context()
 			from := civil.DateOf(time.Now().UTC()).AddDays(-1)
 			before := from.AddDays(-1).In(time.UTC)
+			report := disruptionscan.EpisodeReport{Scan: disruptionscan.Scan{
+				Provenance: disruptionscan.Provenance{ReportDate: &from, GeneratedAt: from.In(time.UTC)},
+				Status:     disruptionscan.StatusIncomplete,
+			}}
+			reports := &episodeReports{latest: from, reports: map[civil.Date]disruptionscan.EpisodeReport{from: report}}
+			require.NoError(t, store.Run(ctx, reports, "daily"))
 			key := disruptionscan.EpisodeKey{Release: "5.1", SeriesKey: disruptionscan.SeriesKey{BackendName: "ingress"}}
 			episode := disruptionepisodes.Episode{
 				EpisodeKey: key, State: disruptionepisodes.Open, OpenedAt: before, UpdatedAt: before, UpdatedBy: "daily",
@@ -392,47 +412,43 @@ func TestDisruptionEpisodeReprocessProtectsUnsnappedWrites(t *testing.T) {
 			episode.Latest.Data = disruptionscan.Series{Release: key.Release, SeriesKey: key.SeriesKey, ReportDate: civil.DateOf(before), Severity: 1}
 			episode.LatestSeverity = episode.Latest.Data.Severity
 			require.NoError(t, database.Create(&episode).Error)
-			if closeReason == disruptionepisodes.Dismissal {
-				dismissed := disruptionepisodes.Dismissed
-				_, err := store.Update(ctx, episode.ID, disruptionepisodes.UpdateInput{State: &dismissed}, "operator")
-				require.NoError(t, err)
+			closeEpisode := func(ctx context.Context) error {
+				if test.closeReason == disruptionepisodes.Dismissal {
+					dismissed := disruptionepisodes.Dismissed
+					_, err := store.Update(ctx, episode.ID, disruptionepisodes.UpdateInput{State: &dismissed}, "operator")
+					return err
+				}
+				return store.Run(ctx, &episodeReports{graduated: sets.New(key.Release)}, "daily")
+			}
+			if test.duringEvaluate {
+				reports.onEvaluate = func(ctx context.Context) error {
+					ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
+					defer cancel()
+					return closeEpisode(ctx)
+				}
 			} else {
-				require.NoError(t, store.Run(ctx, &episodeReports{graduated: sets.New(key.Release)}, "daily"))
+				require.NoError(t, closeEpisode(ctx))
 			}
-			closed, err := store.Get(ctx, episode.ID)
-			require.NoError(t, err)
-			require.Equal(t, closeReason, closed.CloseReason)
-
-			report := disruptionscan.EpisodeReport{Scan: disruptionscan.Scan{
-				Provenance: disruptionscan.Provenance{ReportDate: &from, GeneratedAt: from.In(time.UTC)},
-				Status:     disruptionscan.StatusIncomplete,
-			}}
-			reports := &episodeReports{latest: from, reports: map[civil.Date]disruptionscan.EpisodeReport{from: report}}
-			require.NoError(t, store.Run(ctx, reports, "daily"))
-			checkpointSource := func() string {
-				t.Helper()
-				var source string
-				require.NoError(t, database.Table("disruption_scan_runs").Select("source").Where("report_date = ?", from).Row().Scan(&source))
-				return source
-			}
-			require.Equal(t, "daily", checkpointSource())
-			unchanged, err := store.Get(ctx, episode.ID)
-			require.NoError(t, err)
-			require.Empty(t, unchanged.Snapshots)
-			require.Equal(t, closed, unchanged)
 
 			report.Scan.Status = disruptionscan.StatusQualifying
 			report.Scan.Releases = []disruptionscan.Release{{Release: key.Release, Freshness: disruptionscan.Freshness{State: disruptionscan.FreshnessFresh}}}
 			report.Scan.Series = []disruptionscan.Series{{Release: key.Release, SeriesKey: key.SeriesKey, ReportDate: from, Severity: 10}}
 			reports.reports[from] = report
 			reports.read = nil
-			err = store.Reprocess(ctx, reports, from, "operator")
-			assert.ErrorContains(t, err, "updated on or after replay start")
-			assert.Empty(t, reports.read)
-			assert.Equal(t, "daily", checkpointSource())
-			unchanged, err = store.Get(ctx, episode.ID)
+			require.ErrorContains(t, store.Reprocess(ctx, reports, from, "operator"), "updated on or after replay start")
+			if test.duringEvaluate {
+				assert.Equal(t, []civil.Date{from}, reports.read)
+			} else {
+				assert.Empty(t, reports.read)
+			}
+			var source string
+			require.NoError(t, database.Table("disruption_scan_runs").Select("source").Where("report_date = ?", from).Row().Scan(&source))
+			assert.Equal(t, "daily", source)
+			unchanged, err := store.Get(ctx, episode.ID)
 			require.NoError(t, err)
-			assert.Equal(t, closed, unchanged)
+			assert.Equal(t, test.closeReason, unchanged.CloseReason)
+			assert.Equal(t, episode.LatestSeverity, unchanged.LatestSeverity)
+			assert.Empty(t, unchanged.Snapshots)
 		})
 	}
 }

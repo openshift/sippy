@@ -142,7 +142,7 @@ func TestParseConfigRejectsInvalid(t *testing.T) {
 		{"negative ratio", func(s string) string { return strings.Replace(s, "min_series_ratio: 0.8", "min_series_ratio: -0.1", 1) }, "min_series_ratio"},
 		{"zero history reports", func(s string) string { return strings.Replace(s, "history_reports: 14", "history_reports: 0", 1) }, "history_reports"},
 		{"zero raw run age", func(s string) string {
-			return strings.Replace(s, "max_raw_run_age_hours: 24", "max_raw_run_age_hours: 0", 1)
+			return strings.Replace(s, "freshness:\n", "freshness:\n  max_raw_run_age_hours: 0\n", 1)
 		}, "max_raw_run_age_hours"},
 		{"zero recovery reports", func(s string) string { return strings.Replace(s, "recovery_reports: 3", "recovery_reports: 0", 1) }, "episodes"},
 		{"zero reopen window", func(s string) string { return strings.Replace(s, "reopen_window_days: 5", "reopen_window_days: 0", 1) }, "episodes"},
@@ -166,9 +166,7 @@ func TestParseConfigRejectsInvalid(t *testing.T) {
 }
 
 func TestRawRunAgeDefaultsWhenOmitted(t *testing.T) {
-	cfg, err := ParseConfig([]byte(strings.Replace(repoConfigYAML(t), "  max_raw_run_age_hours: 24\n", "", 1)))
-	require.NoError(t, err)
-	assert.Equal(t, 24, cfg.Freshness.MaxRawRunAgeHours)
+	assert.Equal(t, defaultMaxRawRunAgeHours, repoConfig(t).Freshness.MaxRawRunAgeHours)
 }
 
 func TestLoadConfig(t *testing.T) {

@@ -105,13 +105,13 @@ func (store *Store) closeGraduated(ctx context.Context, releases sets.Set[string
 		if err := lockReconciliation(tx); err != nil {
 			return err
 		}
-		return closeGraduated(tx, releases, actor)
+		return closeGraduatedInTx(tx, releases, actor)
 	})
 	return err
 }
 
-// closeGraduated applies today's GA closures inside the active reconciliation transaction.
-func closeGraduated(tx *gorm.DB, releases sets.Set[string], actor string) error {
+// closeGraduatedInTx applies today's GA closures inside the active reconciliation transaction.
+func closeGraduatedInTx(tx *gorm.DB, releases sets.Set[string], actor string) error {
 	if len(releases) == 0 {
 		return nil
 	}

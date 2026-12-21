@@ -12,6 +12,9 @@ import (
 	"github.com/openshift/sippy/pkg/flags"
 )
 
+// disruptionEpisodesCommandName also identifies the daily reconciliation actor and BigQuery command.
+const disruptionEpisodesCommandName = "disruption-episodes"
+
 // NewDisruptionEpisodesCommand reconciles daily reports in a one-shot CronJob process.
 func NewDisruptionEpisodesCommand() *cobra.Command {
 	postgres := flags.NewPostgresDatabaseFlags()
@@ -20,31 +23,37 @@ func NewDisruptionEpisodesCommand() *cobra.Command {
 	scan := flags.NewDisruptionScanFlags()
 	var reprocessFrom string
 	command := &cobra.Command{
-		Use:   "disruption-episodes",
+		Use:   disruptionEpisodesCommandName,
 		Short: "Reconcile disruption episodes through the latest BigQuery report",
 		Args:  cobra.NoArgs,
 		RunE: func(command *cobra.Command, _ []string) error {
 			var from civil.Date
-			actor := "disruption-episodes"
-			if command.Flags().Changed("reprocess-from") {
+			reprocess := command.Flags().Changed("reprocess-from")
+			if reprocess {
 				var err error
 				from, err = civil.ParseDate(reprocessFrom)
 				if err != nil {
 					return fmt.Errorf("--reprocess-from requires a report date in YYYY-MM-DD format: %w", err)
 				}
+				if from.Year < 1 {
+					return fmt.Errorf("--reprocess-from requires a report date with a positive year, got %s", from)
+				}
+			}
+			if scan.ConfigFile == "" {
+				return fmt.Errorf("--disruption-scan-config is required")
+			}
+			actor := disruptionEpisodesCommandName
+			if reprocess {
 				operator, err := user.Current()
 				if err != nil {
 					return fmt.Errorf("identify disruption reprocessing operator: %w", err)
 				}
 				actor = operator.Username
 			}
-			if scan.ConfigFile == "" {
-				return fmt.Errorf("--disruption-scan-config is required")
-			}
 			ctx := command.Context()
 			client, err := bigQuery.GetBigQueryClient(ctx, bqlabel.OperationalContext{
-				App: bqlabel.AppSippy, Command: "disruption-episodes", Environment: bqlabel.EnvCron,
-				Operator: "disruption-episodes",
+				App: bqlabel.AppSippy, Command: disruptionEpisodesCommandName, Environment: bqlabel.EnvCron,
+				Operator: actor,
 			}, nil, google.ServiceAccountCredentialFile)
 			if err != nil {
 				return fmt.Errorf("initialize disruption BigQuery client: %w", err)
@@ -58,7 +67,7 @@ func NewDisruptionEpisodesCommand() *cobra.Command {
 				return fmt.Errorf("initialize disruption PostgreSQL client: %w", err)
 			}
 			store := disruptionepisodes.NewStore(database.DB)
-			if !from.IsZero() {
+			if reprocess {
 				return store.Reprocess(ctx, scanner, from, actor)
 			}
 			if err := store.Run(ctx, scanner, actor); err != nil {

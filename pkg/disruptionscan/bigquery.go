@@ -22,6 +22,12 @@ import (
 const seriesColumns string = `Release, BackendName, Platform, Architecture, Topology, Network, IPMode,
     UpgradeType, MasterNodesUpdated, FeatureSet`
 
+// These tables provide raw disruption observations and the preferred release attribution.
+const (
+	backendDisruptionTable = "`openshift-ci-data-analysis.ci_data.BackendDisruption`"
+	jobsTable              = "`openshift-ci-data-analysis.ci_data.Jobs`"
+)
+
 // NewBigQueryScanner builds a scanner over the configured percentiles table and ci_data.Releases,
 // caching scans in the client's cache.
 func NewBigQueryScanner(client *bq.Client, cfg Config) (*Scanner, error) {
@@ -146,14 +152,20 @@ GROUP BY Release`)
 	return dates, nil
 }
 
-// latestRawRuns reads raw job start times, using the Jobs release mapping used by disruption reporting.
+// latestRawRuns prefers the Jobs release mapping and falls back to the first version token in the job name.
 func (l bigQueryLoader) latestRawRuns(ctx context.Context, releases []string, before time.Time) (map[string]time.Time, error) {
-	query := l.client.Query(ctx, bqlabel.DisruptionScanLatestRawRuns, `SELECT jobs.Release,
-    MAX(raw.JobRunStartTime) AS LatestRun
-FROM `+"`openshift-ci-data-analysis.ci_data.BackendDisruption`"+` raw
-JOIN `+"`openshift-ci-data-analysis.ci_data.Jobs`"+` jobs ON jobs.JobName = raw.JobName
-WHERE jobs.Release IN UNNEST(@Releases) AND raw.JobRunStartTime < @Before
-GROUP BY jobs.Release`)
+	query := l.client.Query(ctx, bqlabel.DisruptionScanLatestRawRuns, `WITH attributed_runs AS (
+    SELECT COALESCE(NULLIF(jobs.Release, ''),
+        REGEXP_EXTRACT(raw.JobName, r'(?:^|-)([0-9]+\.[0-9]+)(?:-|$)')) AS Release,
+        raw.JobRunStartTime
+    FROM `+backendDisruptionTable+` raw
+    LEFT JOIN `+jobsTable+` jobs ON jobs.JobName = raw.JobName
+    WHERE raw.JobRunStartTime < @Before
+)
+SELECT Release, MAX(JobRunStartTime) AS LatestRun
+FROM attributed_runs
+WHERE Release IN UNNEST(@Releases)
+GROUP BY Release`)
 	query.Parameters = []bigquery.QueryParameter{{Name: "Releases", Value: releases}, {Name: "Before", Value: before}}
 	rows, err := readAll[struct {
 		Release   string    `bigquery:"Release"`

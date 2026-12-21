@@ -17,6 +17,8 @@ func TestDisruptionEpisodesReprocessDate(t *testing.T) {
 		{"empty", "", "--reprocess-from requires a report date"},
 		{"invalid calendar date", "2026-02-30", "--reprocess-from requires a report date"},
 		{"timestamp", "2026-12-19T00:00:00Z", "--reprocess-from requires a report date"},
+		{"year zero", "0000-01-01", "--reprocess-from requires a report date with a positive year"},
+		{"valid date", "2026-12-19", "--disruption-scan-config is required"},
 	} {
 		t.Run(test.name, func(t *testing.T) {
 			command := NewDisruptionEpisodesCommand()

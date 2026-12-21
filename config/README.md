@@ -206,6 +206,7 @@ episode snapshots, even those recording an unavailable observation. It also
 refuses if any episode was updated on or after midnight UTC on the requested
 date. This protects newer episode state, including manual dismissals and GA
 closures that leave no snapshot, from older reports. Replay rolls back on error.
-It holds the reconciliation lock while catching up, so schedule it outside the
-daily run and expect episode writes to wait. On success the audit log records
-the invoking OS user and start date.
+BigQuery reports are evaluated before taking the reconciliation lock. Replay
+checks again for newer writes once it takes the lock, which it holds only
+while applying the database changes. The audit log records the invoking OS
+user and start date on success, and BigQuery jobs are labeled with that user.

@@ -17,6 +17,9 @@ import (
 // formatted into SQL rather than passed as a parameter.
 var tableNamePattern = regexp.MustCompile(`^[A-Za-z0-9_-]+\.[A-Za-z0-9_]+\.[A-Za-z0-9_]+$`)
 
+// defaultMaxRawRunAgeHours allows one day between raw disruption job runs before diagnosing stale ingestion.
+const defaultMaxRawRunAgeHours = 24
+
 // BaselineKind names the comparison a rule evaluates against.
 type BaselineKind string
 
@@ -177,7 +180,7 @@ func LoadConfig(path string) (Config, error) {
 // ParseConfig decodes and validates a YAML config, rejecting unknown keys so typos are not ignored.
 func ParseConfig(data []byte) (Config, error) {
 	cfg := Config{
-		Freshness: FreshnessConfig{MaxRawRunAgeHours: 24},
+		Freshness: FreshnessConfig{MaxRawRunAgeHours: defaultMaxRawRunAgeHours},
 		Episodes:  EpisodeConfig{RecoveryReports: 3, ReopenWindowDays: 5, ReopenDeltaSeconds: 5, ReopenSeverityDelta: 1},
 	}
 	dec := yaml.NewDecoder(bytes.NewReader(data))
