@@ -324,9 +324,10 @@ def test_http_requires_unambiguous_proxy_identity(mcp_http, fake, identities):
     assert fake.calls == []
 
 
-def test_http_attributes_each_request_and_uses_only_the_service_token(mcp_http, fake):
+@pytest.mark.parametrize("direct_arguments", [{}, {"acting_for": None}], ids=["omitted", "explicit-null"])
+def test_http_attributes_each_request_and_uses_only_the_service_token(mcp_http, fake, direct_arguments):
     created = _call_http_tool(mcp_http, _ALICE, "create_triage", {
-        "url": "https://redhat.atlassian.net/browse/OCPBUGS-9", "type": "test",
+        "url": "https://redhat.atlassian.net/browse/OCPBUGS-9", "type": "test", **direct_arguments,
     })
     triage_id = created["structuredContent"]["triage"]["id"]
     updated = _call_http_tool(mcp_http, _CHAI, "update_triage", {
@@ -400,8 +401,8 @@ def test_overlapping_http_updates_keep_caller_identities_isolated(fake, token_fi
 
 @pytest.mark.parametrize(
     "principal, acting_for, code",
-    [(_ALICE, _BOB, "forbidden"), (_ALICE, None, "forbidden"), (_CHAI.upper(), _BOB, "forbidden"),
-     (_CHAI, None, "invalid_input"), (_CHAI, "", "invalid_input"), (_CHAI, "   ", "invalid_input"),
+    [(_ALICE, _BOB, "forbidden"), (_CHAI.upper(), _BOB, "forbidden"),
+     (_CHAI, "", "invalid_input"), (_CHAI, "   ", "invalid_input"),
      (_CHAI, "a" * 257, "invalid_input"), (_CHAI, "bob\nx: y", "invalid_input"),
      (_CHAI, "bob\x00", "invalid_input"), (_CHAI, "\u674e", "invalid_input"),
      (_CHAI, "jos\u00e9@example.com", "invalid_input")],
@@ -410,6 +411,16 @@ def test_http_rejects_unauthorized_or_invalid_delegation(mcp_http, fake, princip
     result = _call_http_tool(mcp_http, principal, "delete_triage", {"triage_id": 1, "acting_for": acting_for})
     assert result["isError"]
     assert result["structuredContent"]["error"]["code"] == code
+    assert fake.calls == []
+
+
+@pytest.mark.parametrize("arguments", [{}, {"acting_for": None}], ids=["omitted", "explicit-null"])
+def test_http_requires_acting_for_from_trusted_delegators_on_mutations(mcp_http, fake, arguments):
+    result = _call_http_tool(mcp_http, _CHAI, "delete_triage", {"triage_id": 1, **arguments})
+    assert result["isError"]
+    assert result["structuredContent"]["error"] == {
+        "code": "invalid_input", "message": "acting_for is required and must identify the requesting user",
+    }
     assert fake.calls == []
 
 

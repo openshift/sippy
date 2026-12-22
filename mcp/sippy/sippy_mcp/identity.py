@@ -2,6 +2,8 @@
 
 from contextvars import ContextVar
 
+from fastmcp.exceptions import NotFoundError
+from fastmcp.server.dependencies import get_context
 from fastmcp.server.middleware import Middleware
 from fastmcp.tools.base import ToolResult
 from starlette.datastructures import Headers
@@ -57,15 +59,19 @@ class ToolIdentityMiddleware(Middleware):
 
     async def on_call_tool(self, context, call_next) -> ToolResult:
         principal = _proxy_principal.get() or self.stdio_user
-        arguments = context.message.arguments or {}
+        acting_for = (context.message.arguments or {}).get("acting_for")
         try:
             if not principal:
                 raise ToolFailure("unauthenticated", "Authenticated caller identity required")
             effective_user = principal
-            if "acting_for" in arguments:
-                if principal not in self.trusted_delegators:
-                    raise ToolFailure("forbidden", "Only trusted delegators may supply acting_for")
-                effective_user = validate_acting_for(arguments["acting_for"])
+            if principal in self.trusted_delegators:
+                tool = await get_context().fastmcp.get_tool(context.message.name)
+                if tool is None:
+                    raise NotFoundError(f"Unknown tool: {context.message.name!r}")
+                if "acting_for" in tool.parameters.get("properties", {}):
+                    effective_user = validate_acting_for(acting_for)
+            elif acting_for is not None:
+                raise ToolFailure("forbidden", "Only trusted delegators may supply acting_for")
         except ToolFailure as error:
             return ToolResult(structured_content=error.to_dict(), is_error=True)
 

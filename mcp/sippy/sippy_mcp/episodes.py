@@ -84,7 +84,7 @@ class EpisodeService:
         request_id is the caller's run identifier, not an idempotency key. jira_link can be a Jira
         issue key or an HTTP(S) URL.
 
-        acting_for: only for trusted delegators. Omit to act as the authenticated caller.
+        acting_for: required for trusted delegators. Direct callers omit it or pass null.
         """
         episode_id = validate_id(episode_id, "episode_id")
         if not verdict.strip() or not summary.strip() or payload is None:
@@ -110,7 +110,7 @@ class EpisodeService:
         Entering fix_pending requires recheck_after (YYYY-MM-DD). The response includes the updated
         episode without history.
 
-        acting_for: only for trusted delegators. Omit to act as the authenticated caller.
+        acting_for: required for trusted delegators. Direct callers omit it or pass null.
         """
         episode_id = validate_id(episode_id, "episode_id")
         body = {}

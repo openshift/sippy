@@ -26,11 +26,12 @@ without a caller identity. The MCP ignores an incoming `X-Acting-For` header. Si
 outbound header because its only production `--trusted-delegator` is the MCP service account
 (see [Sippy config](../../config/README.md#trusted-delegators)).
 
-Direct users omit `acting_for`. On mutating tools only, a caller whose authenticated principal
-exactly matches `SIPPY_MCP_TRUSTED_DELEGATORS` (such as Chai) may supply `acting_for` to override
-attribution. If omitted, the write is attributed to the caller itself. A delegator must supply the
-identity of the user it authenticated in its own code, not let a model or user-supplied text choose
-it. The value must be non-blank printable ASCII of at most 256 characters.
+On mutating tools, direct users can omit `acting_for` or pass `null`; writes are attributed to the
+authenticated caller. Callers whose authenticated principal exactly matches an entry in
+`SIPPY_MCP_TRUSTED_DELEGATORS` (such as Chai) must supply `acting_for` on mutating tools; omission
+and `null` are rejected. A delegator must supply the identity of the user it authenticated in its
+own code, not let a model or user-supplied text choose it. The value must be non-blank printable
+ASCII of at most 256 characters. Read tools do not accept `acting_for`.
 
 ## Configuration
 
@@ -103,8 +104,7 @@ Episode tools are registered regardless of upstream availability. Sippy checks t
 | `record_disruption_investigation` | `POST /api/disruption/episodes/{id}/investigations` | Requires `verdict`, `summary`, and non-null JSON `payload` representable as PostgreSQL JSONB. Optional `jira_link` and `request_id`. |
 | `update_disruption_episode` | `PATCH /api/disruption/episodes/{id}` | Updates `state`, `recheck_after`, or `jira_link` and returns the updated episode. |
 
-Both episode mutations accept `acting_for` only from configured trusted delegators. When omitted,
-the mutation is attributed to the authenticated caller.
+Both episode mutations follow the same [delegation rules](#authentication-and-identity) as triage mutations.
 
 ### Error codes
 

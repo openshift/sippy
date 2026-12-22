@@ -294,7 +294,7 @@ class TriageService:
         regression_ids links existing regressions (omit for none). Returns {"triage": ...} with the
         record Sippy persisted.
 
-        acting_for: only for trusted delegators. Omit to act as the authenticated caller.
+        acting_for: required for trusted delegators. Direct callers omit it or pass null.
         """
         body: dict[str, Any] = {"url": validate_url(url), "type": validate_type(type)}
         if description is not None:
@@ -337,7 +337,7 @@ class TriageService:
         The PUT replaces the whole record from the earlier read (last writer wins), so a concurrent
         change made between the read and the write is overwritten.
 
-        acting_for: only for trusted delegators. Omit to act as the authenticated caller.
+        acting_for: required for trusted delegators. Direct callers omit it or pass null.
         """
         triage_id = validate_id(triage_id, "triage_id")
         if not isinstance(clear_resolved, bool):
@@ -407,7 +407,7 @@ class TriageService:
         Returns {"deleted": true, "triage_id": ...}, or not_found when the triage does not exist.
         Prefer resolving a triage (update_triage with resolved) over deleting it.
 
-        acting_for: only for trusted delegators. Omit to act as the authenticated caller.
+        acting_for: required for trusted delegators. Direct callers omit it or pass null.
         """
         triage_id = validate_id(triage_id, "triage_id")
         await self._send("DELETE", f"{TRIAGES_PATH}/{triage_id}", triage_id=triage_id)

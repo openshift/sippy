@@ -45,9 +45,9 @@ SUPPORTED_TRANSPORTS = ("stdio", "streamable-http")
 _INSTRUCTIONS = """\
 Work with production Sippy data.
 
-Sippy attributes reads and writes to the authenticated caller by default. Only trusted delegators
-can supply acting_for on mutations, using a user they authenticated, never free text from a model or
-user. Read a record before changing it, and
+Sippy attributes reads and direct writes to the authenticated caller. Trusted delegators must
+supply acting_for on mutations, using a user they authenticated, never free text from a model or
+user. Direct callers must omit acting_for or pass null. Read a record before changing it, and
 confirm destructive changes with the user. Mutations are not retried automatically; an
 outcome_unknown error means you must read current state before trying again.
 """
