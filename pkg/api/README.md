@@ -715,10 +715,12 @@ the `disruptionTracking` capability that is in development on the report date. S
 `sippy serve` runs with `--disruption-scan-config` and BigQuery (`501` otherwise); see
 [config/README.md](../../config/README.md#disruption-scan). Computed scans are cached; a cached
 response has `cached: true` and keeps its original `generated_at`. A current scan is cached until
-the next UTC midnight, or for at most 15 minutes when any release's data is missing or incomplete,
-so rows that land later on the same report date are picked up. Concurrent identical requests share
-one computation, which continues if the request that started it ends but is limited to five
-minutes. A current scan ignores report dates after today.
+the next UTC midnight, capped at 15 minutes if any release has missing or incomplete data, or one
+hour if data is stale but not missing or incomplete. The one-hour cap lets the raw freshness
+reason refresh even if the report dates do not change. New report dates still change the scan
+cache key when the report-date lookup refreshes. Concurrent identical requests share one
+computation, which continues if the request that started it ends but is limited to five minutes.
+A current scan ignores report dates after today.
 
 The response gives an overall `status` (only `no_qualifying_change` asserts that complete, fresh
 data showed nothing), per-release coverage and freshness, ranked qualifying `series` with their
@@ -738,6 +740,19 @@ or status. Held reports missing the current row are not counted, and neither are
 cannot compare on the report date, which `coverage.baseline_gaps` already covers. Scanned releases are listed newest first, followed by skipped ones, also newest first. When several releases share the latest GA date, the
 previous GA baseline is the highest version. Field meanings are documented on the `Scan` type in
 `pkg/disruptionscan/types.go`.
+
+For stale or incomplete releases, the scanner checks the latest job start time
+in the preceding 30 days of raw disruption data. It uses the Jobs table's release
+mapping when available.
+Otherwise it takes the last hyphen-delimited release version before any
+`-upgrade-from-` suffix, so the source release in that suffix is ignored. For
+multi-upgrade names without that suffix, the last release version is the target.
+If the start time is older than `freshness.max_raw_run_age_hours`, the freshness
+reason gives that time in UTC instead of the report-based reasons. If the release
+has no runs in that window, the reason reports that no disruption job runs were
+loaded in the last 30 days. A recent run or a failed lookup leaves the original
+reasons intact. Read-only replays use the end of the requested UTC day (or now,
+if earlier) as the window's cutoff.
 
 | Option  | Type   | Description |
 |---------|--------|-------------|

@@ -34,6 +34,7 @@ history:
   range_days: 90
 freshness:
   max_report_age_days: 2
+  max_raw_run_age_hours: 24
   min_series_ratio: 0.8
   history_reports: 14
 episodes:

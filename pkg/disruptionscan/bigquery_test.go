@@ -2,10 +2,13 @@ package disruptionscan
 
 import (
 	"math"
+	"regexp"
+	"strings"
 	"testing"
 
 	"cloud.google.com/go/bigquery"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 func nullString(s string) bigquery.NullString {
@@ -14,6 +17,38 @@ func nullString(s string) bigquery.NullString {
 
 func nullFloat(f float64) bigquery.NullFloat64 {
 	return bigquery.NullFloat64{Float64: f, Valid: true}
+}
+
+// TestRawJobReleasePattern checks target attribution in the raw freshness fallback.
+func TestRawJobReleasePattern(t *testing.T) {
+	pattern := regexp.MustCompile(rawJobReleasePattern)
+	tests := []struct {
+		name, jobName, want string
+	}{
+		{"upgrade from stable to 5.2", "periodic-ci-openshift-release-main-ci-5.2-upgrade-from-stable-5.1-e2e-aws-ovn-upgrade", "5.2"},
+		{"upgrade from stable to 4.23", "periodic-ci-openshift-release-main-ci-4.23-upgrade-from-stable-4.22-e2e", "4.23"},
+		{"EUS upgrade with target qualifier", "periodic-ci-openshift-openshift-tests-private-release-4.16-multi-nightly-4.16-eus-upgrade-from-4.14-ibmz-hypershift-mce-replace-f28", "4.16"},
+		{"upgrade from without a target", "periodic-release-main-upgrade-from-stable-5.1-e2e", ""},
+		{"multi-upgrade target", "release-openshift-origin-installer-e2e-aws-upgrade-4.19-to-4.20-to-4.21-to-5.1-ci", "5.1"},
+		{"adjacent release tokens", "upgrade-4.19-5.1", "5.1"},
+		{"source release at start", "4.19-to-5.1-e2e", "5.1"},
+		{"single release token", "periodic-release-5.1-e2e", "5.1"},
+		{"leading release token", "5.1-e2e", "5.1"},
+		{"embedded version is not a release token", "periodic-release-5.1-ocp5.2-e2e", "5.1"},
+		{"no release token", "periodic-release-main-e2e", ""},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			targetName, _, _ := strings.Cut(test.jobName, rawJobUpgradeFromSeparator)
+			match := pattern.FindStringSubmatch(targetName)
+			if test.want == "" {
+				assert.Empty(t, match)
+				return
+			}
+			require.Len(t, match, 2)
+			assert.Equal(t, test.want, match[1])
+		})
+	}
 }
 
 func TestSeriesRowKey(t *testing.T) {

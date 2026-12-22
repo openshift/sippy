@@ -32,8 +32,8 @@ const (
 // their prefixed cache keys, so they cannot collide with it.
 const releasesFlightKey = "DisruptionScanReleases"
 
-// maxConcurrentInputLoads caps the percentile and range query pairs a scanner runs at once, so a
-// burst of distinct scans cannot fan out across BigQuery.
+// maxConcurrentInputLoads caps concurrent percentile and range query pairs and raw freshness lookups,
+// so a burst of distinct scans cannot fan out across BigQuery.
 const maxConcurrentInputLoads = 4
 
 // sharedLoadTimeout bounds a coalesced load, including any wait for an input slot. A shared load
@@ -46,10 +46,10 @@ var (
 	// report date with today's date, so an entry must not outlive the day it was computed on. A new
 	// report date changes the key instead, through the report dates.
 	currentScanCacheOptions = cache.RequestOptions{CRTimeRoundingFactor: 24 * time.Hour}
-	// partialScanCacheTTL bounds how long a current scan with missing or incomplete data is cached.
-	// The rest of the report date's rows can still land without changing the key, and a partial
-	// scan must not hide them until midnight.
+	// partialScanCacheTTL lets current scans pick up rows added to the same report date.
 	partialScanCacheTTL = 15 * time.Minute
+	// staleScanCacheTTL refreshes raw freshness without frequently requerying unchanged reports.
+	staleScanCacheTTL = time.Hour
 	// replayCacheOptions keeps replays of settled report dates for a week, since their rows no
 	// longer change. A replay of a recent date may still gain a late load, so it gets an hour.
 	replayCacheOptions = cache.RequestOptions{
@@ -71,6 +71,9 @@ type reportDatesLoaderFunc func(ctx context.Context, releases []string, asOf *ci
 // inputLoaderFunc loads the rows a plan needs.
 type inputLoaderFunc func(ctx context.Context, plan Plan) (Input, error)
 
+// latestRawRunsFunc reads the latest loaded disruption job start for each release within the raw-run lookback.
+type latestRawRunsFunc func(ctx context.Context, releases []string, before time.Time) (map[string]time.Time, error)
+
 // Scanner runs read-only disruption scans. Its data access sits behind function fields so the
 // orchestration is testable without BigQuery.
 type Scanner struct {
@@ -87,9 +90,10 @@ type Scanner struct {
 // scanLoaders are the data source reads a scan makes, kept together so tests can replace any of
 // them without BigQuery.
 type scanLoaders struct {
-	releases    releasesLoaderFunc
-	reportDates reportDatesLoaderFunc
-	input       inputLoaderFunc
+	releases      releasesLoaderFunc
+	reportDates   reportDatesLoaderFunc
+	input         inputLoaderFunc
+	latestRawRuns latestRawRunsFunc
 }
 
 // loadLimiter keeps a burst of requests from multiplying BigQuery work: concurrent identical
@@ -289,32 +293,32 @@ func (s *Scanner) Scan(ctx context.Context, req Request) (Scan, error) {
 			return Scan{}, errors.Join(errs...)
 		}
 		if generated && req.AsOf == nil && s.cache != nil {
-			api.CacheSet(ctx, s.cache, scan, cacheKey, currentScanTTL(scan))
+			untilMidnight := api.CalculateRoundedCacheDuration(currentScanCacheOptions)
+			api.CacheSet(ctx, s.cache, scan, cacheKey, currentScanTTL(scan, untilMidnight))
 		}
 		scan.Cached = !generated
 		return scan, nil
 	})
 }
 
-// currentScanTTL caches a current scan until the next UTC midnight, or for partialScanCacheTTL when
-// its data is partial.
-func currentScanTTL(scan Scan) time.Duration {
-	ttl := api.CalculateRoundedCacheDuration(currentScanCacheOptions)
-	if hasPartialData(scan) && partialScanCacheTTL < ttl {
-		return partialScanCacheTTL
+// currentScanTTL caps the duration until UTC midnight when a release needs an earlier refresh.
+func currentScanTTL(scan Scan, untilMidnight time.Duration) time.Duration {
+	ttl := untilMidnight
+	switch scan.Status {
+	case StatusMissing, StatusIncomplete:
+		return min(ttl, partialScanCacheTTL)
+	case StatusStale:
+		ttl = min(ttl, staleScanCacheTTL)
+	}
+	for _, release := range scan.Releases {
+		switch release.Freshness.State {
+		case FreshnessMissing, FreshnessIncomplete:
+			return min(ttl, partialScanCacheTTL)
+		case FreshnessStale:
+			ttl = min(ttl, staleScanCacheTTL)
+		}
 	}
 	return ttl
-}
-
-// hasPartialData reports whether the scan or any evaluated release lacks data, so rows landing
-// later on the same report date could change the result.
-func hasPartialData(scan Scan) bool {
-	if scan.Status == StatusMissing || scan.Status == StatusIncomplete {
-		return true
-	}
-	return slices.ContainsFunc(scan.Releases, func(r Release) bool {
-		return r.Freshness.State == FreshnessMissing || r.Freshness.State == FreshnessIncomplete
-	})
 }
 
 // evaluate plans and runs a scan with the report dates its cache key used.
@@ -331,6 +335,7 @@ func (s *Scanner) evaluate(ctx context.Context, req Request, releases []v1.Relea
 	}
 
 	scan := Evaluate(s.cfg, plan, in, now)
+	s.annotateRawFreshness(ctx, &scan, now)
 	log.WithFields(log.Fields{
 		"report_date": plan.ReportDate,
 		"replay":      plan.Replay,
@@ -341,6 +346,52 @@ func (s *Scanner) evaluate(ctx context.Context, req Request, releases []v1.Relea
 		"status":      scan.Status,
 	}).Info("disruption scan evaluated")
 	return scan, nil
+}
+
+// annotateRawFreshness diagnoses stale or incomplete data without changing scan or release status.
+// A failed diagnostic leaves the original report-based reasons intact.
+func (s *Scanner) annotateRawFreshness(ctx context.Context, scan *Scan, now time.Time) {
+	if s.loaders.latestRawRuns == nil {
+		return
+	}
+	var releases []string
+	var affected []*Release
+	for index := range scan.Releases {
+		release := &scan.Releases[index]
+		if release.Freshness.State == FreshnessIncomplete || release.Freshness.State == FreshnessStale {
+			releases = append(releases, release.Release)
+			affected = append(affected, release)
+		}
+	}
+	if len(releases) == 0 {
+		return
+	}
+	before := now.UTC()
+	if scan.Replay && scan.ReportDate != nil {
+		end := scan.ReportDate.AddDays(1).In(time.UTC)
+		if end.Before(before) {
+			before = end
+		}
+	}
+	if slots := s.loads.inputSlots; slots != nil {
+		if err := slots.Acquire(ctx, 1); err != nil {
+			return
+		}
+		defer slots.Release(1)
+	}
+	latest, err := s.loaders.latestRawRuns(ctx, releases, before)
+	if err != nil {
+		log.WithError(err).WithField("releases", releases).Warn("unable to check raw disruption freshness")
+		return
+	}
+	for _, release := range affected {
+		newest, ok := latest[release.Release]
+		if !ok {
+			release.Freshness.Reasons = []string{fmt.Sprintf("no disruption job runs loaded in the last %d days", rawRunLookbackDays)}
+		} else if before.Sub(newest).Hours() > float64(s.cfg.Freshness.MaxRawRunAgeHours) {
+			release.Freshness.Reasons = []string{"no disruption job runs loaded since " + newest.UTC().Format("2006-01-02 15:04Z")}
+		}
+	}
 }
 
 // reportDates loads report dates on or before asOf through a short-lived cache, since every scan

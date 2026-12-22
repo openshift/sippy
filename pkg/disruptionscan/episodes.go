@@ -71,7 +71,9 @@ func (s *Scanner) EpisodeScans(ctx context.Context) (EpisodeScanPlan, error) {
 			}
 		}
 		quiet := sets.New[EpisodeKey]()
-		return EpisodeReport{Scan: evaluatePlan(s.cfg, plan, input, now, quiet), Quiet: quiet, GA: graduatedReleases(releases, date)}, nil
+		scan := evaluatePlan(s.cfg, plan, input, now, quiet)
+		s.annotateRawFreshness(ctx, &scan, now)
+		return EpisodeReport{Scan: scan, Quiet: quiet, GA: graduatedReleases(releases, date)}, nil
 	}
 	return scans, nil
 }
