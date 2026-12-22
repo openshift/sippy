@@ -4740,6 +4740,30 @@ periodic-ci-medik8s-fence-agents-remediation-release-0.6-4.18-e2e-far-daily-aws:
     Suite: unknown
     Topology: ha
     Upgrade: none
+periodic-ci-medik8s-fence-agents-remediation-release-0.6-4.18-konflux-e2e-far-daily-aws:
+    Aggregation: none
+    Architecture: amd64
+    CGroupMode: v2
+    ContainerRuntime: crun
+    FeatureSet: default
+    Installer: agent
+    JobTier: candidate
+    LayeredProduct: none
+    Network: ovn
+    NetworkAccess: default
+    NetworkStack: ipv4
+    OS: rhcos9
+    Owner: eng
+    Platform: aws
+    Procedure: none
+    Release: "4.18"
+    ReleaseMajor: "4"
+    ReleaseMinor: "18"
+    Scheduler: default
+    SecurityMode: default
+    Suite: unknown
+    Topology: ha
+    Upgrade: none
 periodic-ci-medik8s-fence-agents-remediation-release-0.6-4.20-e2e-far-daily-aws:
     Aggregation: none
     Architecture: amd64
@@ -4942,6 +4966,30 @@ periodic-ci-medik8s-machine-deletion-remediation-release-0.5-4.18-e2e-mdr-daily-
     FeatureSet: default
     Installer: ipi
     JobTier: standard
+    LayeredProduct: none
+    Network: ovn
+    NetworkAccess: default
+    NetworkStack: ipv4
+    OS: rhcos9
+    Owner: eng
+    Platform: aws
+    Procedure: none
+    Release: "4.18"
+    ReleaseMajor: "4"
+    ReleaseMinor: "18"
+    Scheduler: default
+    SecurityMode: default
+    Suite: unknown
+    Topology: ha
+    Upgrade: none
+periodic-ci-medik8s-machine-deletion-remediation-release-0.5-4.18-konflux-e2e-mdr-daily-aws:
+    Aggregation: none
+    Architecture: amd64
+    CGroupMode: v2
+    ContainerRuntime: crun
+    FeatureSet: default
+    Installer: ipi
+    JobTier: candidate
     LayeredProduct: none
     Network: ovn
     NetworkAccess: default
@@ -5176,6 +5224,30 @@ periodic-ci-medik8s-node-healthcheck-operator-release-0.10-4.18-e2e-nhc-daily-aw
     Suite: unknown
     Topology: ha
     Upgrade: none
+periodic-ci-medik8s-node-healthcheck-operator-release-0.10-4.18-konflux-e2e-nhc-daily-aws:
+    Aggregation: none
+    Architecture: amd64
+    CGroupMode: v2
+    ContainerRuntime: crun
+    FeatureSet: default
+    Installer: ipi
+    JobTier: candidate
+    LayeredProduct: none
+    Network: ovn
+    NetworkAccess: default
+    NetworkStack: ipv4
+    OS: rhcos9
+    Owner: eng
+    Platform: aws
+    Procedure: none
+    Release: "4.18"
+    ReleaseMajor: "4"
+    ReleaseMinor: "18"
+    Scheduler: default
+    SecurityMode: default
+    Suite: unknown
+    Topology: ha
+    Upgrade: none
 periodic-ci-medik8s-node-healthcheck-operator-release-0.10-4.20-e2e-nhc-daily-aws:
     Aggregation: none
     Architecture: amd64
@@ -5394,6 +5466,30 @@ periodic-ci-medik8s-node-maintenance-operator-release-0.19-4.18-e2e-nmo-daily-aw
     Suite: unknown
     Topology: ha
     Upgrade: none
+periodic-ci-medik8s-node-maintenance-operator-release-0.19-4.18-konflux-e2e-nmo-daily-aws:
+    Aggregation: none
+    Architecture: amd64
+    CGroupMode: v2
+    ContainerRuntime: crun
+    FeatureSet: default
+    Installer: ipi
+    JobTier: candidate
+    LayeredProduct: none
+    Network: ovn
+    NetworkAccess: default
+    NetworkStack: ipv4
+    OS: rhcos9
+    Owner: eng
+    Platform: aws
+    Procedure: none
+    Release: "4.18"
+    ReleaseMajor: "4"
+    ReleaseMinor: "18"
+    Scheduler: default
+    SecurityMode: default
+    Suite: unknown
+    Topology: ha
+    Upgrade: none
 periodic-ci-medik8s-node-maintenance-operator-release-0.19-4.20-e2e-nmo-daily-aws:
     Aggregation: none
     Architecture: amd64
@@ -5596,6 +5692,30 @@ periodic-ci-medik8s-self-node-remediation-release-0.11-4.18-e2e-snr-daily-aws:
     FeatureSet: default
     Installer: ipi
     JobTier: standard
+    LayeredProduct: none
+    Network: ovn
+    NetworkAccess: default
+    NetworkStack: ipv4
+    OS: rhcos9
+    Owner: eng
+    Platform: aws
+    Procedure: none
+    Release: "4.18"
+    ReleaseMajor: "4"
+    ReleaseMinor: "18"
+    Scheduler: default
+    SecurityMode: default
+    Suite: unknown
+    Topology: ha
+    Upgrade: none
+periodic-ci-medik8s-self-node-remediation-release-0.11-4.18-konflux-e2e-snr-daily-aws:
+    Aggregation: none
+    Architecture: amd64
+    CGroupMode: v2
+    ContainerRuntime: crun
+    FeatureSet: default
+    Installer: ipi
+    JobTier: candidate
     LayeredProduct: none
     Network: ovn
     NetworkAccess: default
@@ -56429,6 +56549,29 @@ periodic-ci-openshift-kni-eco-ci-cd-main-cnf-ran-ibi-4.22-cnf-ran-ibi-tests:
     Release: "4.22"
     ReleaseMajor: "4"
     ReleaseMinor: "22"
+    Scheduler: default
+    SecurityMode: default
+    Suite: unknown
+    Topology: ha
+    Upgrade: none
+periodic-ci-openshift-kni-eco-ci-cd-main-cnf-ran-ibi-5.0-cnf-ran-ibi-tests:
+    Aggregation: none
+    Architecture: amd64
+    CGroupMode: v2
+    ContainerRuntime: crun
+    FeatureSet: default
+    Installer: ipi
+    JobTier: standard
+    LayeredProduct: none
+    Network: ovn
+    NetworkAccess: default
+    NetworkStack: ipv4
+    OS: rhcos10
+    Owner: eng
+    Procedure: none
+    Release: "5.0"
+    ReleaseMajor: "5"
+    ReleaseMinor: "0"
     Scheduler: default
     SecurityMode: default
     Suite: unknown
