@@ -19,6 +19,7 @@ func TestRepoConfigCarriesAlertRules(t *testing.T) {
 		assert.Equal(t, DaysAgoBaselineConfig{DaysAgo: 14, LookbackDays: 14, MinJobRuns: 10}, cfg.Baselines.DaysAgo)
 		assert.Equal(t, 90, cfg.History.RangeDays)
 		assert.Equal(t, 14, cfg.Freshness.HistoryReports)
+		assert.Equal(t, 24, cfg.Freshness.MaxRawRunAgeHours)
 	})
 
 	// The alerts read the delta views, so the scan scans exactly the views' series.
@@ -141,8 +142,11 @@ func TestParseConfigRejectsInvalid(t *testing.T) {
 		{"negative platform threshold", func(s string) string { return strings.Replace(s, "azure: 2", "azure: -0.5", 1) }, "platform_thresholds.azure must be finite and not negative"},
 		{"negative ratio", func(s string) string { return strings.Replace(s, "min_series_ratio: 0.8", "min_series_ratio: -0.1", 1) }, "min_series_ratio"},
 		{"zero history reports", func(s string) string { return strings.Replace(s, "history_reports: 14", "history_reports: 0", 1) }, "history_reports"},
+		{"missing raw run age", func(s string) string {
+			return strings.Replace(s, "  max_raw_run_age_hours: 24\n", "", 1)
+		}, "max_raw_run_age_hours"},
 		{"zero raw run age", func(s string) string {
-			return strings.Replace(s, "freshness:\n", "freshness:\n  max_raw_run_age_hours: 0\n", 1)
+			return strings.Replace(s, "max_raw_run_age_hours: 24", "max_raw_run_age_hours: 0", 1)
 		}, "max_raw_run_age_hours"},
 		{"zero recovery reports", func(s string) string { return strings.Replace(s, "recovery_reports: 3", "recovery_reports: 0", 1) }, "episodes"},
 		{"zero reopen window", func(s string) string { return strings.Replace(s, "reopen_window_days: 5", "reopen_window_days: 0", 1) }, "episodes"},
@@ -163,10 +167,6 @@ func TestParseConfigRejectsInvalid(t *testing.T) {
 			assert.Contains(t, err.Error(), tt.wantErr)
 		})
 	}
-}
-
-func TestRawRunAgeDefaultsWhenOmitted(t *testing.T) {
-	assert.Equal(t, defaultMaxRawRunAgeHours, repoConfig(t).Freshness.MaxRawRunAgeHours)
 }
 
 func TestLoadConfig(t *testing.T) {

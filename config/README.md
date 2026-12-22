@@ -177,11 +177,6 @@ An unreadable or invalid file stops the server; a valid file without BigQuery lo
 leaves the scan off. The fields are documented on the `Config` types in
 [pkg/disruptionscan/config.go](../pkg/disruptionscan/config.go).
 
-`freshness.max_raw_run_age_hours` (default `24`) controls when a stale or incomplete
-release names the latest loaded raw disruption job run as its freshness reason.
-The lookup checks the preceding 30 days. If no runs are found for the release, the
-freshness reason says so.
-
 The same flag enables the PostgreSQL-backed disruption episode routes when
 PostgreSQL is configured, even without BigQuery. Episode writes additionally
 require `--enable-write-endpoints` and authentication.
