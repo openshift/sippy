@@ -70,7 +70,7 @@ type reportDatesLoaderFunc func(ctx context.Context, releases []string, asOf *ci
 // inputLoaderFunc loads the rows a plan needs.
 type inputLoaderFunc func(ctx context.Context, plan Plan) (Input, error)
 
-// latestRawRunsFunc reads the latest loaded disruption job start for each release before the cutoff.
+// latestRawRunsFunc reads the latest loaded disruption job start for each release within the raw-run lookback.
 type latestRawRunsFunc func(ctx context.Context, releases []string, before time.Time) (map[string]time.Time, error)
 
 // Scanner runs read-only disruption scans. Its data access sits behind function fields so the
@@ -347,7 +347,7 @@ func (s *Scanner) evaluate(ctx context.Context, req Request, releases []v1.Relea
 }
 
 // annotateRawFreshness diagnoses stale or incomplete data without changing scan or release status.
-// A failed or empty diagnostic leaves the original report-based reasons intact.
+// A failed diagnostic leaves the original report-based reasons intact.
 func (s *Scanner) annotateRawFreshness(ctx context.Context, scan *Scan, now time.Time) {
 	if s.loaders.latestRawRuns == nil {
 		return
@@ -383,7 +383,10 @@ func (s *Scanner) annotateRawFreshness(ctx context.Context, scan *Scan, now time
 		return
 	}
 	for _, release := range affected {
-		if newest, ok := latest[release.Release]; ok && before.Sub(newest).Hours() > float64(s.cfg.Freshness.MaxRawRunAgeHours) {
+		newest, ok := latest[release.Release]
+		if !ok {
+			release.Freshness.Reasons = []string{fmt.Sprintf("no disruption job runs loaded in the last %d days", rawRunLookbackDays)}
+		} else if before.Sub(newest).Hours() > float64(s.cfg.Freshness.MaxRawRunAgeHours) {
 			release.Freshness.Reasons = []string{"no disruption job runs loaded since " + newest.UTC().Format("2006-01-02 15:04Z")}
 		}
 	}

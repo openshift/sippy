@@ -740,14 +740,17 @@ previous GA baseline is the highest version. Field meanings are documented on th
 `pkg/disruptionscan/types.go`.
 
 For stale or incomplete releases, the scanner checks the latest job start time
-in raw disruption data. It uses the Jobs table's release mapping when available.
+in the preceding 30 days of raw disruption data. It uses the Jobs table's release
+mapping when available.
 Otherwise it takes the last hyphen-delimited release version before any
 `-upgrade-from-` suffix, so the source release in that suffix is ignored. For
 multi-upgrade names without that suffix, the last release version is the target.
 If the start time is older than `freshness.max_raw_run_age_hours`, the freshness
-reason gives that time in UTC instead of the report-based reasons.
-Replays use the end of the requested UTC day (or now, if earlier). A recent,
-missing, or unavailable raw timestamp leaves the original reasons intact.
+reason gives that time in UTC instead of the report-based reasons. If the release
+has no runs in that window, the reason reports that no disruption job runs were
+loaded in the last 30 days. A recent run or a failed lookup leaves the original
+reasons intact. Read-only replays use the end of the requested UTC day (or now,
+if earlier) as the window's cutoff.
 
 | Option  | Type   | Description |
 |---------|--------|-------------|

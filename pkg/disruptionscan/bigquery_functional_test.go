@@ -41,7 +41,7 @@ func functionalClient(t *testing.T) *bq.Client {
 	return client
 }
 
-// TestLatestRawRunsFunctional checks the actual raw table's release mapping and timestamp schema.
+// TestLatestRawRunsFunctional checks the actual raw table's release mapping and time window.
 func TestLatestRawRunsFunctional(t *testing.T) {
 	loader := bigQueryLoader{client: functionalClient(t)}
 	before := time.Date(2026, 12, 19, 0, 0, 0, 0, time.UTC)
@@ -49,6 +49,7 @@ func TestLatestRawRunsFunctional(t *testing.T) {
 	require.NoError(t, err)
 	for _, release := range []string{"5.1", "5.2"} {
 		require.Contains(t, runs, release)
+		assert.False(t, runs[release].Before(before.AddDate(0, 0, -30)))
 		assert.True(t, runs[release].Before(before))
 	}
 }

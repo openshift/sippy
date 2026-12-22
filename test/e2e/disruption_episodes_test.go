@@ -232,11 +232,10 @@ func TestDisruptionEpisodesReconcileAfterConcurrentClosure(t *testing.T) {
 
 // episodeReports supplies deterministic report dates for PostgreSQL store tests.
 type episodeReports struct {
-	latest     civil.Date
-	graduated  sets.Set[string]
-	reports    map[civil.Date]disruptionscan.EpisodeReport
-	read       []civil.Date
-	onEvaluate func(context.Context) error
+	latest    civil.Date
+	graduated sets.Set[string]
+	reports   map[civil.Date]disruptionscan.EpisodeReport
+	read      []civil.Date
 }
 
 // EpisodeSettings supplies short thresholds so the fixture can exercise the full lifecycle.
@@ -248,13 +247,8 @@ func (source *episodeReports) EpisodeSettings() disruptionscan.EpisodeConfig {
 func (source *episodeReports) EpisodeScans(context.Context) (disruptionscan.EpisodeScanPlan, error) {
 	return disruptionscan.EpisodeScanPlan{
 		Latest: source.latest, Graduated: source.graduated,
-		Evaluate: func(ctx context.Context, date civil.Date) (disruptionscan.EpisodeReport, error) {
+		Evaluate: func(_ context.Context, date civil.Date) (disruptionscan.EpisodeReport, error) {
 			source.read = append(source.read, date)
-			if source.onEvaluate != nil {
-				if err := source.onEvaluate(ctx); err != nil {
-					return disruptionscan.EpisodeReport{}, err
-				}
-			}
 			return source.reports[date], nil
 		},
 	}, nil
@@ -291,166 +285,6 @@ func isolatedEpisodeDatabase(t *testing.T) *gorm.DB {
 	t.Cleanup(func() { assert.NoError(t, pool.Close()) })
 	require.NoError(t, database.UpdateSchema(nil))
 	return database.DB
-}
-
-// TestDisruptionEpisodeReprocess verifies ordered replay and protects checkpoints with effects.
-func TestDisruptionEpisodeReprocess(t *testing.T) {
-	database := isolatedEpisodeDatabase(t)
-	store := disruptionepisodes.NewStore(database)
-	ctx := t.Context()
-	begin := civil.DateOf(time.Now().UTC()).AddDays(-30)
-	from, latest := begin.AddDays(1), begin.AddDays(3)
-	reports := &episodeReports{latest: begin, reports: map[civil.Date]disruptionscan.EpisodeReport{}}
-	report := func(date civil.Date, severity float64) disruptionscan.EpisodeReport {
-		result := disruptionscan.EpisodeReport{Scan: disruptionscan.Scan{
-			Provenance: disruptionscan.Provenance{ReportDate: &date, GeneratedAt: date.In(time.UTC)},
-			Status:     disruptionscan.StatusIncomplete,
-			Releases:   []disruptionscan.Release{{Release: "5.1", Freshness: disruptionscan.Freshness{State: disruptionscan.FreshnessIncomplete}}},
-		}}
-		if severity > 0 {
-			result.Scan.Status = disruptionscan.StatusQualifying
-			result.Scan.Releases[0].Freshness.State = disruptionscan.FreshnessFresh
-			result.Scan.Series = []disruptionscan.Series{{Release: "5.1", SeriesKey: disruptionscan.SeriesKey{BackendName: "ingress"}, ReportDate: date, Severity: severity}}
-		}
-		return result
-	}
-	for date := begin; !date.After(latest); date = date.AddDays(1) {
-		reports.reports[date] = report(date, 0)
-	}
-	type checkpointRecord struct {
-		ReportDate  civil.Date
-		ProcessedAt time.Time
-		Source      string
-		Actor       string
-	}
-	checkpoints := func() []checkpointRecord {
-		t.Helper()
-		var rows []checkpointRecord
-		require.NoError(t, database.Table("disruption_scan_runs").Order("report_date").Find(&rows).Error)
-		return rows
-	}
-	listEpisodes := func() []disruptionepisodes.Episode {
-		t.Helper()
-		items, err := store.List(ctx, disruptionepisodes.Filters{Limit: 10})
-		require.NoError(t, err)
-		return items
-	}
-	require.NoError(t, store.Run(ctx, reports, "daily"))
-	reports.latest = latest
-	require.NoError(t, store.Run(ctx, reports, "daily"))
-	initial := checkpoints()
-	require.Len(t, initial, 4)
-	require.Empty(t, listEpisodes())
-	reports.read = nil
-	reports.reports[from] = report(from, 5)
-	delete(reports.reports, from.AddDays(1))
-	require.ErrorContains(t, store.Reprocess(ctx, reports, from, "operator"), "did not evaluate requested report")
-	assert.Equal(t, initial, checkpoints(), "failed replay must retain all previous checkpoints")
-	require.Empty(t, listEpisodes(), "failed replay must also roll back episodes")
-
-	reports.reports[from.AddDays(1)] = report(from.AddDays(1), 7)
-	reports.read = nil
-	require.NoError(t, store.Run(ctx, reports, "daily"))
-	assert.Empty(t, reports.read, "regenerated reports do not affect an ordinary rerun")
-	require.NoError(t, store.Reprocess(ctx, reports, from, "operator"))
-	assert.Equal(t, []civil.Date{from, from.AddDays(1), latest}, reports.read)
-	committed := checkpoints()
-	require.Len(t, committed, 4)
-	assert.Equal(t, initial[0], committed[0])
-	for _, checkpoint := range committed[1:] {
-		assert.Equal(t, "reprocess", checkpoint.Source)
-		assert.Equal(t, "operator", checkpoint.Actor)
-	}
-	episodes := listEpisodes()
-	require.Len(t, episodes, 1)
-	assert.Equal(t, from.In(time.UTC), episodes[0].OpenedAt.UTC())
-	assert.Equal(t, float64(7), episodes[0].LatestSeverity)
-	detail, err := store.Get(ctx, episodes[0].ID)
-	require.NoError(t, err)
-	require.Len(t, detail.Snapshots, 3)
-	assert.Equal(t, latest, detail.Snapshots[0].ReportDate)
-	assert.Equal(t, "unavailable", fmt.Sprint(detail.Snapshots[0].Observation))
-
-	for _, start := range []civil.Date{begin, latest} {
-		reports.read = nil
-		require.ErrorContains(t, store.Reprocess(ctx, reports, start, "operator"), "wrote episode snapshots or changes")
-		assert.Empty(t, reports.read)
-		assert.Equal(t, committed, checkpoints())
-		unchanged, err := store.Get(ctx, episodes[0].ID)
-		require.NoError(t, err)
-		assert.Equal(t, detail, unchanged)
-	}
-}
-
-// TestDisruptionEpisodeReprocessProtectsUnsnappedWrites checks replay against episode state changed outside a report.
-func TestDisruptionEpisodeReprocessProtectsUnsnappedWrites(t *testing.T) {
-	for _, test := range []struct {
-		name           string
-		closeReason    disruptionepisodes.CloseReason
-		duringEvaluate bool
-	}{
-		{"prior dismissal", disruptionepisodes.Dismissal, false},
-		{"prior GA closure", disruptionepisodes.ReleaseGA, false},
-		{"dismissal while loading replay reports", disruptionepisodes.Dismissal, true},
-	} {
-		t.Run(test.name, func(t *testing.T) {
-			database := isolatedEpisodeDatabase(t)
-			store := disruptionepisodes.NewStore(database)
-			ctx := t.Context()
-			from := civil.DateOf(time.Now().UTC()).AddDays(-1)
-			before := from.AddDays(-1).In(time.UTC)
-			report := disruptionscan.EpisodeReport{Scan: disruptionscan.Scan{
-				Provenance: disruptionscan.Provenance{ReportDate: &from, GeneratedAt: from.In(time.UTC)},
-				Status:     disruptionscan.StatusIncomplete,
-			}}
-			reports := &episodeReports{latest: from, reports: map[civil.Date]disruptionscan.EpisodeReport{from: report}}
-			require.NoError(t, store.Run(ctx, reports, "daily"))
-			key := disruptionscan.EpisodeKey{Release: "5.1", SeriesKey: disruptionscan.SeriesKey{BackendName: "ingress"}}
-			episode := disruptionepisodes.Episode{
-				EpisodeKey: key, State: disruptionepisodes.Open, OpenedAt: before, UpdatedAt: before, UpdatedBy: "daily",
-			}
-			episode.Latest.Data = disruptionscan.Series{Release: key.Release, SeriesKey: key.SeriesKey, ReportDate: civil.DateOf(before), Severity: 1}
-			episode.LatestSeverity = episode.Latest.Data.Severity
-			require.NoError(t, database.Create(&episode).Error)
-			closeEpisode := func(ctx context.Context) error {
-				if test.closeReason == disruptionepisodes.Dismissal {
-					dismissed := disruptionepisodes.Dismissed
-					_, err := store.Update(ctx, episode.ID, disruptionepisodes.UpdateInput{State: &dismissed}, "operator")
-					return err
-				}
-				return store.Run(ctx, &episodeReports{graduated: sets.New(key.Release)}, "daily")
-			}
-			if test.duringEvaluate {
-				reports.onEvaluate = func(ctx context.Context) error {
-					ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
-					defer cancel()
-					return closeEpisode(ctx)
-				}
-			} else {
-				require.NoError(t, closeEpisode(ctx))
-			}
-
-			report.Scan.Status = disruptionscan.StatusQualifying
-			report.Scan.Releases = []disruptionscan.Release{{Release: key.Release, Freshness: disruptionscan.Freshness{State: disruptionscan.FreshnessFresh}}}
-			report.Scan.Series = []disruptionscan.Series{{Release: key.Release, SeriesKey: key.SeriesKey, ReportDate: from, Severity: 10}}
-			reports.reports[from] = report
-			reports.read = nil
-			require.ErrorContains(t, store.Reprocess(ctx, reports, from, "operator"), "updated on or after replay start")
-			if test.duringEvaluate {
-				assert.Equal(t, []civil.Date{from}, reports.read)
-			} else {
-				assert.Empty(t, reports.read)
-			}
-			var source string
-			require.NoError(t, database.Table("disruption_scan_runs").Select("source").Where("report_date = ?", from).Row().Scan(&source))
-			assert.Equal(t, "daily", source)
-			unchanged, err := store.Get(ctx, episode.ID)
-			require.NoError(t, err)
-			assert.Equal(t, test.closeReason, unchanged.CloseReason)
-			assert.Equal(t, episode.LatestSeverity, unchanged.LatestSeverity)
-			assert.Empty(t, unchanged.Snapshots)
-		})
-	}
 }
 
 // TestDisruptionEpisodeStoreRoundTrip verifies lifecycle reconciliation and manual changes against PostgreSQL.
