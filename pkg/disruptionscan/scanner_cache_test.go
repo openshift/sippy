@@ -18,7 +18,6 @@ import (
 	"github.com/stretchr/testify/require"
 	"golang.org/x/sync/semaphore"
 
-	"github.com/openshift/sippy/pkg/api"
 	v1 "github.com/openshift/sippy/pkg/apis/sippy/v1"
 )
 
@@ -526,7 +525,7 @@ func TestLoadLimiterInput(t *testing.T) {
 }
 
 func TestCurrentScanTTL(t *testing.T) {
-	untilMidnight := api.CalculateRoundedCacheDuration(currentScanCacheOptions)
+	const untilMidnight = 6 * time.Hour
 	fresh := Release{Release: "5.0", Status: StatusNoQualifyingChange, Freshness: Freshness{State: FreshnessFresh}}
 	withState := func(state FreshnessState, status Status) Release {
 		r := fresh
@@ -534,34 +533,31 @@ func TestCurrentScanTTL(t *testing.T) {
 		return r
 	}
 	tests := []struct {
-		name        string
-		scan        Scan
-		wantPartial bool
+		name string
+		scan Scan
+		want time.Duration
 	}{
-		{"fresh releases", Scan{Status: StatusNoQualifyingChange, Releases: []Release{fresh}}, false},
-		{"qualifying changes on fresh data", Scan{Status: StatusQualifying, Releases: []Release{withState(FreshnessFresh, StatusQualifying)}}, false},
-		{"stale data can gain a newer raw run", Scan{Status: StatusStale, Releases: []Release{withState(FreshnessStale, StatusStale)}}, true},
-		{"skipped releases only", Scan{Status: StatusAllReleasesSkipped, Releases: []Release{{Release: "5.0", Status: StatusSkipped}}}, false},
-		{"a missing scan", Scan{Status: StatusMissing}, true},
-		{"an incomplete release", Scan{Status: StatusIncomplete, Releases: []Release{withState(FreshnessIncomplete, StatusIncomplete)}}, true},
+		{"fresh releases", Scan{Status: StatusNoQualifyingChange, Releases: []Release{fresh}}, untilMidnight},
+		{"qualifying changes on fresh data", Scan{Status: StatusQualifying, Releases: []Release{withState(FreshnessFresh, StatusQualifying)}}, untilMidnight},
+		{"a stale scan", Scan{Status: StatusStale}, time.Hour},
+		{"skipped releases only", Scan{Status: StatusAllReleasesSkipped, Releases: []Release{{Release: "5.0", Status: StatusSkipped}}}, untilMidnight},
+		{"a missing scan", Scan{Status: StatusMissing}, 15 * time.Minute},
+		{"an incomplete release", Scan{Status: StatusIncomplete, Releases: []Release{withState(FreshnessIncomplete, StatusIncomplete)}}, 15 * time.Minute},
 		{"qualifying changes beside an incomplete release", Scan{Status: StatusQualifying, Releases: []Release{
 			withState(FreshnessFresh, StatusQualifying), withState(FreshnessIncomplete, StatusIncomplete),
-		}}, true},
+		}}, 15 * time.Minute},
 		{"qualifying changes beside a stale release", Scan{Status: StatusQualifying, Releases: []Release{
 			withState(FreshnessFresh, StatusQualifying), withState(FreshnessStale, StatusStale),
-		}}, true},
-		{"qualifying changes on a missing release", Scan{Status: StatusQualifying, Releases: []Release{withState(FreshnessMissing, StatusQualifying)}}, true},
+		}}, time.Hour},
+		{"an incomplete release beside a stale release", Scan{Status: StatusStale, Releases: []Release{
+			withState(FreshnessStale, StatusStale), withState(FreshnessIncomplete, StatusIncomplete),
+		}}, 15 * time.Minute},
+		{"qualifying changes on a missing release", Scan{Status: StatusQualifying, Releases: []Release{withState(FreshnessMissing, StatusQualifying)}}, 15 * time.Minute},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			assert.Equal(t, tt.wantPartial, hasPartialData(tt.scan))
-			ttl := currentScanTTL(tt.scan)
-			if tt.wantPartial {
-				assert.Positive(t, ttl)
-				assert.LessOrEqual(t, ttl, partialScanCacheTTL, "partial scans are cached briefly")
-			} else {
-				assert.InDelta(t, untilMidnight.Seconds(), ttl.Seconds(), 5, "complete scans last until midnight")
-			}
+			assert.Equal(t, tt.want, currentScanTTL(tt.scan, untilMidnight))
+			assert.Equal(t, 5*time.Minute, currentScanTTL(tt.scan, 5*time.Minute), "never cache past midnight")
 		})
 	}
 }

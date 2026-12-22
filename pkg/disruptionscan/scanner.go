@@ -46,9 +46,10 @@ var (
 	// report date with today's date, so an entry must not outlive the day it was computed on. A new
 	// report date changes the key instead, through the report dates.
 	currentScanCacheOptions = cache.RequestOptions{CRTimeRoundingFactor: 24 * time.Hour}
-	// partialScanCacheTTL bounds caching of current scans with missing, incomplete, or stale data.
-	// Report rows and raw-ingestion freshness can change without a change to the cache key.
+	// partialScanCacheTTL lets current scans pick up rows added to the same report date.
 	partialScanCacheTTL = 15 * time.Minute
+	// staleScanCacheTTL refreshes raw freshness without frequently requerying unchanged reports.
+	staleScanCacheTTL = time.Hour
 	// replayCacheOptions keeps replays of settled report dates for a week, since their rows no
 	// longer change. A replay of a recent date may still gain a late load, so it gets an hour.
 	replayCacheOptions = cache.RequestOptions{
@@ -292,31 +293,32 @@ func (s *Scanner) Scan(ctx context.Context, req Request) (Scan, error) {
 			return Scan{}, errors.Join(errs...)
 		}
 		if generated && req.AsOf == nil && s.cache != nil {
-			api.CacheSet(ctx, s.cache, scan, cacheKey, currentScanTTL(scan))
+			untilMidnight := api.CalculateRoundedCacheDuration(currentScanCacheOptions)
+			api.CacheSet(ctx, s.cache, scan, cacheKey, currentScanTTL(scan, untilMidnight))
 		}
 		scan.Cached = !generated
 		return scan, nil
 	})
 }
 
-// currentScanTTL caches a current scan until the next UTC midnight, or for partialScanCacheTTL when
-// its data is partial or stale.
-func currentScanTTL(scan Scan) time.Duration {
-	ttl := api.CalculateRoundedCacheDuration(currentScanCacheOptions)
-	if hasPartialData(scan) && partialScanCacheTTL < ttl {
-		return partialScanCacheTTL
+// currentScanTTL caps the duration until UTC midnight when a release needs an earlier refresh.
+func currentScanTTL(scan Scan, untilMidnight time.Duration) time.Duration {
+	ttl := untilMidnight
+	switch scan.Status {
+	case StatusMissing, StatusIncomplete:
+		return min(ttl, partialScanCacheTTL)
+	case StatusStale:
+		ttl = min(ttl, staleScanCacheTTL)
+	}
+	for _, release := range scan.Releases {
+		switch release.Freshness.State {
+		case FreshnessMissing, FreshnessIncomplete:
+			return min(ttl, partialScanCacheTTL)
+		case FreshnessStale:
+			ttl = min(ttl, staleScanCacheTTL)
+		}
 	}
 	return ttl
-}
-
-// hasPartialData reports whether report or raw rows arriving without a date change could affect the scan.
-func hasPartialData(scan Scan) bool {
-	if scan.Status == StatusMissing || scan.Status == StatusIncomplete || scan.Status == StatusStale {
-		return true
-	}
-	return slices.ContainsFunc(scan.Releases, func(r Release) bool {
-		return r.Freshness.State == FreshnessMissing || r.Freshness.State == FreshnessIncomplete || r.Freshness.State == FreshnessStale
-	})
 }
 
 // evaluate plans and runs a scan with the report dates its cache key used.
