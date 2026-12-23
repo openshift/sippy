@@ -308,6 +308,14 @@ The sippy e2e tests run in
 [prow](https://prow.ci.openshift.org/job-history/gs/origin-ci-test/pr-logs/directory/pull-ci-openshift-sippy-main-e2e)
 as part of CI using the [scripts](e2e-scripts) in this repo.
 
+Check `postgres-port-forward.log` in the test step's artifacts for tunnel errors.
+When the Go e2e suite fails, the test step also saves timestamped PostgreSQL logs
+(`postgres-e2e.log` and `postgres-e2e-previous.log`), pod and container status
+(`postgres-e2e-status.log`), and namespace events (`postgres-e2e-events.log`)
+before teardown. The previous-container log records the cluster's error if no
+previous container is available. These files are separate from the setup step's
+`postgres.log`.
+
 You can also run them locally using your own Kubernetes cluster.  These Kubernetes types have been tested:
 
 * [Minikube](https://minikube.sigs.k8s.io/docs/) on MacOS and Linux
