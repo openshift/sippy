@@ -10,15 +10,6 @@ function cleanup() {
 }
 trap cleanup EXIT
 
-function collect_postgres_diagnostics() {
-  echo "Saving PostgreSQL failure diagnostics to ${ARTIFACT_DIR}"
-  local -a postgres_kubectl=("${KUBECTL_CMD}" -n sippy-e2e --request-timeout=10s)
-  "${postgres_kubectl[@]}" logs postg1 -c postgres --timestamps > "${ARTIFACT_DIR}/postgres-e2e.log" 2>&1 || true
-  "${postgres_kubectl[@]}" logs postg1 -c postgres --timestamps --previous > "${ARTIFACT_DIR}/postgres-e2e-previous.log" 2>&1 || true
-  "${postgres_kubectl[@]}" get pod postg1 -o jsonpath='{.status}{"\n"}' > "${ARTIFACT_DIR}/postgres-e2e-status.log" 2>&1 || true
-  "${postgres_kubectl[@]}" get events --sort-by='.lastTimestamp' > "${ARTIFACT_DIR}/postgres-e2e-events.log" 2>&1 || true
-}
-
 # In Prow CI, SIPPY_IMAGE variable is defined in the sippy-e2e-ref.yaml file as a
 # dependency so that the pipeline:sippy image (containing the sippy binary)
 # will be available to start the sippy-load and sippy-server pods.
@@ -169,7 +160,7 @@ export SIPPY_PSQL_PORT
 export SIPPY_E2E_DSN="postgresql://postgres:password@localhost:${SIPPY_PSQL_PORT}/postgres"
 echo $SIPPY_E2E_DSN
 ${KUBECTL_CMD} -n sippy-e2e expose pod postg1
-${KUBECTL_CMD} -n sippy-e2e port-forward pod/postg1 ${SIPPY_PSQL_PORT}:5432 > "${ARTIFACT_DIR}/postgres-port-forward.log" 2>&1 &
+${KUBECTL_CMD} -n sippy-e2e port-forward pod/postg1 ${SIPPY_PSQL_PORT}:5432 &
 
 # Random port for redis as well, between 19000 and 19500
 # Direct redis access is used for e2e tests to manipulate cache during testing.
@@ -209,11 +200,8 @@ done
 echo "Cache priming complete"
 
 # only 1 in parallel, some tests will clash if run at the same time
-gotestsum --junitfile "${ARTIFACT_DIR}/junit_e2e.xml" -- ./test/e2e/... -v -p 1 -coverprofile="${ARTIFACT_DIR}/e2e-test-coverage.out" -coverpkg=./pkg/...,./cmd/... || {
-  TEST_EXIT=$?
-  collect_postgres_diagnostics
-  exit "${TEST_EXIT}"
-}
+gotestsum --junitfile ${ARTIFACT_DIR}/junit_e2e.xml -- ./test/e2e/... -v -p 1 -coverprofile=${ARTIFACT_DIR}/e2e-test-coverage.out -coverpkg=./pkg/...,./cmd/...
+TEST_EXIT=$?
 
 # Collect coverage data. Coverage counters are flushed when the server exits.
 # Pod deletion sends SIGTERM during graceful termination (terminationGracePeriodSeconds: 30),
@@ -269,3 +257,5 @@ fi
 rm -rf "${COVDIR}"
 
 ${KUBECTL_CMD} -n sippy-e2e delete secret regcred || true
+
+exit ${TEST_EXIT}
