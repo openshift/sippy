@@ -56577,6 +56577,29 @@ periodic-ci-openshift-kni-eco-ci-cd-main-cnf-ran-ibi-5.0-cnf-ran-ibi-tests:
     Suite: unknown
     Topology: ha
     Upgrade: none
+periodic-ci-openshift-kni-eco-ci-cd-main-cnf-ran-ibi-5.1-cnf-ran-ibi-tests:
+    Aggregation: none
+    Architecture: amd64
+    CGroupMode: v2
+    ContainerRuntime: crun
+    FeatureSet: default
+    Installer: ipi
+    JobTier: standard
+    LayeredProduct: none
+    Network: ovn
+    NetworkAccess: default
+    NetworkStack: ipv4
+    OS: rhcos10
+    Owner: eng
+    Procedure: none
+    Release: "5.1"
+    ReleaseMajor: "5"
+    ReleaseMinor: "1"
+    Scheduler: default
+    SecurityMode: default
+    Suite: unknown
+    Topology: ha
+    Upgrade: none
 periodic-ci-openshift-kni-eco-ci-cd-main-cnf-ran-ibu-4.16-cnf-ran-ztp-tests:
     Aggregation: none
     Architecture: amd64
@@ -58175,24 +58198,6 @@ periodic-ci-openshift-kueue-operator-main-test-e2e-4-18:
     Suite: unknown
     Topology: ha
     Upgrade: none
-periodic-ci-openshift-kueue-operator-main-test-e2e-4-19:
-    Aggregation: none
-    Architecture: amd64
-    CGroupMode: v2
-    FeatureSet: default
-    Installer: ipi
-    JobTier: candidate
-    LayeredProduct: none
-    NetworkAccess: default
-    NetworkStack: ipv4
-    OS: rhcos10
-    Owner: eng
-    Procedure: none
-    Scheduler: default
-    SecurityMode: default
-    Suite: unknown
-    Topology: ha
-    Upgrade: none
 periodic-ci-openshift-kueue-operator-main-test-e2e-4-22-arm64:
     Aggregation: none
     Architecture: arm64
@@ -58712,29 +58717,6 @@ periodic-ci-openshift-kueue-operator-release-1.4-art-test-e2e-downstream-4-18:
     Suite: unknown
     Topology: ha
     Upgrade: none
-periodic-ci-openshift-kueue-operator-release-1.4-art-test-e2e-downstream-4-19:
-    Aggregation: none
-    Architecture: amd64
-    CGroupMode: v2
-    ContainerRuntime: runc
-    FeatureSet: default
-    Installer: ipi
-    JobTier: candidate
-    LayeredProduct: none
-    Network: sdn
-    NetworkAccess: default
-    NetworkStack: ipv4
-    OS: unknown
-    Owner: eng
-    Procedure: none
-    Release: "1.4"
-    ReleaseMajor: "1"
-    ReleaseMinor: "4"
-    Scheduler: default
-    SecurityMode: default
-    Suite: unknown
-    Topology: ha
-    Upgrade: none
 periodic-ci-openshift-kueue-operator-release-1.4-art-test-e2e-downstream-4-20:
     Aggregation: none
     Architecture: amd64
@@ -58897,29 +58879,6 @@ periodic-ci-openshift-kueue-operator-release-1.4-art-test-e2e-dra-gpu-4-22:
     Topology: ha
     Upgrade: none
 periodic-ci-openshift-kueue-operator-release-1.4-art-test-e2e-upstream-4-18:
-    Aggregation: none
-    Architecture: amd64
-    CGroupMode: v2
-    ContainerRuntime: runc
-    FeatureSet: default
-    Installer: ipi
-    JobTier: candidate
-    LayeredProduct: none
-    Network: sdn
-    NetworkAccess: default
-    NetworkStack: ipv4
-    OS: unknown
-    Owner: eng
-    Procedure: none
-    Release: "1.4"
-    ReleaseMajor: "1"
-    ReleaseMinor: "4"
-    Scheduler: default
-    SecurityMode: default
-    Suite: unknown
-    Topology: ha
-    Upgrade: none
-periodic-ci-openshift-kueue-operator-release-1.4-art-test-e2e-upstream-4-19:
     Aggregation: none
     Architecture: amd64
     CGroupMode: v2
@@ -59129,29 +59088,6 @@ periodic-ci-openshift-kueue-operator-release-1.4-libvirt-s390x-test-e2e-4-22-ups
     Topology: ha
     Upgrade: none
 periodic-ci-openshift-kueue-operator-release-1.4-test-e2e-4-18:
-    Aggregation: none
-    Architecture: amd64
-    CGroupMode: v2
-    ContainerRuntime: runc
-    FeatureSet: default
-    Installer: ipi
-    JobTier: candidate
-    LayeredProduct: none
-    Network: sdn
-    NetworkAccess: default
-    NetworkStack: ipv4
-    OS: unknown
-    Owner: eng
-    Procedure: none
-    Release: "1.4"
-    ReleaseMajor: "1"
-    ReleaseMinor: "4"
-    Scheduler: default
-    SecurityMode: default
-    Suite: unknown
-    Topology: ha
-    Upgrade: none
-periodic-ci-openshift-kueue-operator-release-1.4-test-e2e-4-19:
     Aggregation: none
     Architecture: amd64
     CGroupMode: v2
@@ -59594,58 +59530,6 @@ periodic-ci-openshift-kueue-operator-release-1.4-upgrade-from-4.18-e2e-operator-
     Suite: unknown
     Topology: ha
     Upgrade: major
-periodic-ci-openshift-kueue-operator-release-1.4-upgrade-from-4.19-e2e-ocp-upgrade-4-19-to-4-20-kueue-1-4:
-    Aggregation: none
-    Architecture: amd64
-    CGroupMode: v2
-    ContainerRuntime: runc
-    FeatureSet: default
-    FromRelease: "1.4"
-    FromReleaseMajor: "1"
-    FromReleaseMinor: "4"
-    Installer: ipi
-    JobTier: candidate
-    LayeredProduct: none
-    Network: sdn
-    NetworkAccess: default
-    NetworkStack: ipv4
-    OS: rhcos9
-    Owner: eng
-    Procedure: none
-    Release: "4.19"
-    ReleaseMajor: "4"
-    ReleaseMinor: "19"
-    Scheduler: default
-    SecurityMode: default
-    Suite: unknown
-    Topology: ha
-    Upgrade: major
-periodic-ci-openshift-kueue-operator-release-1.4-upgrade-from-4.19-e2e-operator-upgrade-4-19-kueue-1-3-to-1-4:
-    Aggregation: none
-    Architecture: amd64
-    CGroupMode: v2
-    ContainerRuntime: runc
-    FeatureSet: default
-    FromRelease: "1.4"
-    FromReleaseMajor: "1"
-    FromReleaseMinor: "4"
-    Installer: ipi
-    JobTier: candidate
-    LayeredProduct: none
-    Network: sdn
-    NetworkAccess: default
-    NetworkStack: ipv4
-    OS: rhcos9
-    Owner: eng
-    Procedure: none
-    Release: "4.19"
-    ReleaseMajor: "4"
-    ReleaseMinor: "19"
-    Scheduler: default
-    SecurityMode: default
-    Suite: unknown
-    Topology: ha
-    Upgrade: major
 periodic-ci-openshift-kueue-operator-release-1.4-upgrade-from-4.20-e2e-ocp-upgrade-4-20-to-4-21-kueue-1-4:
     Aggregation: none
     Architecture: amd64
@@ -59920,29 +59804,6 @@ periodic-ci-openshift-kueue-operator-release-1.5-art-test-e2e-downstream-4-18:
     Suite: unknown
     Topology: ha
     Upgrade: none
-periodic-ci-openshift-kueue-operator-release-1.5-art-test-e2e-downstream-4-19:
-    Aggregation: none
-    Architecture: amd64
-    CGroupMode: v2
-    ContainerRuntime: runc
-    FeatureSet: default
-    Installer: ipi
-    JobTier: candidate
-    LayeredProduct: none
-    Network: sdn
-    NetworkAccess: default
-    NetworkStack: ipv4
-    OS: unknown
-    Owner: eng
-    Procedure: none
-    Release: "1.5"
-    ReleaseMajor: "1"
-    ReleaseMinor: "5"
-    Scheduler: default
-    SecurityMode: default
-    Suite: unknown
-    Topology: ha
-    Upgrade: none
 periodic-ci-openshift-kueue-operator-release-1.5-art-test-e2e-downstream-4-20:
     Aggregation: none
     Architecture: amd64
@@ -60151,29 +60012,6 @@ periodic-ci-openshift-kueue-operator-release-1.5-art-test-e2e-techpreview-4-20:
     Topology: ha
     Upgrade: none
 periodic-ci-openshift-kueue-operator-release-1.5-art-test-e2e-upstream-4-18:
-    Aggregation: none
-    Architecture: amd64
-    CGroupMode: v2
-    ContainerRuntime: runc
-    FeatureSet: default
-    Installer: ipi
-    JobTier: candidate
-    LayeredProduct: none
-    Network: sdn
-    NetworkAccess: default
-    NetworkStack: ipv4
-    OS: unknown
-    Owner: eng
-    Procedure: none
-    Release: "1.5"
-    ReleaseMajor: "1"
-    ReleaseMinor: "5"
-    Scheduler: default
-    SecurityMode: default
-    Suite: unknown
-    Topology: ha
-    Upgrade: none
-periodic-ci-openshift-kueue-operator-release-1.5-art-test-e2e-upstream-4-19:
     Aggregation: none
     Architecture: amd64
     CGroupMode: v2
@@ -60406,29 +60244,6 @@ periodic-ci-openshift-kueue-operator-release-1.5-libvirt-s390x-test-e2e-4-22-ups
     Topology: ha
     Upgrade: none
 periodic-ci-openshift-kueue-operator-release-1.5-test-e2e-4-18:
-    Aggregation: none
-    Architecture: amd64
-    CGroupMode: v2
-    ContainerRuntime: runc
-    FeatureSet: default
-    Installer: ipi
-    JobTier: candidate
-    LayeredProduct: none
-    Network: sdn
-    NetworkAccess: default
-    NetworkStack: ipv4
-    OS: unknown
-    Owner: eng
-    Procedure: none
-    Release: "1.5"
-    ReleaseMajor: "1"
-    ReleaseMinor: "5"
-    Scheduler: default
-    SecurityMode: default
-    Suite: unknown
-    Topology: ha
-    Upgrade: none
-periodic-ci-openshift-kueue-operator-release-1.5-test-e2e-4-19:
     Aggregation: none
     Architecture: amd64
     CGroupMode: v2
@@ -60865,7 +60680,7 @@ periodic-ci-openshift-kueue-operator-release-1.5-test-e2e-upstream-5-0:
     Suite: unknown
     Topology: ha
     Upgrade: none
-periodic-ci-openshift-kueue-operator-release-1.5-upgrade-from-4.18-e2e-ocp-upgrade-4-18-to-4-19-kueue-1-5:
+periodic-ci-openshift-kueue-operator-release-1.5-upgrade-from-4.18-e2e-ocp-upgrade-4-18-to-4-20-kueue-1-5:
     Aggregation: none
     Architecture: amd64
     CGroupMode: v2
@@ -60912,58 +60727,6 @@ periodic-ci-openshift-kueue-operator-release-1.5-upgrade-from-4.18-e2e-operator-
     Release: "4.18"
     ReleaseMajor: "4"
     ReleaseMinor: "18"
-    Scheduler: default
-    SecurityMode: default
-    Suite: unknown
-    Topology: ha
-    Upgrade: major
-periodic-ci-openshift-kueue-operator-release-1.5-upgrade-from-4.19-e2e-ocp-upgrade-4-19-to-4-20-kueue-1-5:
-    Aggregation: none
-    Architecture: amd64
-    CGroupMode: v2
-    ContainerRuntime: runc
-    FeatureSet: default
-    FromRelease: "1.5"
-    FromReleaseMajor: "1"
-    FromReleaseMinor: "5"
-    Installer: ipi
-    JobTier: candidate
-    LayeredProduct: none
-    Network: sdn
-    NetworkAccess: default
-    NetworkStack: ipv4
-    OS: rhcos9
-    Owner: eng
-    Procedure: none
-    Release: "4.19"
-    ReleaseMajor: "4"
-    ReleaseMinor: "19"
-    Scheduler: default
-    SecurityMode: default
-    Suite: unknown
-    Topology: ha
-    Upgrade: major
-periodic-ci-openshift-kueue-operator-release-1.5-upgrade-from-4.19-e2e-operator-upgrade-4-19-kueue-1-4-to-1-5:
-    Aggregation: none
-    Architecture: amd64
-    CGroupMode: v2
-    ContainerRuntime: runc
-    FeatureSet: default
-    FromRelease: "1.5"
-    FromReleaseMajor: "1"
-    FromReleaseMinor: "5"
-    Installer: ipi
-    JobTier: candidate
-    LayeredProduct: none
-    Network: sdn
-    NetworkAccess: default
-    NetworkStack: ipv4
-    OS: rhcos9
-    Owner: eng
-    Procedure: none
-    Release: "4.19"
-    ReleaseMajor: "4"
-    ReleaseMinor: "19"
     Scheduler: default
     SecurityMode: default
     Suite: unknown
@@ -101761,10 +101524,11 @@ periodic-ci-openshift-online-rosa-hyperfleet-main-nightly-integration:
     Suite: unknown
     Topology: ha
     Upgrade: none
-periodic-ci-openshift-online-rosa-seaplane-main-periodics-e2e-aws-eks-ovn-conformance:
+periodic-ci-openshift-online-rosa-seaplane-main-periodics-5.1-e2e-aws-eks-ovn-conformance:
     Aggregation: none
     Architecture: amd64
     CGroupMode: v2
+    ContainerRuntime: crun
     FeatureSet: default
     Installer: ipi
     JobTier: candidate
@@ -101776,6 +101540,33 @@ periodic-ci-openshift-online-rosa-seaplane-main-periodics-e2e-aws-eks-ovn-confor
     Owner: service-delivery
     Platform: rosa
     Procedure: none
+    Release: "5.1"
+    ReleaseMajor: "5"
+    ReleaseMinor: "1"
+    Scheduler: default
+    SecurityMode: default
+    Suite: parallel
+    Topology: ha
+    Upgrade: none
+periodic-ci-openshift-online-rosa-seaplane-main-periodics-5.2-e2e-aws-eks-ovn-conformance:
+    Aggregation: none
+    Architecture: amd64
+    CGroupMode: v2
+    ContainerRuntime: crun
+    FeatureSet: default
+    Installer: ipi
+    JobTier: candidate
+    LayeredProduct: none
+    Network: ovn
+    NetworkAccess: default
+    NetworkStack: ipv4
+    OS: rhcos10
+    Owner: service-delivery
+    Platform: rosa
+    Procedure: none
+    Release: "5.2"
+    ReleaseMajor: "5"
+    ReleaseMinor: "2"
     Scheduler: default
     SecurityMode: default
     Suite: parallel
@@ -348491,6 +348282,30 @@ periodic-ci-openshift-release-main-nightly-5.0-e2e-metal-ovn-two-node-fencing:
     Suite: unknown
     Topology: two-node-fencing
     Upgrade: none
+periodic-ci-openshift-release-main-nightly-5.0-e2e-metal-ovn-two-node-fencing-cnv-odf-ha:
+    Aggregation: none
+    Architecture: amd64
+    CGroupMode: v2
+    ContainerRuntime: crun
+    FeatureSet: default
+    Installer: ipi
+    JobTier: candidate
+    LayeredProduct: virt
+    Network: ovn
+    NetworkAccess: default
+    NetworkStack: ipv4
+    OS: rhcos10
+    Owner: eng
+    Platform: metal
+    Procedure: none
+    Release: "5.0"
+    ReleaseMajor: "5"
+    ReleaseMinor: "0"
+    Scheduler: default
+    SecurityMode: default
+    Suite: unknown
+    Topology: two-node-fencing
+    Upgrade: none
 periodic-ci-openshift-release-main-nightly-5.0-e2e-metal-ovn-two-node-fencing-cnv-smoke:
     Aggregation: none
     Architecture: amd64
@@ -356716,6 +356531,30 @@ periodic-ci-openshift-release-main-nightly-5.1-e2e-metal-ovn-two-node-fencing:
     Installer: ipi
     JobTier: candidate
     LayeredProduct: none
+    Network: ovn
+    NetworkAccess: default
+    NetworkStack: ipv4
+    OS: rhcos10
+    Owner: eng
+    Platform: metal
+    Procedure: none
+    Release: "5.1"
+    ReleaseMajor: "5"
+    ReleaseMinor: "1"
+    Scheduler: default
+    SecurityMode: default
+    Suite: unknown
+    Topology: two-node-fencing
+    Upgrade: none
+periodic-ci-openshift-release-main-nightly-5.1-e2e-metal-ovn-two-node-fencing-cnv-odf-ha:
+    Aggregation: none
+    Architecture: amd64
+    CGroupMode: v2
+    ContainerRuntime: crun
+    FeatureSet: default
+    Installer: ipi
+    JobTier: candidate
+    LayeredProduct: virt
     Network: ovn
     NetworkAccess: default
     NetworkStack: ipv4
