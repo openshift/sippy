@@ -1,9 +1,8 @@
 """Sippy MCP server ("sippy") for working with production Sippy data.
 
 This entry point is separate from the development-workflow server (mcp/server.py, "sippy-dev") and
-exposes no development commands. It is meant to run behind an authenticating proxy, holds a
-service-account token for the authenticated Sippy API, and forwards each mutating tool's acting_for
-value as X-Acting-For so Sippy attributes changes to the requesting user.
+exposes no development commands. It uses a service-account token for the authenticated Sippy API and
+forwards the effective caller as X-Acting-For on every tool request.
 
 Tools are grouped into toolsets (see TOOLSETS). To add a capability, write a module in this package
 that registers its tools against a SippyClient and add a Toolset entry. This module only holds wiring.
@@ -19,11 +18,13 @@ from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 
 from fastmcp import FastMCP
+from starlette.middleware import Middleware
 from starlette.requests import Request
 from starlette.responses import JSONResponse
 
 from sippy_mcp import disruption, episodes, triage
 from sippy_mcp.client import ConfigurationError, SippyAPIConfig, SippyClient, read_token
+from sippy_mcp.identity import ProxyIdentityMiddleware, ToolIdentityMiddleware, valid_principal
 
 logger = logging.getLogger(__name__)
 
@@ -32,10 +33,11 @@ TRANSPORT_ENV = "SIPPY_MCP_TRANSPORT"
 HOST_ENV = "SIPPY_MCP_HTTP_HOST"
 PORT_ENV = "SIPPY_MCP_HTTP_PORT"
 ALLOWED_HOSTS_ENV = "SIPPY_MCP_ALLOWED_HOSTS"
+TRUSTED_DELEGATORS_ENV = "SIPPY_MCP_TRUSTED_DELEGATORS"
+STDIO_USER_ENV = "SIPPY_MCP_STDIO_USER"
 
 DEFAULT_TRANSPORT = "stdio"
-# Loopback by default so only a same-pod authenticating proxy can reach the server; anything that can
-# reach it can act with the service account's write access.
+# The caller header is trustworthy only when the listener is reachable solely by the proxy.
 DEFAULT_HTTP_HOST = "127.0.0.1"
 DEFAULT_HTTP_PORT = 8090
 SUPPORTED_TRANSPORTS = ("stdio", "streamable-http")
@@ -43,9 +45,9 @@ SUPPORTED_TRANSPORTS = ("stdio", "streamable-http")
 _INSTRUCTIONS = """\
 Work with production Sippy data.
 
-Every tool that changes data requires acting_for: the identity of the human the change is made for,
-taken from the consumer's authenticated context (never from free text typed by a user). Sippy records
-that identity in its audit logs. Read tools need no identity. Read a record before changing it, and
+Sippy attributes reads and direct writes to the authenticated caller. Trusted delegators must
+supply acting_for on mutations, using a user they authenticated, never free text from a model or
+user. Direct callers must omit acting_for or pass null. Read a record before changing it, and
 confirm destructive changes with the user. Mutations are not retried automatically; an
 outcome_unknown error means you must read current state before trying again.
 """
@@ -67,10 +69,21 @@ TOOLSETS: tuple[Toolset, ...] = (
 )
 
 
-def build_server(client: SippyClient, toolsets: tuple[Toolset, ...] = TOOLSETS) -> FastMCP:
+def build_server(
+    client: SippyClient,
+    toolsets: tuple[Toolset, ...] = TOOLSETS,
+    *,
+    trusted_delegators: frozenset[str] = frozenset(),
+    stdio_user: str | None = None,
+) -> FastMCP:
     instructions = "\n".join([_INSTRUCTIONS, *(toolset.instructions for toolset in toolsets)])
     # Strict validation stops type coercion (for example true -> 1 for an id) before a tool runs.
-    server = FastMCP(SERVER_NAME, instructions=instructions, strict_input_validation=True)
+    server = FastMCP(
+        SERVER_NAME,
+        instructions=instructions,
+        strict_input_validation=True,
+        middleware=[ToolIdentityMiddleware(trusted_delegators, stdio_user)],
+    )
     for toolset in toolsets:
         toolset.register(server, client)
 
@@ -87,6 +100,8 @@ class RuntimeSettings:
     host: str
     port: int
     allowed_hosts: list[str] | None
+    trusted_delegators: frozenset[str]
+    stdio_user: str | None
 
 
 def runtime_settings_from_env(environ: Mapping[str, str] | None = None) -> RuntimeSettings:
@@ -106,13 +121,23 @@ def runtime_settings_from_env(environ: Mapping[str, str] | None = None) -> Runti
         if not 1 <= port <= 65535:
             raise ConfigurationError(f"{PORT_ENV} must be between 1 and 65535")
     allowed = [h.strip() for h in env.get(ALLOWED_HOSTS_ENV, "").split(",") if h.strip()]
-    return RuntimeSettings(transport=transport, host=host, port=port, allowed_hosts=allowed or None)
+    delegators = frozenset(value.strip() for value in env.get(TRUSTED_DELEGATORS_ENV, "").split(",") if value.strip())
+    if not all(valid_principal(value) for value in delegators):
+        raise ConfigurationError(f"{TRUSTED_DELEGATORS_ENV} must contain valid authenticated principals")
+    stdio_user = env.get(STDIO_USER_ENV) if transport == "stdio" else None
+    if transport == "stdio" and not valid_principal(stdio_user or ""):
+        raise ConfigurationError(f"{STDIO_USER_ENV} must be a valid principal for stdio")
+    return RuntimeSettings(transport, host, port, allowed or None, delegators, stdio_user)
 
 
 def http_transport_options(settings: RuntimeSettings) -> dict:
-    """Options that make the HTTP listener reject requests whose Host is not loopback, the bind address,
-    or listed in SIPPY_MCP_ALLOWED_HOSTS. FastMCP ignores allowed_hosts unless protection is enabled."""
-    return {"host_origin_protection": True, "allowed_hosts": settings.allowed_hosts}
+    """Require proxy authentication on every HTTP request rather than binding it to a session."""
+    return {
+        "host_origin_protection": True,
+        "allowed_hosts": settings.allowed_hosts,
+        "middleware": [Middleware(ProxyIdentityMiddleware)],
+        "stateless_http": True,
+    }
 
 
 def load_client(environ: Mapping[str, str] | None = None) -> SippyClient:
@@ -131,7 +156,7 @@ def main() -> int:
         print(f"{SERVER_NAME}: configuration error: {e}", file=sys.stderr)
         return 2
 
-    server = build_server(client)
+    server = build_server(client, trusted_delegators=settings.trusted_delegators, stdio_user=settings.stdio_user)
     logger.info("starting %s (transport=%s, api=%s)", SERVER_NAME, settings.transport, client.config.api_url)
     if settings.transport == "stdio":
         server.run(transport="stdio", show_banner=False)

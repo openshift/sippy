@@ -1,5 +1,5 @@
 lockfile_version: '1'
-generated_at: '2026-12-18T13:01:24.845890+00:00'
+generated_at: '2026-12-19T01:54:17.341047+00:00'
 apm_version: 0.10.0
 dependencies: []
 deployments:
@@ -209,7 +209,7 @@ deployments:
   owners:
   - .
   active_owner: .
-  content_hash: sha256:731b17c3654c1765ff76b9178b55938907fa9c528279fa0ecb06bd3c371a1c8c
+  content_hash: sha256:38f6378e14501d1d31cf99b90762ffff3c22564ff7f9632b40ae27d0882325d9
 - kind: project-relative
   target: claude
   value: .claude/rules/query.md
@@ -974,7 +974,7 @@ deployments:
   owners:
   - .
   active_owner: .
-  content_hash: sha256:072f19ad91f4b0a192f1dd3338cff1363181c4a887e65acf660b6cc28f5eea3a
+  content_hash: sha256:af8b0499882b8b314392b64a3f370c0731fa9dea51a85f824fcfab91a24b896c
 - kind: project-relative
   target: cursor
   value: .cursor/rules/query.mdc
@@ -1647,7 +1647,7 @@ local_deployed_file_hashes:
   .claude/rules/docs.md: sha256:0025ced9676e2ddc19c1b32e2ff5724fbbfee9e20d1f0976ed5a59ccdbf8285b
   .claude/rules/frontend.md: sha256:28db16aa2c794b6e075e7fb5eaec5f27063da1624c4fad1121b0fd3faa06ba66
   .claude/rules/general.md: sha256:1ea2e2bd69213c7e4e8d8b63cd1e3a755f172e6d295d97b77a7eb85d88541a15
-  .claude/rules/mcp.md: sha256:731b17c3654c1765ff76b9178b55938907fa9c528279fa0ecb06bd3c371a1c8c
+  .claude/rules/mcp.md: sha256:38f6378e14501d1d31cf99b90762ffff3c22564ff7f9632b40ae27d0882325d9
   .claude/rules/query.md: sha256:c3a5d8bec1796972e03a530bc65d857c887ec0c54b867ddfc112a6e1537dcb49
   .claude/rules/testing.md: sha256:a52d77be7c068752692480ae9caaa9e0baa8940e69f1dec571bd601b0b6f2b4d
   .claude/skills/sippy-dev-app/SKILL.md: sha256:7bf32c46480f15e1d30a041c520b537348944e858ef569e12d2085f12c320590
@@ -1687,7 +1687,7 @@ local_deployed_file_hashes:
   .cursor/rules/docs.mdc: sha256:5cfb465cf2b81b824db529b792747fc9e7b66c57ff7d6701b070da016ee85a57
   .cursor/rules/frontend.mdc: sha256:6d92ebb3168603d8783912b6269b5021a5055d3ab60e7a7cbfd828adeef403d0
   .cursor/rules/general.mdc: sha256:f07c2dfa4aa1e40b56c326355dea03512ba807613b02a32f39517dbe9a4d807c
-  .cursor/rules/mcp.mdc: sha256:072f19ad91f4b0a192f1dd3338cff1363181c4a887e65acf660b6cc28f5eea3a
+  .cursor/rules/mcp.mdc: sha256:af8b0499882b8b314392b64a3f370c0731fa9dea51a85f824fcfab91a24b896c
   .cursor/rules/query.mdc: sha256:bbe2675a00781f38bc2455884106ac640b73bb5b2c716e8e3541b806c172e8c2
   .cursor/rules/testing.mdc: sha256:c756787512fc3bc34ac332f5ab81bfcad61807e0eeb97637ddd152a31c865a21
   .gemini/commands/sippy-dev-app.toml: sha256:4a79c99bb6bb43ba638699bcb92640e5d05b489403d9b9c9c7b1bdbdf03e6955

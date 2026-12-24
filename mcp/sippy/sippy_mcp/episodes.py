@@ -6,7 +6,7 @@ from typing import Any
 
 from fastmcp import FastMCP
 
-from sippy_mcp.client import SippyClient, ToolFailure, decode_json, invalid, tool_result, validate_acting_for, validate_id
+from sippy_mcp.client import SippyClient, ToolFailure, decode_json, invalid, tool_result, validate_id
 from sippy_mcp.disruption import validate_limit, validate_release, validate_report_date
 
 PATH = "/api/disruption/episodes"
@@ -72,17 +72,19 @@ class EpisodeService:
     async def record_disruption_investigation(
         self,
         episode_id: int,
-        acting_for: str,
         verdict: str,
         summary: str,
         payload: Any,
         request_id: str | None = None,
         jira_link: str | None = None,
+        acting_for: str | None = None,
     ) -> dict[str, Any]:
         """Record opaque JSON evidence and acknowledge an open episode, with or without a Jira issue.
 
-        Supply acting_for from the authenticated consumer context. request_id is the caller's run
-        identifier, not an idempotency key. jira_link can be a Jira issue key or an HTTP(S) URL.
+        request_id is the caller's run identifier, not an idempotency key. jira_link can be a Jira
+        issue key or an HTTP(S) URL.
+
+        acting_for: required for trusted delegators. Direct callers omit it or pass null.
         """
         episode_id = validate_id(episode_id, "episode_id")
         if not verdict.strip() or not summary.strip() or payload is None:
@@ -92,23 +94,23 @@ class EpisodeService:
             body["request_id"] = request_id
         if jira_link is not None:
             body["jira_link"] = jira_link
-        return await self._request(
-            "POST", f"{PATH}/{episode_id}/investigations", key="id", acting_for=validate_acting_for(acting_for), body=body
-        )
+        return await self._request("POST", f"{PATH}/{episode_id}/investigations", key="id", body=body)
 
     @tool_result
     async def update_disruption_episode(
         self,
         episode_id: int,
-        acting_for: str,
         state: str | None = None,
         recheck_after: str | None = None,
         jira_link: str | None = None,
+        acting_for: str | None = None,
     ) -> dict[str, Any]:
         """Change an episode's state, UTC recheck report date, or Jira link; use an empty link to clear it.
 
-        Supply acting_for from the authenticated consumer context. Entering fix_pending requires
-        recheck_after (YYYY-MM-DD). The response includes the updated episode without history.
+        Entering fix_pending requires recheck_after (YYYY-MM-DD). The response includes the updated
+        episode without history.
+
+        acting_for: required for trusted delegators. Direct callers omit it or pass null.
         """
         episode_id = validate_id(episode_id, "episode_id")
         body = {}
@@ -122,7 +124,7 @@ class EpisodeService:
             body["jira_link"] = jira_link
         if not body:
             raise invalid("provide state, recheck_after, or jira_link")
-        return await self._request("PATCH", f"{PATH}/{episode_id}", key="id", acting_for=validate_acting_for(acting_for), body=body)
+        return await self._request("PATCH", f"{PATH}/{episode_id}", key="id", body=body)
 
 
 def register_tools(server: FastMCP, client: SippyClient) -> None:

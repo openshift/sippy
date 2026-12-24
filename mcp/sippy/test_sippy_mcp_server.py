@@ -14,12 +14,15 @@ import time
 from pathlib import Path
 
 import anyio
+import httpx2
 import pytest
 from fastmcp import Client
+from starlette.testclient import TestClient
 
 from sippy_mcp import client as sippy_client
 from sippy_mcp import server as sippy_mcp_server
 from sippy_mcp.client import (
+    ACTING_FOR_HEADER,
     API_URL_ENV,
     TOKEN_FILE_ENV,
     ConfigurationError,
@@ -39,6 +42,10 @@ from sippy_mcp.server import (
 from test_triage_api import API_URL, TOKEN, FakeSippy
 
 PACKAGE_DIR = Path(__file__).resolve().parent / "sippy_mcp"
+_CHAI = "system:serviceaccount:chai:chai"
+_ALICE = "alice@example.com"
+_BOB = "bob@example.com"
+_HTTP_URL = "http://127.0.0.1:8090"
 _TRIAGE_TOOLS = {"list_triages", "get_triage", "create_triage", "update_triage", "delete_triage"}
 _DISRUPTION_TOOLS = {"get_disruption_scan", "run_disruption_scan"}
 _EPISODE_TOOLS = {"list_disruption_episodes", "get_disruption_episode", "record_disruption_investigation", "update_disruption_episode"}
@@ -75,7 +82,7 @@ def fake() -> FakeSippy:
 
 @pytest.fixture
 def server(fake, token_file):
-    return build_server(SippyClient(SippyAPIConfig(api_url=API_URL, token_file=token_file), transport=fake))
+    return build_server(SippyClient(SippyAPIConfig(api_url=API_URL, token_file=token_file), transport=fake), stdio_user=_ALICE)
 
 
 def _tools(server) -> dict:
@@ -106,11 +113,11 @@ def test_no_development_tools(server):
     assert not set(_tools(server)) & _DEV_TOOLS
 
 
-def test_every_mutation_tool_requires_acting_for(server):
+def test_every_mutation_tool_accepts_optional_acting_for(server):
     tools = _tools(server)
     for name in _MUTATION_TOOLS:
         assert "acting_for" in tools[name].parameters["properties"], name
-        assert "acting_for" in tools[name].parameters["required"], name
+        assert "acting_for" not in tools[name].parameters.get("required", []), name
         assert "acting_for" in tools[name].description, name
 
 
@@ -129,7 +136,7 @@ def test_mutation_tools_document_rest_mapping(server):
 
 def test_update_schema_distinguishes_omitted_fields(server):
     params = _tools(server)["update_triage"].parameters
-    assert set(params["required"]) == {"acting_for", "triage_id"}
+    assert set(params["required"]) == {"triage_id"}
     for field in ("url", "description", "type", "resolved", "add_regression_ids", "remove_regression_ids"):
         assert params["properties"][field]["default"] is None, field
     assert params["properties"]["clear_resolved"]["default"] is False
@@ -159,26 +166,26 @@ def test_package_holds_every_runtime_module():
     assert runtime == set(), f"move {sorted(runtime)} into sippy_mcp/"
 
 
-def test_calls_flow_through_mcp_with_delegated_identity(server, fake):
+def test_stdio_mutations_use_the_local_identity(server, fake):
     async def run():
         async with Client(server) as client:
             created = await client.call_tool(
                 "create_triage",
-                {"acting_for": "alice", "url": "https://redhat.atlassian.net/browse/OCPBUGS-9", "type": "test"},
+                {"url": "https://redhat.atlassian.net/browse/OCPBUGS-9", "type": "test"},
             )
             tid = created.structured_content["triage"]["id"]
-            updated = await client.call_tool("update_triage", {"acting_for": "alice", "triage_id": tid, "description": "d"})
-            deleted = await client.call_tool("delete_triage", {"acting_for": "alice", "triage_id": tid})
+            updated = await client.call_tool("update_triage", {"triage_id": tid, "description": "d"})
+            deleted = await client.call_tool("delete_triage", {"triage_id": tid})
             return created, updated, deleted
 
     created, updated, deleted = asyncio.run(run())
     assert created.structured_content["triage"]["url"] == "https://redhat.atlassian.net/browse/OCPBUGS-9"
     assert updated.structured_content["triage"]["description"] == "d"
     assert deleted.structured_content["deleted"] is True
-    assert {c["headers"]["X-Acting-For"] for c in fake.calls} == {"alice"}
+    assert {c["headers"][ACTING_FOR_HEADER] for c in fake.calls} == {_ALICE}
 
 
-def test_read_tools_flow_through_mcp_without_identity(server, fake):
+def test_stdio_reads_use_the_local_identity(server, fake):
     fake.add_triage(id=5)
 
     async def run():
@@ -190,7 +197,7 @@ def test_read_tools_flow_through_mcp_without_identity(server, fake):
     listed, fetched = asyncio.run(run())
     assert [t["id"] for t in listed.structured_content["triages"]] == [5]
     assert fetched.structured_content["triage"]["id"] == 5
-    assert all("X-Acting-For" not in c["headers"] for c in fake.calls)
+    assert [c["headers"][ACTING_FOR_HEADER] for c in fake.calls] == [_ALICE, _ALICE]
 
 
 @pytest.mark.parametrize("triage_id", [True, "5", 5.0])
@@ -200,7 +207,7 @@ def test_strict_input_validation_rejects_coerced_ids(server, fake, triage_id):
 
     async def run():
         async with Client(server) as client:
-            return await client.call_tool("delete_triage", {"acting_for": "alice", "triage_id": triage_id}, raise_on_error=False)
+            return await client.call_tool("delete_triage", {"triage_id": triage_id}, raise_on_error=False)
 
     assert asyncio.run(run()).is_error
     assert fake.calls == [], "a coerced id must not reach Sippy"
@@ -212,32 +219,35 @@ def test_strict_input_validation_accepts_json_integers(server, fake):
 
     async def run():
         async with Client(server) as client:
-            return await client.call_tool("delete_triage", {"acting_for": "alice", "triage_id": 1}, raise_on_error=False)
+            return await client.call_tool("delete_triage", {"triage_id": 1}, raise_on_error=False)
 
     result = asyncio.run(run())
     assert not result.is_error
     assert result.structured_content["deleted"] is True
 
 
-def test_missing_acting_for_is_rejected_by_schema(server, fake):
+def test_stdio_rejects_override_from_ordinary_caller(server, fake):
     async def run():
         async with Client(server) as client:
-            return await client.call_tool("delete_triage", {"triage_id": 1}, raise_on_error=False)
+            return await client.call_tool("delete_triage", {"triage_id": 1, "acting_for": _BOB}, raise_on_error=False)
 
     assert asyncio.run(run()).is_error
     assert fake.calls == []
 
 
-def _http_app(allowed_hosts: str = ""):
-    client = SippyClient(SippyAPIConfig(api_url=API_URL, token_file="/nonexistent"))
-    settings = runtime_settings_from_env({"SIPPY_MCP_TRANSPORT": "streamable-http", "SIPPY_MCP_ALLOWED_HOSTS": allowed_hosts})
-    return build_server(client).http_app(transport="streamable-http", **http_transport_options(settings))
+def _http_app(allowed_hosts: str = "", *, client: SippyClient | None = None, delegators: str = ""):
+    client = client or SippyClient(SippyAPIConfig(api_url=API_URL, token_file="/nonexistent"))
+    settings = runtime_settings_from_env({
+        "SIPPY_MCP_TRANSPORT": "streamable-http",
+        "SIPPY_MCP_ALLOWED_HOSTS": allowed_hosts,
+        "SIPPY_MCP_TRUSTED_DELEGATORS": delegators,
+    })
+    server = build_server(client, trusted_delegators=settings.trusted_delegators, stdio_user=settings.stdio_user)
+    return server.http_app(transport="streamable-http", **http_transport_options(settings))
 
 
 def test_healthz():
-    from starlette.testclient import TestClient
-
-    with TestClient(_http_app(), base_url="http://127.0.0.1:8090") as client:
+    with TestClient(_http_app(), base_url=_HTTP_URL) as client:
         response = client.get("/healthz")
     assert response.status_code == 200
     assert response.json() == {"status": "ok"}
@@ -254,24 +264,183 @@ def test_healthz():
     ],
 )
 def test_http_listener_enforces_allowed_hosts(allowed_hosts, host, want_status):
-    from starlette.testclient import TestClient
-
     # The test client reports base_url's host as the bound server address, which the guard always
     # allows, so bind to loopback and send the Host header under test explicitly.
-    with TestClient(_http_app(allowed_hosts), base_url="http://127.0.0.1:8090") as client:
+    with TestClient(_http_app(allowed_hosts), base_url=_HTTP_URL) as client:
         response = client.get("/healthz", headers={"Host": host})
     assert response.status_code == want_status, response.text
+
+
+@pytest.fixture
+def mcp_http(fake, token_file):
+    upstream = SippyClient(SippyAPIConfig(api_url=API_URL, token_file=token_file), transport=fake)
+    with TestClient(_http_app(client=upstream, delegators=_CHAI), base_url=_HTTP_URL) as client:
+        yield client
+
+
+def _post_mcp(client, method, params, headers):
+    return client.post(
+        "/mcp",
+        headers=[("accept", "application/json, text/event-stream"), *headers],
+        json={"jsonrpc": "2.0", "id": 1, "method": method, "params": params},
+    )
+
+
+def _post_http_tool(client, principal, name, arguments):
+    return _post_mcp(
+        client,
+        "tools/call",
+        {"name": name, "arguments": arguments},
+        [
+            ("X-Forwarded-User", principal),
+            ("Authorization", "Bearer caller-token"),
+            ("X-Forwarded-Access-Token", "caller-token"),
+            (ACTING_FOR_HEADER, "client-supplied-header"),
+        ],
+    )
+
+
+def _http_tool_result(response):
+    assert response.status_code == 200, response.text
+    if response.headers["content-type"].startswith("text/event-stream"):
+        message = next(line.removeprefix("data: ") for line in response.text.splitlines() if line.startswith("data: "))
+        return json.loads(message)["result"]
+    return response.json()["result"]
+
+
+def _call_http_tool(client, principal, name, arguments):
+    return _http_tool_result(_post_http_tool(client, principal, name, arguments))
+
+
+@pytest.mark.parametrize("identities", [[], [""], ["alice, bob"], [_ALICE, _CHAI], ["a" * 257]])
+def test_http_requires_unambiguous_proxy_identity(mcp_http, fake, identities):
+    response = _post_mcp(
+        mcp_http,
+        "tools/call",
+        {"name": "delete_triage", "arguments": {"triage_id": 1, "acting_for": _BOB}},
+        [("Authorization", "Bearer caller-token"), (ACTING_FOR_HEADER, _BOB), *(("X-Forwarded-User", user) for user in identities)],
+    )
+    assert response.status_code == 401
+    assert fake.calls == []
+
+
+@pytest.mark.parametrize("direct_arguments", [{}, {"acting_for": None}], ids=["omitted", "explicit-null"])
+def test_http_attributes_each_request_and_uses_only_the_service_token(mcp_http, fake, direct_arguments):
+    created = _call_http_tool(mcp_http, _ALICE, "create_triage", {
+        "url": "https://redhat.atlassian.net/browse/OCPBUGS-9", "type": "test", **direct_arguments,
+    })
+    triage_id = created["structuredContent"]["triage"]["id"]
+    updated = _call_http_tool(mcp_http, _CHAI, "update_triage", {
+        "triage_id": triage_id, "description": "d", "acting_for": f"  {_BOB}  ",
+    })
+    assert updated["structuredContent"]["triage"]["description"] == "d"
+    fetched = _call_http_tool(mcp_http, _CHAI, "get_triage", {"triage_id": triage_id})
+    assert fetched["structuredContent"]["triage"]["id"] == triage_id
+    deleted = _call_http_tool(mcp_http, _BOB, "delete_triage", {"triage_id": triage_id})
+    assert deleted["structuredContent"]["deleted"] is True
+    assert [(call["method"], call["headers"][ACTING_FOR_HEADER]) for call in fake.calls] == [
+        ("POST", _ALICE), ("GET", _BOB), ("PUT", _BOB), ("GET", _CHAI), ("DELETE", _BOB),
+    ]
+    assert fake.audit == [("create", triage_id, _ALICE), ("update", triage_id, _BOB), ("delete", triage_id, _BOB)]
+    for call in fake.calls:
+        assert call["headers"]["Authorization"] == f"Bearer {TOKEN}"
+        assert "caller-token" not in json.dumps(call)
+        assert "X-Forwarded-User" not in call["headers"]
+
+
+def test_overlapping_http_updates_keep_caller_identities_isolated(fake, token_file):
+    async def run():
+        alice_read_started = anyio.Event()
+        chai_read_started = anyio.Event()
+        alice_finished = anyio.Event()
+
+        async def overlapping_transport(method, url, headers, body, timeout):
+            response = await fake(method, url, headers, body, timeout)
+            if method == "GET" and url.endswith(f"/{alice_id}"):
+                alice_read_started.set()
+                await chai_read_started.wait()
+            elif method == "GET" and url.endswith(f"/{chai_id}"):
+                chai_read_started.set()
+                await alice_finished.wait()
+            return response
+
+        upstream = SippyClient(SippyAPIConfig(api_url=API_URL, token_file=token_file), transport=overlapping_transport)
+        app = _http_app(client=upstream, delegators=_CHAI)
+        async with app.router.lifespan_context(app), httpx2.AsyncClient(
+            transport=httpx2.ASGITransport(app=app), base_url=_HTTP_URL,
+        ) as client:
+            async def call_tool(principal, name, arguments):
+                return _http_tool_result(await _post_http_tool(client, principal, name, arguments))
+
+            for bug_id in (9, 10):
+                await call_tool(_ALICE, "create_triage", {
+                    "url": f"https://redhat.atlassian.net/browse/OCPBUGS-{bug_id}", "type": "test",
+                })
+            alice_id, chai_id = fake.triages
+            fake.calls.clear()
+
+            async def update_as_alice():
+                result = await call_tool(_ALICE, "update_triage", {"triage_id": alice_id, "description": "Alice update"})
+                assert result["structuredContent"]["triage"]["description"] == "Alice update"
+                alice_finished.set()
+
+            with anyio.fail_after(10):
+                async with anyio.create_task_group() as tasks:
+                    tasks.start_soon(update_as_alice)
+                    await alice_read_started.wait()
+                    result = await call_tool(_CHAI, "update_triage", {
+                        "triage_id": chai_id, "description": "Delegated update", "acting_for": _BOB,
+                    })
+                    assert result["structuredContent"]["triage"]["description"] == "Delegated update"
+
+    anyio.run(run)
+    assert [(call["method"], call["headers"][ACTING_FOR_HEADER]) for call in fake.calls] == [
+        ("GET", _ALICE), ("GET", _BOB), ("PUT", _ALICE), ("PUT", _BOB),
+    ]
+
+
+@pytest.mark.parametrize(
+    "principal, acting_for, code",
+    [(_ALICE, _BOB, "forbidden"), (_CHAI.upper(), _BOB, "forbidden"),
+     (_CHAI, "", "invalid_input"), (_CHAI, "   ", "invalid_input"),
+     (_CHAI, "a" * 257, "invalid_input"), (_CHAI, "bob\nx: y", "invalid_input"),
+     (_CHAI, "bob\x00", "invalid_input"), (_CHAI, "\u674e", "invalid_input"),
+     (_CHAI, "jos\u00e9@example.com", "invalid_input")],
+)
+def test_http_rejects_unauthorized_or_invalid_delegation(mcp_http, fake, principal, acting_for, code):
+    result = _call_http_tool(mcp_http, principal, "delete_triage", {"triage_id": 1, "acting_for": acting_for})
+    assert result["isError"]
+    assert result["structuredContent"]["error"]["code"] == code
+    assert fake.calls == []
+
+
+@pytest.mark.parametrize("arguments", [{}, {"acting_for": None}], ids=["omitted", "explicit-null"])
+def test_http_requires_acting_for_from_trusted_delegators_on_mutations(mcp_http, fake, arguments):
+    result = _call_http_tool(mcp_http, _CHAI, "delete_triage", {"triage_id": 1, **arguments})
+    assert result["isError"]
+    assert result["structuredContent"]["error"] == {
+        "code": "invalid_input", "message": "acting_for is required and must identify the requesting user",
+    }
+    assert fake.calls == []
+
+
+def test_http_rejects_even_trusted_delegation_on_read_tools(mcp_http, fake):
+    result = _call_http_tool(mcp_http, _CHAI, "list_triages", {"acting_for": _BOB})
+    assert result["isError"]
+    assert fake.calls == []
 
 
 # --- runtime configuration --------------------------------------------------------------------
 
 
 def test_runtime_defaults_bind_loopback():
-    settings = runtime_settings_from_env({})
+    settings = runtime_settings_from_env({"SIPPY_MCP_STDIO_USER": _ALICE})
     assert settings.transport == "stdio"
     assert settings.host == DEFAULT_HTTP_HOST == "127.0.0.1"
     assert settings.port == DEFAULT_HTTP_PORT
     assert settings.allowed_hosts is None
+    assert settings.stdio_user == _ALICE
+    assert not settings.trusted_delegators
 
 
 def test_runtime_settings_parse():
@@ -281,10 +450,14 @@ def test_runtime_settings_parse():
             "SIPPY_MCP_HTTP_HOST": "0.0.0.0",
             "SIPPY_MCP_HTTP_PORT": "9000",
             "SIPPY_MCP_ALLOWED_HOSTS": "sippy-mcp.example.com, other.example.com:443",
+            "SIPPY_MCP_TRUSTED_DELEGATORS": f"  {_CHAI}, robot, {_CHAI}  ",
+            "SIPPY_MCP_STDIO_USER": _ALICE,
         }
     )
     assert (settings.transport, settings.host, settings.port) == ("streamable-http", "0.0.0.0", 9000)
     assert settings.allowed_hosts == ["sippy-mcp.example.com", "other.example.com:443"]
+    assert settings.trusted_delegators == {_CHAI, "robot"}
+    assert settings.stdio_user is None
 
 
 @pytest.mark.parametrize(
@@ -293,6 +466,9 @@ def test_runtime_settings_parse():
         ({"SIPPY_MCP_TRANSPORT": "sse"}, "TRANSPORT"),
         ({"SIPPY_MCP_HTTP_PORT": "http"}, "integer"),
         ({"SIPPY_MCP_HTTP_PORT": "70000"}, "between"),
+        ({}, "STDIO_USER"),
+        ({"SIPPY_MCP_STDIO_USER": "alice,bob"}, "STDIO_USER"),
+        ({"SIPPY_MCP_TRUSTED_DELEGATORS": "ch\u00e2i"}, "TRUSTED_DELEGATORS"),
     ],
 )
 def test_runtime_settings_fail_closed(env, message):
