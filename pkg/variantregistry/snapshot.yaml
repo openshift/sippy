@@ -25444,24 +25444,6 @@ periodic-ci-openshift-cluster-storage-operator-release-5.2-periodics-periodic-e2
     Suite: unknown
     Topology: ha
     Upgrade: micro
-periodic-ci-openshift-cnv-cnv-ci-master-cnv-dev-preview-konflux-smoke:
-    Aggregation: none
-    Architecture: amd64
-    CGroupMode: v2
-    FeatureSet: default
-    Installer: ipi
-    JobTier: candidate
-    LayeredProduct: virt
-    NetworkAccess: default
-    NetworkStack: ipv4
-    OS: rhcos10
-    Owner: eng
-    Procedure: none
-    Scheduler: default
-    SecurityMode: default
-    Suite: unknown
-    Topology: ha
-    Upgrade: none
 periodic-ci-openshift-cnv-cnv-ci-master-cnv-odf-ocp4.20-konflux-smoke:
     Aggregation: none
     Architecture: amd64
@@ -351832,6 +351814,30 @@ periodic-ci-openshift-release-main-nightly-5.1-e2e-aws-driver-toolkit-10:
     Suite: unknown
     Topology: ha
     Upgrade: none
+periodic-ci-openshift-release-main-nightly-5.1-e2e-aws-netedge-disruptive:
+    Aggregation: none
+    Architecture: amd64
+    CGroupMode: v2
+    ContainerRuntime: crun
+    FeatureSet: default
+    Installer: ipi
+    JobTier: hidden
+    LayeredProduct: none
+    Network: ovn
+    NetworkAccess: default
+    NetworkStack: ipv4
+    OS: rhcos10
+    Owner: eng
+    Platform: aws
+    Procedure: none
+    Release: "5.1"
+    ReleaseMajor: "5"
+    ReleaseMinor: "1"
+    Scheduler: default
+    SecurityMode: default
+    Suite: unknown
+    Topology: ha
+    Upgrade: none
 periodic-ci-openshift-release-main-nightly-5.1-e2e-aws-nodes-isolated:
     Aggregation: none
     Architecture: amd64
@@ -360010,6 +360016,30 @@ periodic-ci-openshift-release-main-nightly-5.2-e2e-aws-driver-toolkit-10:
     FeatureSet: default
     Installer: ipi
     JobTier: informing
+    LayeredProduct: none
+    Network: ovn
+    NetworkAccess: default
+    NetworkStack: ipv4
+    OS: rhcos10
+    Owner: eng
+    Platform: aws
+    Procedure: none
+    Release: "5.2"
+    ReleaseMajor: "5"
+    ReleaseMinor: "2"
+    Scheduler: default
+    SecurityMode: default
+    Suite: unknown
+    Topology: ha
+    Upgrade: none
+periodic-ci-openshift-release-main-nightly-5.2-e2e-aws-netedge-disruptive:
+    Aggregation: none
+    Architecture: amd64
+    CGroupMode: v2
+    ContainerRuntime: crun
+    FeatureSet: default
+    Installer: ipi
+    JobTier: hidden
     LayeredProduct: none
     Network: ovn
     NetworkAccess: default
