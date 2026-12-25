@@ -32,6 +32,11 @@ func TestComponentReadinessViews(t *testing.T) {
 }
 
 func TestRegressionCacheLoader(t *testing.T) {
+	// The sippy binary pins time.Local to UTC (see cmd/sippy), but go test does not run that
+	// init. The loader runs in this process, so pin UTC here too, otherwise the report it
+	// caches carries the host timezone offset and cannot be compared with the server's.
+	time.Local = time.UTC
+
 	credFile := os.Getenv("GCS_SA_JSON_PATH")
 	if credFile == "" {
 		t.Skip("GCS_SA_JSON_PATH not set, skipping regression cache loader test")
@@ -103,10 +108,15 @@ func TestRegressionCacheLoader(t *testing.T) {
 	require.NoError(t, err, "error fetching views from API")
 	require.Greater(t, len(views), 0, "no views returned")
 
-	// Fetch the component report once for use in subtests
+	// Fetch the component report for the view under test. loader.Load() just generated and
+	// cached this view's report, replacing the launcher's primed entry, so this request is
+	// expected to be served from the loader's cache entry.
 	var report componentreport.ComponentReport
 	err = util.SippyGet(fmt.Sprintf("/api/component_readiness?view=%s", views[0].Name), &report)
 	require.NoError(t, err, "error fetching component report")
+	// The seed fixture defines the rows this view produces; an empty report means the seed
+	// data or the view wiring is broken, and the cache comparison below would prove nothing.
+	require.NotEmpty(t, report.Rows, "seeded component report has no rows")
 
 	t.Run("component report served from cache", func(t *testing.T) {
 		start := time.Now()
@@ -118,8 +128,18 @@ func TestRegressionCacheLoader(t *testing.T) {
 		t.Logf("component report request took %s", elapsed)
 		assert.Less(t, elapsed, 10*time.Second,
 			"component report request took too long (%s), may indicate cache primer failure or cache key mismatch", elapsed)
-		assert.Greater(t, len(cachedReport.Rows), 25,
-			"component report does not have the rows we would expect")
+
+		// The request above is expected to be served from the cache entry the loader just
+		// wrote, so a second plain GET would only read the same entry back and could not
+		// detect a stale or truncated cached report. Force one fresh generation after
+		// capturing the cached report to get an independent reference for the same fixture.
+		// The force refresh overwrites the cached entry with a fresh generation for the same
+		// view and fixture, so it stays correct for later readers.
+		var freshReport componentreport.ComponentReport
+		err = util.SippyGet(fmt.Sprintf("/api/component_readiness?view=%s&forceRefresh=true", views[0].Name), &freshReport)
+		require.NoError(t, err, "error generating a fresh component report")
+		assert.ElementsMatch(t, freshReport.Rows, cachedReport.Rows,
+			"cached component report rows do not match a report freshly generated from the seeded fixture")
 	})
 
 	t.Run("regressions tracked with job runs", func(t *testing.T) {
