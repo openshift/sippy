@@ -25,23 +25,25 @@ func SummarizeTestJobRuns(rows map[string][]TestJobRunRows) map[string][]TestDet
 	result := map[string][]TestDetailsSummary{}
 
 	for jobName, jobRows := range rows {
-		byTestKey := map[string]*TestDetailsSummary{}
+		byJobAndTestKey := map[string]*TestDetailsSummary{}
 		var orderedKeys []string
 
 		for _, row := range jobRows {
-			summary, ok := byTestKey[row.TestKeyStr]
+			identity := row.TestKeyStr + "\x00" + row.ProwJob
+			summary, ok := byJobAndTestKey[identity]
 			if !ok {
 				summary = &TestDetailsSummary{
 					TestKey:    row.TestKey,
 					TestKeyStr: row.TestKeyStr,
 					ProwJob:    row.ProwJob,
 				}
-				byTestKey[row.TestKeyStr] = summary
-				orderedKeys = append(orderedKeys, row.TestKeyStr)
+				byJobAndTestKey[identity] = summary
+				orderedKeys = append(orderedKeys, identity)
 			}
 
 			// flakeAsFailure=false: counts are policy-independent; callers recompute SuccessRate
-			// with the request's FlakeAsFailure setting via Stats.Add().
+			// with the request's FlakeAsFailure setting via Stats.Add(). Counts are mutually
+			// exclusive, matching the BigQuery detail rows.
 			summary.Stats = summary.Stats.AddTestCount(row.Count, false)
 
 			if row.ProwJobRunID != "" {
@@ -68,7 +70,7 @@ func SummarizeTestJobRuns(rows map[string][]TestJobRunRows) map[string][]TestDet
 		}
 
 		for _, key := range orderedKeys {
-			result[jobName] = append(result[jobName], *byTestKey[key])
+			result[jobName] = append(result[jobName], *byJobAndTestKey[key])
 		}
 	}
 
