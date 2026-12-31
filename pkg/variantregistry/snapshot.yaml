@@ -28094,52 +28094,6 @@ periodic-ci-openshift-eng-agent-qe-infra-release-4.19-amd64-nightly-vsphere-agen
     Suite: unknown
     Topology: single
     Upgrade: none
-periodic-ci-openshift-eng-agent-qe-infra-release-4.19-arm64-nightly-baremetal-compact-agent-ipv4-dynamic-connected-f28:
-    Aggregation: none
-    Architecture: arm64
-    CGroupMode: v2
-    ContainerRuntime: crun
-    FeatureSet: default
-    Installer: agent
-    JobTier: hidden
-    LayeredProduct: none
-    Network: ovn
-    NetworkAccess: default
-    NetworkStack: ipv4
-    OS: rhcos9
-    Owner: qe
-    Procedure: none
-    Release: "4.19"
-    ReleaseMajor: "4"
-    ReleaseMinor: "19"
-    Scheduler: default
-    SecurityMode: default
-    Suite: unknown
-    Topology: compact
-    Upgrade: none
-periodic-ci-openshift-eng-agent-qe-infra-release-4.19-arm64-nightly-baremetal-compact-agent-ipv4-static-connected-f28:
-    Aggregation: none
-    Architecture: arm64
-    CGroupMode: v2
-    ContainerRuntime: crun
-    FeatureSet: default
-    Installer: agent
-    JobTier: hidden
-    LayeredProduct: none
-    Network: ovn
-    NetworkAccess: default
-    NetworkStack: ipv4
-    OS: rhcos9
-    Owner: qe
-    Procedure: none
-    Release: "4.19"
-    ReleaseMajor: "4"
-    ReleaseMinor: "19"
-    Scheduler: default
-    SecurityMode: default
-    Suite: unknown
-    Topology: compact
-    Upgrade: none
 periodic-ci-openshift-eng-agent-qe-infra-release-4.19-arm64-nightly-baremetal-compact-agent-ipv4-static-disc-proxy-f28:
     Aggregation: none
     Architecture: arm64
@@ -28186,7 +28140,7 @@ periodic-ci-openshift-eng-agent-qe-infra-release-4.19-arm64-nightly-baremetal-co
     Suite: unknown
     Topology: compact
     Upgrade: none
-periodic-ci-openshift-eng-agent-qe-infra-release-4.19-arm64-nightly-baremetal-pxe-sno-agent-ipv4-static-connected-f28:
+periodic-ci-openshift-eng-agent-qe-infra-release-4.19-arm64-nightly-baremetal-pxe-compact-agent-ipv4-static-connected-f28:
     Aggregation: none
     Architecture: arm64
     CGroupMode: v2
@@ -28207,9 +28161,9 @@ periodic-ci-openshift-eng-agent-qe-infra-release-4.19-arm64-nightly-baremetal-px
     Scheduler: default
     SecurityMode: default
     Suite: unknown
-    Topology: single
+    Topology: compact
     Upgrade: none
-periodic-ci-openshift-eng-agent-qe-infra-release-4.19-arm64-nightly-baremetal-sno-agent-ipv4-static-connected-f28:
+periodic-ci-openshift-eng-agent-qe-infra-release-4.19-arm64-nightly-baremetal-pxe-sno-agent-ipv4-static-connected-f28:
     Aggregation: none
     Architecture: arm64
     CGroupMode: v2
@@ -29312,52 +29266,6 @@ periodic-ci-openshift-eng-agent-qe-infra-release-4.20-amd64-nightly-vsphere-agen
     Suite: unknown
     Topology: single
     Upgrade: none
-periodic-ci-openshift-eng-agent-qe-infra-release-4.20-arm64-nightly-baremetal-compact-agent-ipv4-dynamic-connected-f28:
-    Aggregation: none
-    Architecture: arm64
-    CGroupMode: v2
-    ContainerRuntime: crun
-    FeatureSet: default
-    Installer: agent
-    JobTier: hidden
-    LayeredProduct: none
-    Network: ovn
-    NetworkAccess: default
-    NetworkStack: ipv4
-    OS: rhcos9
-    Owner: qe
-    Procedure: none
-    Release: "4.20"
-    ReleaseMajor: "4"
-    ReleaseMinor: "20"
-    Scheduler: default
-    SecurityMode: default
-    Suite: unknown
-    Topology: compact
-    Upgrade: none
-periodic-ci-openshift-eng-agent-qe-infra-release-4.20-arm64-nightly-baremetal-compact-agent-ipv4-static-connected-f28:
-    Aggregation: none
-    Architecture: arm64
-    CGroupMode: v2
-    ContainerRuntime: crun
-    FeatureSet: default
-    Installer: agent
-    JobTier: hidden
-    LayeredProduct: none
-    Network: ovn
-    NetworkAccess: default
-    NetworkStack: ipv4
-    OS: rhcos9
-    Owner: qe
-    Procedure: none
-    Release: "4.20"
-    ReleaseMajor: "4"
-    ReleaseMinor: "20"
-    Scheduler: default
-    SecurityMode: default
-    Suite: unknown
-    Topology: compact
-    Upgrade: none
 periodic-ci-openshift-eng-agent-qe-infra-release-4.20-arm64-nightly-baremetal-compact-agent-ipv4-static-disc-proxy-f28:
     Aggregation: none
     Architecture: arm64
@@ -29404,7 +29312,7 @@ periodic-ci-openshift-eng-agent-qe-infra-release-4.20-arm64-nightly-baremetal-co
     Suite: unknown
     Topology: compact
     Upgrade: none
-periodic-ci-openshift-eng-agent-qe-infra-release-4.20-arm64-nightly-baremetal-pxe-sno-agent-ipv4-static-connected-f28:
+periodic-ci-openshift-eng-agent-qe-infra-release-4.20-arm64-nightly-baremetal-pxe-compact-agent-ipv4-static-connected-f28:
     Aggregation: none
     Architecture: arm64
     CGroupMode: v2
@@ -29425,9 +29333,9 @@ periodic-ci-openshift-eng-agent-qe-infra-release-4.20-arm64-nightly-baremetal-px
     Scheduler: default
     SecurityMode: default
     Suite: unknown
-    Topology: single
+    Topology: compact
     Upgrade: none
-periodic-ci-openshift-eng-agent-qe-infra-release-4.20-arm64-nightly-baremetal-sno-agent-ipv4-static-connected-f28:
+periodic-ci-openshift-eng-agent-qe-infra-release-4.20-arm64-nightly-baremetal-pxe-sno-agent-ipv4-static-connected-f28:
     Aggregation: none
     Architecture: arm64
     CGroupMode: v2
@@ -30622,52 +30530,6 @@ periodic-ci-openshift-eng-agent-qe-infra-release-4.21-amd64-nightly-vsphere-agen
     Suite: unknown
     Topology: single
     Upgrade: none
-periodic-ci-openshift-eng-agent-qe-infra-release-4.21-arm64-nightly-baremetal-compact-agent-ipv4-dynamic-connected-f7:
-    Aggregation: none
-    Architecture: arm64
-    CGroupMode: v2
-    ContainerRuntime: crun
-    FeatureSet: default
-    Installer: agent
-    JobTier: hidden
-    LayeredProduct: none
-    Network: ovn
-    NetworkAccess: default
-    NetworkStack: ipv4
-    OS: rhcos9
-    Owner: qe
-    Procedure: none
-    Release: "4.21"
-    ReleaseMajor: "4"
-    ReleaseMinor: "21"
-    Scheduler: default
-    SecurityMode: default
-    Suite: unknown
-    Topology: compact
-    Upgrade: none
-periodic-ci-openshift-eng-agent-qe-infra-release-4.21-arm64-nightly-baremetal-compact-agent-ipv4-static-connected-f7:
-    Aggregation: none
-    Architecture: arm64
-    CGroupMode: v2
-    ContainerRuntime: crun
-    FeatureSet: default
-    Installer: agent
-    JobTier: hidden
-    LayeredProduct: none
-    Network: ovn
-    NetworkAccess: default
-    NetworkStack: ipv4
-    OS: rhcos9
-    Owner: qe
-    Procedure: none
-    Release: "4.21"
-    ReleaseMajor: "4"
-    ReleaseMinor: "21"
-    Scheduler: default
-    SecurityMode: default
-    Suite: unknown
-    Topology: compact
-    Upgrade: none
 periodic-ci-openshift-eng-agent-qe-infra-release-4.21-arm64-nightly-baremetal-compact-agent-ipv4-static-disc-proxy-f7:
     Aggregation: none
     Architecture: arm64
@@ -30714,7 +30576,7 @@ periodic-ci-openshift-eng-agent-qe-infra-release-4.21-arm64-nightly-baremetal-co
     Suite: unknown
     Topology: compact
     Upgrade: none
-periodic-ci-openshift-eng-agent-qe-infra-release-4.21-arm64-nightly-baremetal-pxe-sno-agent-ipv4-static-connected-f7:
+periodic-ci-openshift-eng-agent-qe-infra-release-4.21-arm64-nightly-baremetal-pxe-compact-agent-ipv4-static-connected-f7:
     Aggregation: none
     Architecture: arm64
     CGroupMode: v2
@@ -30735,9 +30597,9 @@ periodic-ci-openshift-eng-agent-qe-infra-release-4.21-arm64-nightly-baremetal-px
     Scheduler: default
     SecurityMode: default
     Suite: unknown
-    Topology: single
+    Topology: compact
     Upgrade: none
-periodic-ci-openshift-eng-agent-qe-infra-release-4.21-arm64-nightly-baremetal-sno-agent-ipv4-static-connected-f7:
+periodic-ci-openshift-eng-agent-qe-infra-release-4.21-arm64-nightly-baremetal-pxe-sno-agent-ipv4-static-connected-f7:
     Aggregation: none
     Architecture: arm64
     CGroupMode: v2
@@ -31978,52 +31840,6 @@ periodic-ci-openshift-eng-agent-qe-infra-release-4.22-amd64-nightly-vsphere-agen
     Suite: unknown
     Topology: single
     Upgrade: none
-periodic-ci-openshift-eng-agent-qe-infra-release-4.22-arm64-nightly-baremetal-compact-agent-ipv4-dynamic-connected-f7:
-    Aggregation: none
-    Architecture: arm64
-    CGroupMode: v2
-    ContainerRuntime: crun
-    FeatureSet: default
-    Installer: agent
-    JobTier: hidden
-    LayeredProduct: none
-    Network: ovn
-    NetworkAccess: default
-    NetworkStack: ipv4
-    OS: rhcos9
-    Owner: qe
-    Procedure: none
-    Release: "4.22"
-    ReleaseMajor: "4"
-    ReleaseMinor: "22"
-    Scheduler: default
-    SecurityMode: default
-    Suite: unknown
-    Topology: compact
-    Upgrade: none
-periodic-ci-openshift-eng-agent-qe-infra-release-4.22-arm64-nightly-baremetal-compact-agent-ipv4-static-connected-f7:
-    Aggregation: none
-    Architecture: arm64
-    CGroupMode: v2
-    ContainerRuntime: crun
-    FeatureSet: default
-    Installer: agent
-    JobTier: hidden
-    LayeredProduct: none
-    Network: ovn
-    NetworkAccess: default
-    NetworkStack: ipv4
-    OS: rhcos9
-    Owner: qe
-    Procedure: none
-    Release: "4.22"
-    ReleaseMajor: "4"
-    ReleaseMinor: "22"
-    Scheduler: default
-    SecurityMode: default
-    Suite: unknown
-    Topology: compact
-    Upgrade: none
 periodic-ci-openshift-eng-agent-qe-infra-release-4.22-arm64-nightly-baremetal-compact-agent-ipv4-static-disc-proxy-f7:
     Aggregation: none
     Architecture: arm64
@@ -32070,7 +31886,7 @@ periodic-ci-openshift-eng-agent-qe-infra-release-4.22-arm64-nightly-baremetal-co
     Suite: unknown
     Topology: compact
     Upgrade: none
-periodic-ci-openshift-eng-agent-qe-infra-release-4.22-arm64-nightly-baremetal-pxe-sno-agent-ipv4-static-connected-f7:
+periodic-ci-openshift-eng-agent-qe-infra-release-4.22-arm64-nightly-baremetal-pxe-compact-agent-ipv4-static-connected-f7:
     Aggregation: none
     Architecture: arm64
     CGroupMode: v2
@@ -32091,9 +31907,9 @@ periodic-ci-openshift-eng-agent-qe-infra-release-4.22-arm64-nightly-baremetal-px
     Scheduler: default
     SecurityMode: default
     Suite: unknown
-    Topology: single
+    Topology: compact
     Upgrade: none
-periodic-ci-openshift-eng-agent-qe-infra-release-4.22-arm64-nightly-baremetal-sno-agent-ipv4-static-connected-f7:
+periodic-ci-openshift-eng-agent-qe-infra-release-4.22-arm64-nightly-baremetal-pxe-sno-agent-ipv4-static-connected-f7:
     Aggregation: none
     Architecture: arm64
     CGroupMode: v2
@@ -33242,52 +33058,6 @@ periodic-ci-openshift-eng-agent-qe-infra-release-5.0-amd64-nightly-vsphere-agent
     Suite: unknown
     Topology: single
     Upgrade: none
-periodic-ci-openshift-eng-agent-qe-infra-release-5.0-arm64-nightly-baremetal-compact-agent-ipv4-dynamic-connected-f7:
-    Aggregation: none
-    Architecture: arm64
-    CGroupMode: v2
-    ContainerRuntime: crun
-    FeatureSet: default
-    Installer: agent
-    JobTier: hidden
-    LayeredProduct: none
-    Network: ovn
-    NetworkAccess: default
-    NetworkStack: ipv4
-    OS: rhcos10
-    Owner: qe
-    Procedure: none
-    Release: "5.0"
-    ReleaseMajor: "5"
-    ReleaseMinor: "0"
-    Scheduler: default
-    SecurityMode: default
-    Suite: unknown
-    Topology: compact
-    Upgrade: none
-periodic-ci-openshift-eng-agent-qe-infra-release-5.0-arm64-nightly-baremetal-compact-agent-ipv4-static-connected-f7:
-    Aggregation: none
-    Architecture: arm64
-    CGroupMode: v2
-    ContainerRuntime: crun
-    FeatureSet: default
-    Installer: agent
-    JobTier: hidden
-    LayeredProduct: none
-    Network: ovn
-    NetworkAccess: default
-    NetworkStack: ipv4
-    OS: rhcos10
-    Owner: qe
-    Procedure: none
-    Release: "5.0"
-    ReleaseMajor: "5"
-    ReleaseMinor: "0"
-    Scheduler: default
-    SecurityMode: default
-    Suite: unknown
-    Topology: compact
-    Upgrade: none
 periodic-ci-openshift-eng-agent-qe-infra-release-5.0-arm64-nightly-baremetal-compact-agent-ipv4-static-disc-proxy-umn-f7:
     Aggregation: none
     Architecture: arm64
@@ -33357,7 +33127,7 @@ periodic-ci-openshift-eng-agent-qe-infra-release-5.0-arm64-nightly-baremetal-com
     Suite: unknown
     Topology: compact
     Upgrade: none
-periodic-ci-openshift-eng-agent-qe-infra-release-5.0-arm64-nightly-baremetal-pxe-sno-agent-ipv4-static-connected-f7:
+periodic-ci-openshift-eng-agent-qe-infra-release-5.0-arm64-nightly-baremetal-pxe-compact-agent-ipv4-static-connected-f7:
     Aggregation: none
     Architecture: arm64
     CGroupMode: v2
@@ -33378,9 +33148,9 @@ periodic-ci-openshift-eng-agent-qe-infra-release-5.0-arm64-nightly-baremetal-pxe
     Scheduler: default
     SecurityMode: default
     Suite: unknown
-    Topology: single
+    Topology: compact
     Upgrade: none
-periodic-ci-openshift-eng-agent-qe-infra-release-5.0-arm64-nightly-baremetal-sno-agent-ipv4-static-connected-f7:
+periodic-ci-openshift-eng-agent-qe-infra-release-5.0-arm64-nightly-baremetal-pxe-sno-agent-ipv4-static-connected-f7:
     Aggregation: none
     Architecture: arm64
     CGroupMode: v2
@@ -34552,52 +34322,6 @@ periodic-ci-openshift-eng-agent-qe-infra-release-5.1-amd64-nightly-vsphere-agent
     Suite: unknown
     Topology: single
     Upgrade: none
-periodic-ci-openshift-eng-agent-qe-infra-release-5.1-arm64-nightly-baremetal-compact-agent-ipv4-dynamic-connected-f7:
-    Aggregation: none
-    Architecture: arm64
-    CGroupMode: v2
-    ContainerRuntime: crun
-    FeatureSet: default
-    Installer: agent
-    JobTier: hidden
-    LayeredProduct: none
-    Network: ovn
-    NetworkAccess: default
-    NetworkStack: ipv4
-    OS: rhcos10
-    Owner: qe
-    Procedure: none
-    Release: "5.1"
-    ReleaseMajor: "5"
-    ReleaseMinor: "1"
-    Scheduler: default
-    SecurityMode: default
-    Suite: unknown
-    Topology: compact
-    Upgrade: none
-periodic-ci-openshift-eng-agent-qe-infra-release-5.1-arm64-nightly-baremetal-compact-agent-ipv4-static-connected-f7:
-    Aggregation: none
-    Architecture: arm64
-    CGroupMode: v2
-    ContainerRuntime: crun
-    FeatureSet: default
-    Installer: agent
-    JobTier: hidden
-    LayeredProduct: none
-    Network: ovn
-    NetworkAccess: default
-    NetworkStack: ipv4
-    OS: rhcos10
-    Owner: qe
-    Procedure: none
-    Release: "5.1"
-    ReleaseMajor: "5"
-    ReleaseMinor: "1"
-    Scheduler: default
-    SecurityMode: default
-    Suite: unknown
-    Topology: compact
-    Upgrade: none
 periodic-ci-openshift-eng-agent-qe-infra-release-5.1-arm64-nightly-baremetal-compact-agent-ipv4-static-disc-proxy-f7:
     Aggregation: none
     Architecture: arm64
@@ -34644,7 +34368,7 @@ periodic-ci-openshift-eng-agent-qe-infra-release-5.1-arm64-nightly-baremetal-com
     Suite: unknown
     Topology: compact
     Upgrade: none
-periodic-ci-openshift-eng-agent-qe-infra-release-5.1-arm64-nightly-baremetal-pxe-sno-agent-ipv4-static-connected-f7:
+periodic-ci-openshift-eng-agent-qe-infra-release-5.1-arm64-nightly-baremetal-pxe-compact-agent-ipv4-static-connected-f7:
     Aggregation: none
     Architecture: arm64
     CGroupMode: v2
@@ -34665,9 +34389,9 @@ periodic-ci-openshift-eng-agent-qe-infra-release-5.1-arm64-nightly-baremetal-pxe
     Scheduler: default
     SecurityMode: default
     Suite: unknown
-    Topology: single
+    Topology: compact
     Upgrade: none
-periodic-ci-openshift-eng-agent-qe-infra-release-5.1-arm64-nightly-baremetal-sno-agent-ipv4-static-connected-f7:
+periodic-ci-openshift-eng-agent-qe-infra-release-5.1-arm64-nightly-baremetal-pxe-sno-agent-ipv4-static-connected-f7:
     Aggregation: none
     Architecture: arm64
     CGroupMode: v2
@@ -35839,52 +35563,6 @@ periodic-ci-openshift-eng-agent-qe-infra-release-5.2-amd64-nightly-vsphere-agent
     Suite: unknown
     Topology: single
     Upgrade: none
-periodic-ci-openshift-eng-agent-qe-infra-release-5.2-arm64-nightly-baremetal-compact-agent-ipv4-dynamic-connected-f7:
-    Aggregation: none
-    Architecture: arm64
-    CGroupMode: v2
-    ContainerRuntime: crun
-    FeatureSet: default
-    Installer: agent
-    JobTier: hidden
-    LayeredProduct: none
-    Network: ovn
-    NetworkAccess: default
-    NetworkStack: ipv4
-    OS: rhcos10
-    Owner: qe
-    Procedure: none
-    Release: "5.2"
-    ReleaseMajor: "5"
-    ReleaseMinor: "2"
-    Scheduler: default
-    SecurityMode: default
-    Suite: unknown
-    Topology: compact
-    Upgrade: none
-periodic-ci-openshift-eng-agent-qe-infra-release-5.2-arm64-nightly-baremetal-compact-agent-ipv4-static-connected-f7:
-    Aggregation: none
-    Architecture: arm64
-    CGroupMode: v2
-    ContainerRuntime: crun
-    FeatureSet: default
-    Installer: agent
-    JobTier: hidden
-    LayeredProduct: none
-    Network: ovn
-    NetworkAccess: default
-    NetworkStack: ipv4
-    OS: rhcos10
-    Owner: qe
-    Procedure: none
-    Release: "5.2"
-    ReleaseMajor: "5"
-    ReleaseMinor: "2"
-    Scheduler: default
-    SecurityMode: default
-    Suite: unknown
-    Topology: compact
-    Upgrade: none
 periodic-ci-openshift-eng-agent-qe-infra-release-5.2-arm64-nightly-baremetal-compact-agent-ipv4-static-disc-proxy-f7:
     Aggregation: none
     Architecture: arm64
@@ -35931,7 +35609,7 @@ periodic-ci-openshift-eng-agent-qe-infra-release-5.2-arm64-nightly-baremetal-com
     Suite: unknown
     Topology: compact
     Upgrade: none
-periodic-ci-openshift-eng-agent-qe-infra-release-5.2-arm64-nightly-baremetal-pxe-sno-agent-ipv4-static-connected-f7:
+periodic-ci-openshift-eng-agent-qe-infra-release-5.2-arm64-nightly-baremetal-pxe-compact-agent-ipv4-static-connected-f7:
     Aggregation: none
     Architecture: arm64
     CGroupMode: v2
@@ -35952,9 +35630,9 @@ periodic-ci-openshift-eng-agent-qe-infra-release-5.2-arm64-nightly-baremetal-pxe
     Scheduler: default
     SecurityMode: default
     Suite: unknown
-    Topology: single
+    Topology: compact
     Upgrade: none
-periodic-ci-openshift-eng-agent-qe-infra-release-5.2-arm64-nightly-baremetal-sno-agent-ipv4-static-connected-f7:
+periodic-ci-openshift-eng-agent-qe-infra-release-5.2-arm64-nightly-baremetal-pxe-sno-agent-ipv4-static-connected-f7:
     Aggregation: none
     Architecture: arm64
     CGroupMode: v2
