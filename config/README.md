@@ -167,6 +167,13 @@ principal, Sippy uses the `X-Acting-For` header as the requesting user for attri
 records, and rejects mutating requests without it (`400`). Other callers' `X-Acting-For` headers are
 ignored. Omitting the flag disables delegation.
 
+In production, configure only the MCP service account as Sippy's trusted delegator, not direct
+users or Chai. The MCP's own oauth-proxy authenticates direct users and Chai. The MCP uses its
+service-account token for every Sippy request, never the caller's token, and sets `X-Acting-For`
+for reads and writes. Configure Chai's exact proxy-authenticated principal in
+`SIPPY_MCP_TRUSTED_DELEGATORS` on the MCP, not in Sippy. See
+[Sippy MCP authentication](../mcp/sippy/README.md#authentication-and-identity).
+
 ## Disruption scan
 
 `sippy serve --disruption-scan-config <file>` serves `GET /api/disruption/scan` with the rules in
