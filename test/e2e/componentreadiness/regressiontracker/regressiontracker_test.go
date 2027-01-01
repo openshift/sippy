@@ -576,8 +576,7 @@ func Test_RegressionViews(t *testing.T) {
 		defer cleanupAllRegressions(dbc)
 		defer cleanupRegressionViews(dbc)
 
-		var beforeCreate time.Time
-		require.NoError(t, dbc.DB.Raw("SELECT NOW()").Scan(&beforeCreate).Error)
+		beforeCreate := time.Now()
 		reg, err := tracker.OpenRegression(view, newRegSummary("upsert-create"))
 		require.NoError(t, err)
 
