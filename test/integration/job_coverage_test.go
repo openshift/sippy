@@ -75,16 +75,16 @@ func (s jobCoverageSeed) testResult(t *testing.T, run models.ProwJobRun, test mo
 
 func (s jobCoverageSeed) reqOptions(lifecycles ...string) reqopts.RequestOptions {
 	return reqopts.RequestOptions{
-		SampleRelease: reqopts.Release{
+		ReleaseOptions: reqopts.ReleaseOptions{SampleRelease: reqopts.Release{
 			Name:  jobCoverageRelease,
 			Start: s.now.Add(-7 * 24 * time.Hour),
 			End:   s.now.Add(time.Hour),
-		},
-		VariantOption: reqopts.Variants{
+		}},
+		AnalysisOptions: reqopts.AnalysisOptions{VariantOption: reqopts.Variants{
 			DBGroupBy:       sets.New("Platform", "Network"),
 			IncludeVariants: map[string][]string{"JobTier": {"standard"}},
-		},
-		TestFilters: reqopts.TestFilters{Lifecycles: lifecycles},
+		}},
+		TestOptions: reqopts.TestOptions{TestFilters: reqopts.TestFilters{Lifecycles: lifecycles}},
 	}
 }
 

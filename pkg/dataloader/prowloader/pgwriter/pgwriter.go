@@ -244,6 +244,10 @@ func Write(ctx context.Context, dbc *db.DB, currentDate civil.Date, batch []JobR
 		}
 	}
 
+	if err := markGASnapshotsDirty(ctx, tx); err != nil {
+		return err
+	}
+
 	stepStart := time.Now()
 	if err := tx.Commit(ctx); err != nil {
 		return fmt.Errorf("committing job run batch: %w", err)
@@ -255,6 +259,27 @@ func Write(ctx context.Context, dbc *db.DB, currentDate civil.Date, batch []JobR
 		"tests": len(tests),
 	}).Info("job run batch committed")
 
+	return nil
+}
+
+// markGASnapshotsDirty invalidates built GA snapshots when any run in this batch falls
+// inside a release's GA window. It reads the batch directly from the temp table copied
+// earlier in the transaction, so every run timestamp is checked without passing the batch
+// back as a parameter, and runs that straddle the window without landing in it leave the
+// snapshot clean.
+func markGASnapshotsDirty(ctx context.Context, tx pgx.Tx) error {
+	if _, err := tx.Exec(ctx, `UPDATE release_definitions d SET ga_snapshot_dirty = true
+		WHERE d.ga_date IS NOT NULL AND d.ga_data_loaded_date IS NOT NULL
+		  AND d.ga_snapshot_raw_rows IS NOT NULL
+		  AND d.ga_snapshot_dirty = false
+		  AND EXISTS (
+			SELECT 1 FROM tmp_prow_job_runs t
+			WHERE t.prow_job_release = d.release
+			  AND t.timestamp < ((d.ga_date + 1)::timestamp AT TIME ZONE 'UTC')
+			  AND t.timestamp >= ((d.ga_date - make_interval(days => $1::int))::timestamp AT TIME ZONE 'UTC')
+		  )`, db.GASnapshotWindowDays); err != nil {
+		return fmt.Errorf("marking GA snapshots dirty from batch: %w", err)
+	}
 	return nil
 }
 

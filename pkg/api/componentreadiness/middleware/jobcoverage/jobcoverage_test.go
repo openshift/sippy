@@ -28,9 +28,11 @@ func fixedRuns(runs []crstatus.JobCoverageRun) runsQuerier {
 
 func testReqOptions(testIDs ...reqopts.TestIdentification) reqopts.RequestOptions {
 	return reqopts.RequestOptions{
-		VariantOption:  reqopts.Variants{DBGroupBy: testDBGroupBy},
-		AdvancedOption: reqopts.Advanced{MinimumFailure: 3},
-		TestIDOptions:  testIDs,
+		AnalysisOptions: reqopts.AnalysisOptions{
+			VariantOption:  reqopts.Variants{DBGroupBy: testDBGroupBy},
+			AdvancedOption: reqopts.Advanced{MinimumFailure: 3},
+		},
+		TestOptions: reqopts.TestOptions{TestIDOptions: testIDs},
 	}
 }
 

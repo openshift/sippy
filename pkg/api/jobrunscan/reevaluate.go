@@ -653,6 +653,14 @@ func (r *ReEvaluator) updatePostgresLabels(ctx context.Context, buildID string, 
 			return fmt.Errorf("updating prow_job_runs.labels: %w", err)
 		}
 
+		// A label change can move a run into or out of GA eligibility (InfraFailure),
+		// so mark an already-built snapshot stale in the same transaction.
+		if !sets.New(currentRun.Labels...).Equal(sets.New(prowJobRunLabels...)) {
+			if err := db.MarkGASnapshotDirtyForRun(tx, jobRun.ProwJobRelease, jobRun.Timestamp); err != nil {
+				return fmt.Errorf("marking GA snapshot dirty after label change for build %s: %w", buildID, err)
+			}
+		}
+
 		// Mirror the merged labels onto release_job_runs when this job run has a
 		// release row. Unlike prow_job_runs, release_job_runs is not coupled to the
 		// summary-table subtraction, so the merged set is written as-is. It shares
