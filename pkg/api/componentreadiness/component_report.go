@@ -708,6 +708,22 @@ func (c *ComponentReportGenerator) generateComponentTestReport(basisStatusMap, s
 	return crtype.ComponentReport{Rows: rows}, nil
 }
 
+// sortReportTests orders test summaries by report status, test ID, and the variants the summary
+// came from. Status and test ID alone do not define an order: one cell can hold summaries from the
+// same test in several variant combinations when the column grouping drops those variants, and
+// their input order comes from map iteration. The variant tie-break keeps reports deterministic.
+func sortReportTests(tests []crtype.ReportTestSummary) {
+	sort.Slice(tests, func(i, j int) bool {
+		if tests[i].ReportStatus != tests[j].ReportStatus {
+			return tests[i].ReportStatus < tests[j].ReportStatus
+		}
+		if tests[i].TestID != tests[j].TestID {
+			return tests[i].TestID < tests[j].TestID
+		}
+		return crtest.EncodeVariants(tests[i].Variants) < crtest.EncodeVariants(tests[j].Variants)
+	})
+}
+
 func sortRowIdentifications(allRows map[crtest.RowIdentification]struct{}) []crtest.RowIdentification {
 	sortedRows := []crtest.RowIdentification{}
 	for rowID := range allRows {
@@ -762,14 +778,10 @@ func buildReport(sortedRows []crtest.RowIdentification, sortedColumns []crtest.C
 			} else {
 				reportColumn.Status = status.status
 				reportColumn.RegressedTests = status.regressedTests
-				sort.Slice(reportColumn.RegressedTests, func(i, j int) bool {
-					return reportColumn.RegressedTests[i].ReportStatus < reportColumn.RegressedTests[j].ReportStatus
-				})
+				sortReportTests(reportColumn.RegressedTests)
 				if includeAllTests {
 					reportColumn.AllTests = status.allTests
-					sort.Slice(reportColumn.AllTests, func(i, j int) bool {
-						return reportColumn.AllTests[i].ReportStatus < reportColumn.AllTests[j].ReportStatus
-					})
+					sortReportTests(reportColumn.AllTests)
 				}
 			}
 			reportRow.Columns = append(reportRow.Columns, reportColumn)
